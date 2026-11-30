@@ -1110,6 +1110,40 @@ test('teacherContentReactions are server-only for every client role', async () =
   }
 });
 
+test('unified calls/{callId}/candidates are participant-owned and validated', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const mallory = env.authenticatedContext('mallory').firestore();
+  const aliceCandidate = doc(alice, 'calls/call-1/candidates/alice-ice');
+  await assertSucceeds(setDoc(aliceCandidate, {
+    senderUid: 'alice',
+    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+  await assertSucceeds(getDoc(doc(bob, 'calls/call-1/candidates/alice-ice')));
+  await assertSucceeds(setDoc(doc(bob, 'calls/call-1/candidates/bob-ice'), {
+    senderUid: 'bob',
+    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+  await assertFails(getDoc(doc(mallory, 'calls/call-1/candidates/alice-ice')));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/spoof'), {
+    senderUid: 'bob', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0
+  }));
+  await assertFails(setDoc(doc(mallory, 'calls/call-1/candidates/forged'), {
+    senderUid: 'mallory', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0
+  }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/bad-index'), {
+    senderUid: 'alice', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero'
+  }));
+  await assertFails((await import('firebase/firestore')).updateDoc(aliceCandidate, {
+    candidate: 'candidate:mutated'
+  }));
+  await assertFails(deleteDoc(aliceCandidate));
+});
+
 test('Storage claim checks deny access when admin or teacherVerified claim is absent', async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'teacherProfiles/alice'), {

@@ -319,6 +319,27 @@ service cloud.firestore {
               && request.resource.data.sdpMLineIndex <= 65535));
         allow update, delete: if false;
       }
+
+      // Unified ICE candidate path. The sender UID must be one of the call participants.
+      match /candidates/{candidateId} {
+        allow read: if canSignalCall(callId);
+        allow create: if canSignalCall(callId)
+          && get(/databases/$(database)/documents/calls/$(callId)).data.status in ['ringing', 'accepted']
+          && request.resource.data.keys().hasOnly(['senderUid', 'candidate', 'sdpMid', 'sdpMLineIndex'])
+          && request.resource.data.senderUid == request.auth.uid
+          && (request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerUid
+            || request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeUid)
+          && request.resource.data.candidate is string
+          && request.resource.data.candidate.size() > 0
+          && request.resource.data.candidate.size() <= 4096
+          && (!('sdpMid' in request.resource.data)
+            || (request.resource.data.sdpMid is string && request.resource.data.sdpMid.size() <= 256))
+          && (!('sdpMLineIndex' in request.resource.data)
+            || (request.resource.data.sdpMLineIndex is int
+              && request.resource.data.sdpMLineIndex >= 0
+              && request.resource.data.sdpMLineIndex <= 65535));
+        allow update, delete: if false;
+      }
     }
 
     match /conversations/{conversationId} {

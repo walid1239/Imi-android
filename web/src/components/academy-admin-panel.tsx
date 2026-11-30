@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { User, getIdTokenResult } from 'firebase/auth';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/client';
 import CurriculumAdminPanel from '@/components/curriculum-admin-panel';
 
 type Course = { id: string; title: string; description: string; category: string; published: boolean };
@@ -152,8 +152,7 @@ export default function AcademyAdminPanel({ user }: { user: User }) {
   async function reviewTeacher(uid: string, approved: boolean) {
     setBusy(true); setError(''); setNotice('');
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      if (!token) throw new Error('سجّل الدخول أولاً.');
+      const token = await user.getIdToken(true);
       const response = await fetch('/api/v1/admin/teachers/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },

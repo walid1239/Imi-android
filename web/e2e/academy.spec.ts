@@ -191,7 +191,10 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   );
   await applicationCard.getByRole('button', { name: 'اعتماد التوثيق' }).click();
   const reviewResponse = await reviewResponsePromise;
-  const reviewBody = await reviewResponse.json().catch(() => ({})) as { ok?: boolean; error?: string };
+  const reviewText = await reviewResponse.text();
+  let reviewBody: { ok?: boolean; error?: string };
+  try { reviewBody = JSON.parse(reviewText) as { ok?: boolean; error?: string }; }
+  catch { throw new Error(`Teacher review returned non-JSON (${reviewResponse.status()}, ${reviewResponse.headers()['content-type'] ?? 'no content-type'}): ${reviewText.slice(0, 240)}`); }
   expect(reviewResponse.status(), JSON.stringify(reviewBody)).toBe(200);
   expect(reviewBody.ok, JSON.stringify(reviewBody)).toBe(true);
   await expect(page.getByRole('status')).toContainText('تم اعتماد الطلب ومنح صلاحية الأستاذ الموثق.');

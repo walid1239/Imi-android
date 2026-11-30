@@ -143,7 +143,7 @@ export async function applyIpRateLimit(
   countLimit = 120,
   windowMs = 60_000
 ): Promise<void> {
-  const ipHash = hashClientIp(request.headers);
+  const ipHash = hashClientIp(request.headers, process.env.IP_HASH_SECRET);
   if (!ipHash) return; // Local/emulator requests may not carry a trusted proxy IP.
   const db = getFirestore(app);
   const key = createHash("sha256").update(`ip:${operation}:${ipHash}`).digest("hex");

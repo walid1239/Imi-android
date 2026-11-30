@@ -5,7 +5,7 @@ import test from 'node:test';
 const script = fileURLToPath(new URL('./check-env.mjs', import.meta.url));
 function run(extra) {
   const env = { ...process.env };
-  for (const key of ['VERCEL','CHECK_PRODUCTION_ENV','NEXT_PUBLIC_FIREBASE_API_KEY','NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN','NEXT_PUBLIC_FIREBASE_PROJECT_ID','NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET','NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID','NEXT_PUBLIC_FIREBASE_APP_ID','FIREBASE_PROJECT_ID','GCP_PROJECT_NUMBER','GCP_WORKLOAD_IDENTITY_POOL_ID','GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID','FIREBASE_SERVICE_ACCOUNT_EMAIL','FIREBASE_SERVICE_ACCOUNT_JSON','NEXT_PUBLIC_FIREBASE_EMULATORS','IMI_USE_FIREBASE_EMULATORS','FIREBASE_AUTH_EMULATOR_HOST','FIRESTORE_EMULATOR_HOST','IMI_ADMIN_HEALTH','IMI_ACCOUNT_DELETION_ENABLED']) delete env[key];
+  for (const key of ['VERCEL','CHECK_PRODUCTION_ENV','NEXT_PUBLIC_FIREBASE_API_KEY','NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN','NEXT_PUBLIC_FIREBASE_PROJECT_ID','NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET','NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID','NEXT_PUBLIC_FIREBASE_APP_ID','FIREBASE_PROJECT_ID','GCP_PROJECT_NUMBER','GCP_WORKLOAD_IDENTITY_POOL_ID','GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID','FIREBASE_SERVICE_ACCOUNT_EMAIL','IP_HASH_SECRET','FIREBASE_SERVICE_ACCOUNT_JSON','NEXT_PUBLIC_FIREBASE_EMULATORS','IMI_USE_FIREBASE_EMULATORS','FIREBASE_AUTH_EMULATOR_HOST','FIRESTORE_EMULATOR_HOST','IMI_ADMIN_HEALTH','IMI_ACCOUNT_DELETION_ENABLED']) delete env[key];
   Object.assign(env, extra);
   return spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
 }
@@ -19,6 +19,7 @@ test('hosted build reports missing settings without exposing credentials', () =>
   assert.match(result.stderr, /متغير مفقود: NEXT_PUBLIC_FIREBASE_API_KEY/);
   assert.match(result.stderr, /متغير مفقود: GCP_PROJECT_NUMBER/);
   assert.match(result.stderr, /متغير مفقود: GCP_WORKLOAD_IDENTITY_POOL_ID/);
+  assert.match(result.stderr, /متغير مفقود: IP_HASH_SECRET/);
   assert.doesNotMatch(result.stderr, /private_key|client_email/);
 });
 test('hosted build rejects emulator, legacy key and unsafe flags', () => {
@@ -42,7 +43,8 @@ test('hosted build accepts Preview OIDC configuration without a service-account 
     GCP_PROJECT_NUMBER: '135769436246',
     GCP_WORKLOAD_IDENTITY_POOL_ID: 'imi-vercel-preview',
     GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID: 'vercel-preview',
-    FIREBASE_SERVICE_ACCOUNT_EMAIL: 'firebase-adminsdk-fbsvc@imi-indroid.iam.gserviceaccount.com'
+    FIREBASE_SERVICE_ACCOUNT_EMAIL: 'firebase-adminsdk-fbsvc@imi-indroid.iam.gserviceaccount.com',
+    IP_HASH_SECRET: 'preview-test-secret-with-at-least-32-bytes'
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
@@ -61,8 +63,15 @@ test('hosted build accepts the dedicated least-privilege IMI runtime service acc
     GCP_PROJECT_NUMBER: '135769436246',
     GCP_WORKLOAD_IDENTITY_POOL_ID: 'vercel-preview',
     GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID: 'vercel-preview-provider',
-    FIREBASE_SERVICE_ACCOUNT_EMAIL: 'imi-api-runtime@imi-indroid.iam.gserviceaccount.com'
+    FIREBASE_SERVICE_ACCOUNT_EMAIL: 'imi-api-runtime@imi-indroid.iam.gserviceaccount.com',
+    IP_HASH_SECRET: 'preview-test-secret-with-at-least-32-bytes'
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
+});
+
+test('hosted build rejects a weak IP hash secret', () => {
+  const result = run({ CHECK_PRODUCTION_ENV: 'true', IP_HASH_SECRET: 'short' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /IP_HASH_SECRET يجب أن يحتوي على 32 بايت على الأقل/);
 });

@@ -1,6 +1,6 @@
 # IMI Academy Live, Recorded Video, Reactions and Push API Contract
 
-**Status:** implementation contract for `lab/ai-studio`. This file is the sole contract for the routes in this scope. Do not use `LIVE_CONTRACT.md`, `ACADEMY_API_PROPOSAL.md`, or an Android-side draft as an alternative source.
+**Status:** detailed implementation contract for `lab/ai-studio`. `docs/API_CONTRACT.md` is the aggregate API index; this file defines the detailed request, response, and persistence rules for the Academy live/video/reaction/push routes.
 
 **Base URL:** the deployed Preview API base configured for IMI. Local tests use the Next.js route handlers and Firebase Emulator Suite.
 
@@ -15,8 +15,9 @@ Content-Type: application/json
 
 - Verify the ID token with Firebase Admin SDK and revocation checking enabled. Derive the caller UID only from the verified token; never accept a UID as the authenticated actor.
 - If an `Origin` header is present, it must match the request origin. Native Android requests may omit `Origin`; bearer authentication remains mandatory.
-- Require a JSON object (not an array or primitive) and reject bodies larger than 8 KiB.
-- Apply a Firestore-transaction rate limit before business work. Rate-limit documents live in `apiRateLimits` and are server-only.
+- Except for `POST /api/v1/calls/turn-credentials`, require exactly `application/json` (optional `charset=utf-8` only), a JSON object (not an array or primitive), and a body no larger than 8 KiB. Check `Content-Length` and enforce the limit while streaming before buffering the body.
+- Apply both per-user and per-operation IP rate limits before business work. The IP key is HMAC-SHA-256 over the validated IPv4 `/24` or IPv6 `/64` segment, keyed by Preview secret `IP_HASH_SECRET` (minimum 32 UTF-8 bytes). Vercel headers are read in this order: `x-vercel-forwarded-for`, then `x-real-ip`; generic `x-forwarded-for` is ignored. Vercel overwrites `x-forwarded-for` to prevent client spoofing; a proxy in front of Vercel can cause the proxy address to be observed unless a supported Trusted/Verified Proxy arrangement is configured. See https://vercel.com/docs/headers/request-headers.
+- Rate-limit documents live in `apiRateLimits` and are server-only.
 - Success envelope: `{ "ok": true, "data": { ... } }`. Error envelope: `{ "error": "..." }`.
 - Admin means the verified Firebase Auth custom claim `admin === true`.
 - Verified teacher means the verified Auth custom claim `teacherVerified === true`, an approved `teacherApplications/{uid}` document, and `teacherProfiles/{uid}` with `profileComplete === true`, `published === true`, `contentAgreement === true`, and `childSafetyAgreement === true`. A teacher may act only for a `subjectId` included in that profile's `subjectIds`.
@@ -92,9 +93,9 @@ State and visibility rules:
 - Allowed admin transitions: `saved → published`, `published → saved`, `pendingDecision → published | saved | removed`, and `saved | published → removed`. Repeating the current decision is idempotent. No transition out of `removed`.
 - The `saved ⇄ published` conversion is represented by the `status` field; the legacy `published` boolean is kept in sync for existing readers.
 
-### `teacherContentReactions/{sha256(contentId + ":" + uid)}`
+### `teacherContentReactions/{sha256(contentId + ":" + uid)}
 
-Server-owned fields: `contentId`, `uid`, `reaction` (`like` or `save`), `createdAt`, `updatedAt`. The deterministic SHA-256 document ID permits at most one active reaction per user per content without exposing the UID or risking Firestore document-ID length limits. A `none` request deletes that user's reaction. Clients cannot read or write this collection directly; route responses provide counts and the caller's resulting reaction.
+Server-owned fields: `contentId`, `uid`, `reaction` (`like` or `save`), `createdAt`, `updatedAt`. The document ID is the lowercase hexadecimal SHA-256 digest of the exact UTF-8 string `${contentId}:${uid}`. It is not `${contentId}__${uid}`. This deterministic ID permits at most one active reaction per user per content without exposing the UID or risking Firestore document-ID length limits. A `none` request deletes that user's reaction. Clients cannot read or write this collection directly; route responses provide counts and the caller's resulting reaction.
 
 ### `users/{uid}/fcmTokens/{tokenId}`
 
@@ -102,13 +103,13 @@ The Android client continues to register and remove its own FCM token directly u
 
 ### `users/{uid}/notifications/{notificationId}`
 
-Created by the push route. Fields: `type: "academy"`, `title`, `body`, `data` (string map), `createdAt`, `readAt: null`, `delivery: { sent, failed }`. A user may read their own notifications and update only `readAt`, per the existing rules.
+Created by the push route. Fields: `type: "academy"`, `title`, `body`, `data` (string map), `createdAt`, `readAt: null`, and `delivery`. When dispatch is disabled, `delivery` is `{ sent: 0, failed: 0, status: "disabled" }`. When dispatch is enabled but no tokens exist, `delivery` remains `{ sent: 0, failed: 0, status: "pending" }`. After an FCM attempt, `delivery` is updated to `{ sent, failed }` (the status field is not retained). A user may read their own notifications and update only `readAt`, per the existing rules.
 
 ## 3. Endpoints
 
 ### Calls TURN credentials
 
-`POST /api/v1/calls/turn-credentials` returns validated ICE server configuration for the authenticated, non-anonymous caller. `GET` is not supported and returns HTTP 405 with `Allow: POST`. The server uses `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY` only; neither value is returned to the client.
+`POST /api/v1/calls/turn-credentials` returns validated ICE server configuration for the authenticated, non-anonymous caller. This is the intentional bodyless write-route exception: it requires no JSON body and no `Content-Type`. `GET` is not supported and returns HTTP 405 with `Allow: POST`. Per-user rate limit: 10/minute; IP-segment rate limit: 30/minute. The server uses `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY` only; neither value is returned to the client. If both Open Relay variables are absent, the route succeeds with Google STUN only (`turnAvailable: false`, `expiresAt: null`). If only one is set or credentials are invalid, it returns a generic service error.
 
 ### 3.1 Create a live-session record
 
@@ -264,7 +265,7 @@ Request:
 { "contentId": "content-id", "reaction": "like" }
 ```
 
-`reaction` is `like`, `save`, or `none`. Content must exist and be published. A deterministic transaction on `teacherContentReactions/{contentId}__{uid}` changes at most one reaction per user and adjusts `likeCount`/`saveCount` without going below zero. `none` removes the active reaction. A user cannot react to saved, pending, or removed content.
+`reaction` is `like`, `save`, or `none`. Content must exist and be published. A deterministic transaction on `teacherContentReactions/{sha256(contentId + ":" + uid)}` changes at most one reaction per user and adjusts `likeCount`/`saveCount` without going below zero. `none` removes the active reaction. A user cannot react to saved, pending, or removed content.
 
 Success:
 
@@ -315,7 +316,7 @@ Success:
 }
 ```
 
-If the target has no tokens, persist the in-app notification and return `sent: 0, failed: 0`.
+If `NOTIFICATIONS_DISPATCH_ENABLED` is not exactly `true`, persist the in-app notification with `delivery.status="disabled"` and return `sent: 0`, `failed: 0`, and `pushDispatch="disabled"`. If dispatch is enabled but the target has no tokens, persist the in-app notification with `delivery.status="pending"` and return `sent: 0, failed: 0` without `pushDispatch`. When tokens are sent, return the FCM `sent` and `failed` counts; the stored delivery map then contains those counts.
 
 **IAM prerequisite:** the runtime service account needs `cloudmessaging.messages.create` on the target Firebase project and the OAuth scope `https://www.googleapis.com/auth/firebase.messaging` (or `cloud-platform`). The required permission is documented at https://firebase.google.com/docs/projects/iam/permissions/ and https://docs.cloud.google.com/iam/docs/roles-permissions/firebasecloudmessaging. The exact send permission is `cloudmessaging.messages.create`. Prefer a custom IAM role containing only this permission (plus any separately required project-read permission confirmed by runtime testing). The predefined `roles/firebasecloudmessaging.admin` role is a broader alternative and grants `cloudmessaging.*`; it is not least-privilege. The permission list is at https://docs.cloud.google.com/iam/docs/roles-permissions/firebasecloudmessaging and the HTTP v1 send method is at https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages/send. Do not assume the account already has it; do not grant a service-agent role to an ordinary service account. The Firebase Cloud Messaging API must be enabled. If the required permission/API is unavailable, the route must return a generic 503 and must not claim delivery. No service-account key is added to Git or exposed to clients.
 

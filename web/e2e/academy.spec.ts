@@ -212,11 +212,24 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   expect(profileResponse.status(), JSON.stringify(profileBody)).toBe(200);
   expect(profileBody.data?.profileComplete).toBe(true);
 
+  await expect(page.getByText(/إدارة الدورات والبلاغات القديمة ما زالت معطلة/)).toBeVisible();
+});
+
+
+test('admin can reject a teacher application and the rejected user cannot publish a profile', async ({ page }) => {
+  const project = test.info().project.name;
+  const fixture = test.info().retry > 0 ? `${suffix(project)}-retry${test.info().retry}` : suffix(project);
+  await login(page, `e2e-admin-${fixture}@imi.test`);
+  const adminButton = page.getByRole('button', { name: /إدارة الأكاديمية/ }).filter({ visible: true }).first();
+  await expect(adminButton).toBeVisible();
+  await adminButton.click();
+  await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية' })).toBeVisible();
+
   const rejectedTeacherUid = 'imi-e2e-k-' + fixture;
   const rejectedApplicationCard = page.locator('article').filter({
     has: page.getByText('UID: ' + rejectedTeacherUid, { exact: true }),
   });
-  await expect(rejectedApplicationCard.getByRole('button', { name: 'رفض الطلب' })).toBeEnabled();
+  await expect(rejectedApplicationCard).toBeVisible();
   const rejectResponsePromise = page.waitForResponse(response =>
     response.url().endsWith('/api/v1/admin/teachers/review') && response.request().method() === 'POST',
   );
@@ -234,9 +247,7 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
     data: {},
   });
   expect(rejectedProfileResponse.status()).toBe(403);
-  await expect(page.getByText(/إدارة الدورات والبلاغات القديمة ما زالت معطلة/)).toBeVisible();
 });
-
 
 test('verified teachers cannot start private student chats or mixed private groups', async ({ page }) => {
   await login(page, email('c', test.info().project.name));

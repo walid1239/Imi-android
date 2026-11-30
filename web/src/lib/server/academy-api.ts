@@ -116,7 +116,12 @@ async function createLiveSession(
   uid: string,
   body: Record<string, unknown>
 ): Promise<Response> {
-  const input = parseLiveSessionCreate(body);
+  let input: ReturnType<typeof parseLiveSessionCreate>;
+  try {
+    input = parseLiveSessionCreate(body);
+  } catch {
+    throw new CoreError("invalid-argument", "بيانات الجلسة أو موعدها غير صالح.");
+  }
   const { profile } = await requireVerifiedTeacher(app, uid);
   const db = getFirestore(app);
   const { levelId, trackId } = await resolvePublishedSubject(db, input.subjectId, profile);

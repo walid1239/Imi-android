@@ -30,5 +30,5 @@ if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && process.env.NEXT_PUBLIC_FIREB
 if (process.env.GCP_PROJECT_NUMBER && !/^\d{6,20}$/.test(process.env.GCP_PROJECT_NUMBER)) errors.push('GCP_PROJECT_NUMBER غير صالح');
 if (process.env.GCP_WORKLOAD_IDENTITY_POOL_ID && !/^[a-z][a-z0-9-]{2,31}$/.test(process.env.GCP_WORKLOAD_IDENTITY_POOL_ID)) errors.push('GCP_WORKLOAD_IDENTITY_POOL_ID غير صالح');
 if (process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID && !/^[a-z][a-z0-9-]{2,31}$/.test(process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)) errors.push('GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID غير صالح');
-if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && !/^firebase-adminsdk-[a-z0-9-]+@imi-indroid\.iam\.gserviceaccount\.com$/.test(process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL)) errors.push('FIREBASE_SERVICE_ACCOUNT_EMAIL يجب أن يخص مشروع imi-indroid');
+if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && !/^(?:imi-api-runtime|firebase-adminsdk-[a-z0-9-]+)@imi-indroid\.iam\.gserviceaccount\.com$/.test(process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL)) errors.push('FIREBASE_SERVICE_ACCOUNT_EMAIL يجب أن يخص مشروع imi-indroid');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }

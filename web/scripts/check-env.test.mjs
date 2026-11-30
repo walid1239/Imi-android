@@ -47,3 +47,22 @@ test('hosted build accepts Preview OIDC configuration without a service-account 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
 });
+
+test('hosted build accepts the dedicated least-privilege IMI runtime service account', () => {
+  const result = run({
+    CHECK_PRODUCTION_ENV: 'true',
+    NEXT_PUBLIC_FIREBASE_API_KEY: 'public-api-key',
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'imi-indroid.firebaseapp.com',
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'imi-indroid',
+    NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: 'imi-indroid.firebasestorage.app',
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '135769436246',
+    NEXT_PUBLIC_FIREBASE_APP_ID: '1:135769436246:web:example',
+    FIREBASE_PROJECT_ID: 'imi-indroid',
+    GCP_PROJECT_NUMBER: '135769436246',
+    GCP_WORKLOAD_IDENTITY_POOL_ID: 'vercel-preview',
+    GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID: 'vercel-preview-provider',
+    FIREBASE_SERVICE_ACCOUNT_EMAIL: 'imi-api-runtime@imi-indroid.iam.gserviceaccount.com'
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+});

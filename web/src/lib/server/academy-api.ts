@@ -475,15 +475,17 @@ async function sendAcademyPush(
     });
     throw new CoreError("unavailable", "خدمة الإشعارات غير متاحة أو صلاحية FCM غير مهيأة.");
   }
-  const batch = db.batch();
-  for (const tokenId of invalidTokenIds) {
-    batch.delete(db.collection("users").doc(input.targetUid).collection("fcmTokens").doc(tokenId));
+  for (let offset = 0; offset < invalidTokenIds.length; offset += 450) {
+    const cleanup = db.batch();
+    for (const tokenId of invalidTokenIds.slice(offset, offset + 450)) {
+      cleanup.delete(db.collection("users").doc(input.targetUid).collection("fcmTokens").doc(tokenId));
+    }
+    await cleanup.commit();
   }
-  batch.update(notificationRef, {
+  await notificationRef.update({
     delivery: { sent, failed },
     updatedAt: FieldValue.serverTimestamp()
   });
-  await batch.commit();
   return NextResponse.json({
     ok: true,
     data: { notificationId: notificationRef.id, targetUid: input.targetUid, sent, failed }

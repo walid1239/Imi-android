@@ -38,4 +38,5 @@ test("stores only a deterministic hash of a validated client IP", () => {
   assert.match(first, /^[a-f0-9]{64}$/);
   assert.equal(first, second);
   assert.equal(hashClientIp(new Headers({ "x-real-ip": "not-an-ip" })), null);
+  assert.equal(hashClientIp(new Headers({ "x-real-ip": "invalid", "x-forwarded-for": "198.51.100.4, 10.0.0.1" })), hashClientIp(new Headers({ "x-real-ip": "198.51.100.4" })));
 });

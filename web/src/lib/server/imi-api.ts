@@ -225,7 +225,6 @@ export async function handleDeleteAccount(request: Request): Promise<Response> {
       return NextResponse.json({ error: "اكتب DELETE لتأكيد حذف الحساب وبياناته." }, { status: 400 });
     }
 
-    const app = adminApp(request);
     const authorization = request.headers.get("authorization") ?? "";
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
     if (!match) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -286,7 +285,6 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
       return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
 
-    const app = adminApp(request);
     const uid = await authenticateBearer(request.headers.get("authorization"), {
       verifyIdToken: token => getAuth(app).verifyIdToken(token, true),
     });

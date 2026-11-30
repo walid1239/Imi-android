@@ -5,7 +5,7 @@ import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { parseLiveSessionCreate } from "./academy-contract-core.mjs";
+import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent } from "./academy-contract-core.mjs";
 
 function assertOrigin(request: Request): void {
   const origin = request.headers.get("origin");
@@ -144,7 +144,91 @@ async function createLiveSession(
   }, { status: 201 });
 }
 
-export async function handleAcademyPost(request: Request, operation: "createLiveSession"): Promise<Response> {
+
+async function changeLiveSessionStatus(
+  request: Request,
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  let input: ReturnType<typeof parseLiveSessionStatus>;
+  try {
+    input = parseLiveSessionStatus(body);
+  } catch {
+    throw new CoreError("invalid-argument", "بيانات تغيير حالة الجلسة غير صالحة.");
+  }
+  if (input.status === "live" && input.recordingUrl) {
+    throw new CoreError("invalid-argument", "رابط التسجيل لا يقبل إلا عند إنهاء الجلسة.");
+  }
+  const db = getFirestore(app);
+  const sessionRef = db.collection("teacherLiveSessions").doc(input.sessionId);
+  const existing = await sessionRef.get();
+  if (!existing.exists) throw new CoreError("not-found", "الجلسة غير موجودة.");
+  const teacherUid = String(existing.get("teacherUid") ?? "");
+  const actor = await getAuth(app).getUser(uid);
+  const isAdmin = actor.customClaims?.admin === true;
+  if (!isAdmin && teacherUid !== uid) {
+    throw new CoreError("permission-denied", "لا تملك صلاحية تغيير هذه الجلسة.");
+  }
+  if (!isAdmin) await requireVerifiedTeacher(app, uid);
+
+  const recordedContentRef = db.collection("teacherContent").doc();
+  const result = await db.runTransaction(async transaction => {
+    const session = await transaction.get(sessionRef);
+    if (!session.exists) throw new CoreError("not-found", "الجلسة غير موجودة.");
+    const currentStatus = session.get("status");
+    if (input.status === "ended" && currentStatus === "ended") {
+      const existingContentId = session.get("recordedContentId");
+      if (typeof existingContentId === "string" && existingContentId) {
+        return { status: "ended" as const, recordedContentId: existingContentId };
+      }
+      throw new CoreError("failed-precondition", "الجلسة منتهية دون سجل محتوى مرتبط.");
+    }
+    if (!canTransitionSession(currentStatus, input.status)) {
+      throw new CoreError("failed-precondition", "انتقال حالة الجلسة غير مسموح.");
+    }
+    const now = FieldValue.serverTimestamp();
+    if (input.status === "live") {
+      transaction.update(sessionRef, {
+        status: "live",
+        startedAt: now,
+        updatedAt: now
+      });
+      return { status: "live" as const, recordedContentId: null };
+    }
+    const content = buildRecordedVideoContent({
+      ownerUid: teacherUid,
+      sessionId: input.sessionId,
+      title: String(session.get("title") ?? "تسجيل جلسة الأستاذ"),
+      subjectId: String(session.get("subjectId") ?? ""),
+      levelId: String(session.get("levelId") ?? ""),
+      trackId: String(session.get("trackId") ?? ""),
+      recordingUrl: input.recordingUrl
+    });
+    transaction.create(recordedContentRef, {
+      ...content,
+      createdAt: now,
+      updatedAt: now
+    });
+    transaction.update(sessionRef, {
+      status: "ended",
+      endedAt: now,
+      updatedAt: now,
+      recordedContentId: recordedContentRef.id
+    });
+    return { status: "ended" as const, recordedContentId: recordedContentRef.id };
+  });
+  return NextResponse.json({
+    ok: true,
+    data: {
+      sessionId: input.sessionId,
+      status: result.status,
+      recordedContentId: result.recordedContentId
+    }
+  });
+}
+
+export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus"): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
@@ -153,9 +237,13 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     const uid = await authenticateBearer(request.headers.get("authorization"), {
       verifyIdToken: token => getAuth(app).verifyIdToken(token, true)
     });
-    const policies = { createLiveSession: { count: 5, windowMs: 60 * 60_000 } };
+    const policies = {
+      createLiveSession: { count: 5, windowMs: 60 * 60_000 },
+      changeLiveSessionStatus: { count: 20, windowMs: 60_000 }
+    };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
     if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
+    if (operation === "changeLiveSessionStatus") return await changeLiveSessionStatus(request, app, uid, body);
     throw new CoreError("failed-precondition", "Unsupported Academy operation.");
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

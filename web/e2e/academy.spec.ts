@@ -27,6 +27,9 @@ async function login(page: Page, address: string) {
   });
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  // The login form keeps submit disabled until React hydration completes.
+  // Wait before filling so hydration cannot overwrite values entered into static HTML.
+  await expect(page.getByRole('button', { name: 'تسجيل الدخول' })).toBeEnabled();
   await page.getByLabel('البريد الإلكتروني').fill(address);
   await page.getByLabel('كلمة المرور').fill(password);
   await page.locator('form').evaluate(form => {

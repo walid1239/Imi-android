@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { adminApp } from "./imi-api";
+import { adminApp, applyIpRateLimit } from "./imi-api";
 import { assertOrigin, readJsonObject, reserveRateLimit } from "./academy-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
@@ -28,7 +28,7 @@ function errorResponse(error: unknown): Response {
   if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") {
     return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
   }
-  if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+  if (error instanceof Error && error.message === "RATE_LIMIT") {\n    return NextResponse.json({ error: "تم تجاوز حد الطلبات؛ حاول لاحقاً." }, { status: 429 });\n  }\n  if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
     return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   }
   if (error instanceof CoreError) {

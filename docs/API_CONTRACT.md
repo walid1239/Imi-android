@@ -1,6 +1,6 @@
 # IMI API Contract (Preview)
 
-**Source of truth:** route handlers and shared server code on feature/imi-teacher-admin-preview. This document describes the contract as implemented; it does not promise that every feature is enabled in the deployed environment.
+**Source of truth:** route handlers and shared server code on `lab/ai-studio` (Draft PR #7; not merged). This document describes the contract as implemented; it does not promise that every feature is enabled in the deployed environment.
 
 **Base URL:** https://imi-api-preview.vercel.app
 
@@ -17,7 +17,7 @@ GET /api/v1/health is public. GET /api/v1/health/admin has its own admin-only be
 
 For browser requests, if an Origin header is present it must match the request origin. Native clients may omit Origin; bearer authentication is still mandatory.
 
-Except for POST /api/v1/calls/turn-credentials, write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). The server checks Content-Length when supplied and enforces the same limit while streaming the request body, before buffering it fully. Content-Type must be exactly application/json; an optional charset parameter is accepted only when it is UTF-8. JSON arrays and primitive JSON values are rejected. Authenticated write routes also apply an IP-based rate limit using a SHA-256 hash of a segmented, validated proxy IP (IPv4 /24 or IPv6 /64); raw IP addresses are not written to Firestore. User-ID limits remain in place as a separate control.
+Except for POST /api/v1/calls/turn-credentials, write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). The server checks Content-Length when supplied and enforces the same limit while streaming the request body, before buffering it fully. Content-Type must be exactly application/json; an optional charset parameter is accepted only when it is UTF-8. JSON arrays and primitive JSON values are rejected. Authenticated write routes also apply an IP-based rate limit using HMAC-SHA-256 keyed by the Preview-only secret `IP_HASH_SECRET` (minimum 32 UTF-8 bytes), over a validated network segment (IPv4 /24 or IPv6 /64). Vercel requests use `x-vercel-forwarded-for` first and `x-real-ip` as fallback; the generic `x-forwarded-for` header is deliberately ignored. Vercel documents that it overwrites `x-forwarded-for` to prevent spoofing, while a proxy placed in front of Vercel can change that header unless Trusted Proxy is configured; the platform-specific `x-vercel-forwarded-for` value is preferred. Raw IP addresses are not written to Firestore. User-ID limits remain in place as a separate control.
 
 Successful write responses use { "ok": true, "data": { ... } }. Errors use { "error": "human-readable message" }.
 
@@ -127,6 +127,83 @@ Success data: { "dryRun": true, "scopeId": "<id>", "count": 0, "byType": {} }. T
 #### POST /api/v1/calls/turn-credentials
 
 Requires a valid non-anonymous Firebase ID token. This is the intentional bodyless exception among write routes: POST requires no JSON body and does not require Content-Type. Returns validated ICE server configuration. Rate limits: 10 requests per authenticated user per minute plus an IP-based hashed limit. `GET` returns HTTP 405 with `Allow: POST`. Server-only environment variables: `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY`. If both Open Relay variables are absent, the endpoint succeeds with Google STUN only (`turnAvailable: false`, `expiresAt: null`); if only one variable is configured or credentials are invalid, the endpoint returns a generic service error.
+
+### Academy and teacher content
+
+All routes below require a Firebase ID token. Teacher-owned writes additionally require a verified teacher account, an approved application, a completed published profile, and both teacher agreements. Admin-only actions require the Firebase Auth custom claim `admin === true`.
+
+#### POST /api/v1/academy/live-sessions
+
+Creates scheduled session metadata; it does not start or provide real-time audio/video streaming.
+
+Request fields:
+- title: required, 4–120 characters.
+- subjectId: required ID of a published subject in the teacher's approved curriculum.
+- startsAt: required ISO date-time string, strictly in the future and no more than 90 days ahead.
+
+Success data: `{ "sessionId": "<id>", "status": "scheduled", "liveEnabled": false }` (HTTP 201).
+
+#### POST /api/v1/academy/live-sessions/status
+
+Changes a session's state. Only `scheduled → live` and `live → ended` transitions are allowed. The session owner or an admin may change it.
+
+Request fields:
+- sessionId: required, 2–128 characters matching `[A-Za-z0-9_-]`.
+- status: required, `live` or `ended`.
+- recordingUrl: optional HTTPS URL, maximum 2,048 characters, with no embedded credentials. It is accepted only when status is `ended`.
+
+Success data: `{ "sessionId": "<id>", "status": "live" | "ended", "recordedContentId": "<id>" | null }`. Ending a session creates a `teacherContent` recorded-video item in `pendingDecision`, with `published=false`, `reviewStatus="pending"`, and `needsHumanReview=true`; it is not published automatically.
+
+#### POST /api/v1/academy/videos
+
+Creates teacher-owned content in the saved, unpublished state.
+
+Request fields:
+- title: required, 4–140 characters.
+- kind: `text`, `video`, `image`, `pdf`, or `embed`.
+- subjectId, levelId, trackId: required published curriculum IDs and must match the teacher's approved hierarchy.
+- unitId: optional published unit belonging to subjectId.
+- body: maximum 20,000 characters; text content requires at least 50 non-whitespace characters.
+- mediaUrl: required for non-text kinds; HTTPS only, maximum 2,048 characters, no embedded credentials. Embed URLs are restricted to YouTube hosts.
+- sourceType: `original`, `teacher-agreement`, `official`, `open-license`, or `embed`.
+- sourceName and license: required, each maximum 160 characters.
+- sourceUrl: optional HTTPS URL without embedded credentials.
+- permissionNote: required, 5–1,000 characters.
+
+Success data: `{ "contentId": "<id>", "status": "saved", "published": false }` (HTTP 201). New content has `reviewStatus="pending"` and `needsHumanReview=true`.
+
+#### POST /api/v1/academy/videos/decision
+
+Admin-only moderation of teacher content.
+
+Request fields:
+- contentId: required, 8–128 characters matching `[A-Za-z0-9_-]`.
+- decision: `publish`, `save`, or `remove`.
+- note: optional string, trimmed and truncated to 500 characters.
+
+Success data: `{ "contentId": "<id>", "status": "saved" | "published" | "removed", "published": boolean }`. Removed content is terminal; it cannot be saved or republished through this endpoint.
+
+#### POST /api/v1/academy/reactions
+
+Sets or clears the caller's reaction to published teacher content.
+
+Request fields:
+- contentId: required, 8–128 characters matching `[A-Za-z0-9_-]`.
+- reaction: `like`, `save`, or `none` (`none` removes the caller's existing reaction).
+
+Success data: `{ "contentId": "<id>", "reaction": "like" | "save" | "none", "likeCount": number, "saveCount": number }`. The Firestore reaction document ID is the lowercase hexadecimal SHA-256 digest of `<contentId>:<verified caller UID>`; it is not a concatenated `contentId__uid` value.
+
+#### POST /api/v1/notifications/push
+
+Admin-only creation of an in-app academy notification, with optional FCM dispatch controlled by `NOTIFICATIONS_DISPATCH_ENABLED`.
+
+Request fields:
+- targetUid: required, 2–128 characters matching `[A-Za-z0-9_-]`; the target Firebase Auth user must exist.
+- title: required, 1–80 characters.
+- body: required, 1–240 characters.
+- data: optional object, maximum 10 entries. Keys must start with an ASCII letter and contain only letters, digits, or underscores (maximum 64 characters); reserved FCM keys/prefixes are rejected. Values must be strings of at most 500 characters.
+
+Success data always includes `notificationId`, `targetUid`, `sent`, and `failed`. When dispatch is disabled, it additionally includes `pushDispatch="disabled"`; the stored notification's `delivery` is `{ "sent": 0, "failed": 0, "status": "disabled" }`. If dispatch is enabled but the target has no registered FCM tokens, the response reports `sent=0` and `failed=0` and omits `pushDispatch`; the stored delivery status remains `pending`. When tokens are dispatched, `sent` and `failed` report the FCM result counts.
 
 ### Reels
 

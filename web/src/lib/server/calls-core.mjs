@@ -37,3 +37,7 @@ export function normalizeOpenRelayIceServers(payload) {
   if (!hasTurn) throw new Error("turn-not-present");
   return { iceServers, turnAvailable: true };
 }
+
+export function methodNotAllowedResponse(allowedMethod) {
+  return new Response(null, { status: 405, headers: { Allow: allowedMethod } });
+}

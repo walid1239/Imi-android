@@ -66,6 +66,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:env
       - run: npm run test:vercel-ignore
+      - run: npm run test:request-security
       - run: npm run test:admin-app
       - name: Audit web dependencies (high and critical block CI)
         run: npm audit --audit-level=high

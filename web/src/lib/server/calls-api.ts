@@ -116,8 +116,9 @@ export async function handleCallStart(request: Request): Promise<Response> {
       if (callerBlock.exists || calleeBlock.exists) {
         throw new CoreError("permission-denied", "لا يمكن بدء مكالمة بسبب إعدادات الحظر.");
       }
+      if (!conversation.exists) throw new CoreError("not-found", "المحادثة غير موجودة.");
       const participants = conversation.get("participants");
-      if (!conversation.exists || !Array.isArray(participants) || participants.length !== 2
+      if (!Array.isArray(participants) || participants.length !== 2
         || !participants.includes(uid) || !participants.includes(input.calleeUid)) {
         throw new CoreError("permission-denied", "المكالمة مسموحة فقط بين طرفي محادثة ثنائية.");
       }

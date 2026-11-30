@@ -43,6 +43,12 @@ const limits: Record<Operation, { count: number; windowMs: number }> = {
   publishCurriculum: { count: 5, windowMs: 60_000 },
 };
 
+function traceEmulatorReview(stage: string, operation: Operation): void {
+  if (process.env.IMI_USE_FIREBASE_EMULATORS === "true" && operation === "reviewTeacherApplication") {
+    console.info(`[imi-e2e] teacher-review:${stage}`);
+  }
+}
+
 export function adminApp(request: Request): App {
   const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const usingEmulators = process.env.IMI_USE_FIREBASE_EMULATORS === "true"
@@ -274,10 +280,13 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
     const app = adminApp(request);
+    traceEmulatorReview("app-ready", operation);
     await applyIpRateLimit(app, request, operation);
+    traceEmulatorReview("ip-limit-ready", operation);
     let body: Record<string, unknown>;
     try {
       body = await readJsonRequest(request, 8192);
+      traceEmulatorReview("body-ready", operation);
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (message === "CONTENT_TYPE_REJECTED") return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
@@ -288,7 +297,9 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
     const uid = await authenticateBearer(request.headers.get("authorization"), {
       verifyIdToken: token => getAuth(app).verifyIdToken(token, true),
     });
+    traceEmulatorReview("bearer-ready", operation);
     await applyRateLimit(app, uid, operation);
+    traceEmulatorReview("uid-limit-ready", operation);
     const store = makeStore(app);
     const handlers = {
       createStatus: () => createStatus(store, uid, body),
@@ -539,7 +550,9 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         return { profileComplete: true, photoPath: "" };
       },
       reviewTeacherApplication: async () => {
+        traceEmulatorReview("before-admin-auth-read", operation);
         const actor = await getAuth(app).getUser(uid);
+        traceEmulatorReview("after-admin-auth-read", operation);
         if (actor.customClaims?.admin !== true) {
           throw new CoreError("permission-denied", "المشرف الموثق فقط يمكنه المراجعة.");
         }
@@ -555,6 +568,7 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         const db = getFirestore(app);
         const ref = db.collection("teacherApplications").doc(targetUid);
         const status = approved ? "approved" : "rejected";
+        traceEmulatorReview("before-application-transaction", operation);
         await db.runTransaction(async tx => {
           const snap = await tx.get(ref);
           if (!snap.exists) throw new CoreError("not-found", "طلب الأستاذ غير موجود.");
@@ -571,16 +585,21 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
             note, createdAt: FieldValue.serverTimestamp(),
           });
         });
+        traceEmulatorReview("after-application-transaction", operation);
         // Keep the reviewed decision durable and synchronize Auth claims synchronously.
         // Repeating the same review safely retries claim synchronization after a transient failure.
         // This Next.js API route updates Auth claims directly. It does not write
         // teacherClaimsOutbox documents or depend on a Cloud Function trigger.
+        traceEmulatorReview("before-target-auth-read", operation);
         const targetUser = await getAuth(app).getUser(targetUid);
+        traceEmulatorReview("after-target-auth-read", operation);
         if (!teacherClaimsMatch(targetUser.customClaims, approved)) {
+          traceEmulatorReview("before-target-claims-write", operation);
           await getAuth(app).setCustomUserClaims(
             targetUid,
             mergeTeacherClaims(targetUser.customClaims, approved),
           );
+          traceEmulatorReview("after-target-claims-write", operation);
         }
         return { status, claimsSync: "applied" };
       },
@@ -588,7 +607,9 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         throw new CoreError("failed-precondition", "Use the dedicated account deletion route.");
       },
     };
+    traceEmulatorReview("handler-start", operation);
     const result = await handlers[operation]();
+    traceEmulatorReview("handler-done", operation);
     return NextResponse.json({ ok: true, data: result }, { status: 200 });
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

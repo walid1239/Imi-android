@@ -7,6 +7,7 @@ import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
 import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts, parsePushInput } from "./academy-contract-core.mjs";
+import { isNotificationsDispatchEnabled } from "./calls-core.mjs";
 import { validateLessonSource } from "../../../../functions/src/academyContent";
 import { isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount } from "./academy-request-core.mjs";
 
@@ -450,11 +451,6 @@ async function sendAcademyPush(
   const db = getFirestore(app);
   const target = await getAuth(app).getUser(input.targetUid).catch(() => null);
   if (!target) throw new CoreError("not-found", "المستخدم المستهدف غير موجود.");
-  const tokenSnapshot = await db.collection("users").doc(input.targetUid).collection("fcmTokens").get();
-  const tokenDocs = tokenSnapshot.docs.filter(doc => {
-    const token = doc.get("token");
-    return typeof token === "string" && token.length > 20 && token === doc.id;
-  });
   const notificationRef = db.collection("users").doc(input.targetUid).collection("notifications").doc();
   await notificationRef.create({
     type: "academy",
@@ -463,7 +459,19 @@ async function sendAcademyPush(
     data: input.data,
     createdAt: FieldValue.serverTimestamp(),
     readAt: null,
-    delivery: { sent: 0, failed: 0 }
+    delivery: { sent: 0, failed: 0, status: "pending" }
+  });
+  if (!isNotificationsDispatchEnabled(process.env.NOTIFICATIONS_DISPATCH_ENABLED)) {
+    await notificationRef.update({ delivery: { sent: 0, failed: 0, status: "disabled" } });
+    return NextResponse.json({
+      ok: true,
+      data: { notificationId: notificationRef.id, targetUid: input.targetUid, sent: 0, failed: 0, pushDispatch: "disabled" }
+    });
+  }
+  const tokenSnapshot = await db.collection("users").doc(input.targetUid).collection("fcmTokens").get();
+  const tokenDocs = tokenSnapshot.docs.filter(doc => {
+    const token = doc.get("token");
+    return typeof token === "string" && token.length > 20 && token === doc.id;
   });
   if (tokenDocs.length === 0) {
     return NextResponse.json({

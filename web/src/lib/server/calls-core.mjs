@@ -45,3 +45,7 @@ export function methodNotAllowedResponse(allowedMethod) {
 export function isTurnCredentialsMethodAllowed(method) {
   return method === "POST";
 }
+
+export function isNotificationsDispatchEnabled(value) {
+  return value === "true";
+}

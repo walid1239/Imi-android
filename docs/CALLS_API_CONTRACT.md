@@ -64,7 +64,7 @@ Success (201):
 
 ## 2. Fetch TURN credentials
 
-`GET /api/v1/calls/turn-credentials`
+`POST /api/v1/calls/turn-credentials`
 
 Rate limit: 10 requests per authenticated user per minute.
 

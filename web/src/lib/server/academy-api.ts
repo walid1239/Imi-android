@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAuth } from "firebase-admin/auth";
 import { getMessaging } from "firebase-admin/messaging";
-import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, getFirestore, type Firestore, type DocumentData } from "firebase-admin/firestore";
 import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
@@ -21,7 +21,7 @@ function assertOrigin(request: Request): void {
 
 async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
-    throw new CoreError("invalid-argument", "Content-Type must be application/json.");
+    throw new Error("CONTENT_TYPE_REJECTED");
   }
   const raw = await request.text();
   if (new TextEncoder().encode(raw).byteLength > 8192) {
@@ -36,7 +36,7 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
 }
 
 async function reserveRateLimit(
-  db: FirebaseFirestore.Firestore,
+  db: Firestore,
   uid: string,
   operation: string,
   countLimit: number,
@@ -67,7 +67,7 @@ async function reserveRateLimit(
 async function requireVerifiedTeacher(
   app: ReturnType<typeof adminApp>,
   uid: string
-): Promise<{ profile: FirebaseFirestore.DocumentData }> {
+): Promise<{ profile: DocumentData }> {
   const [account, application, profile] = await Promise.all([
     getAuth(app).getUser(uid),
     getFirestore(app).collection("teacherApplications").doc(uid).get(),
@@ -82,9 +82,9 @@ async function requireVerifiedTeacher(
 }
 
 async function resolvePublishedSubject(
-  db: FirebaseFirestore.Firestore,
+  db: Firestore,
   subjectId: string,
-  profile: FirebaseFirestore.DocumentData
+  profile: DocumentData
 ): Promise<{ levelId: string; trackId: string }> {
   const allowedSubjects = Array.isArray(profile.subjectIds) ? profile.subjectIds : [];
   if (!allowedSubjects.includes(subjectId)) {
@@ -113,7 +113,6 @@ async function resolvePublishedSubject(
 }
 
 async function createLiveSession(
-  request: Request,
   app: ReturnType<typeof adminApp>,
   uid: string,
   body: Record<string, unknown>
@@ -148,7 +147,6 @@ async function createLiveSession(
 
 
 async function changeLiveSessionStatus(
-  request: Request,
   app: ReturnType<typeof adminApp>,
   uid: string,
   body: Record<string, unknown>
@@ -473,7 +471,7 @@ async function sendAcademyPush(
       delivery: { sent, failed: Math.max(failed, tokens.length - sent) },
       updatedAt: FieldValue.serverTimestamp()
     });
-    throw new CoreError("unavailable", "خدمة الإشعارات غير متاحة أو صلاحية FCM غير مهيأة.");
+    throw new Error("FCM service unavailable or required IAM permission is missing.");
   }
   for (let offset = 0; offset < invalidTokenIds.length; offset += 450) {
     const cleanup = db.batch();
@@ -510,8 +508,8 @@ export async function handleAcademyPost(request: Request, operation: "createLive
       sendAcademyPush: { count: 10, windowMs: 60_000 }
     };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
-    if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
-    if (operation === "changeLiveSessionStatus") return await changeLiveSessionStatus(request, app, uid, body);
+    if (operation === "createLiveSession") return await createLiveSession(app, uid, body);
+    if (operation === "changeLiveSessionStatus") return await changeLiveSessionStatus(app, uid, body);
     if (operation === "createTeacherVideo") return await createTeacherVideo(app, uid, body);
     if (operation === "decideTeacherVideo") return await decideTeacherVideo(app, uid, body);
     if (operation === "setTeacherContentReaction") return await setTeacherContentReaction(app, uid, body);
@@ -520,6 +518,9 @@ export async function handleAcademyPost(request: Request, operation: "createLive
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {
       return NextResponse.json({ error: "Origin not allowed." }, { status: 403 });
+    }
+    if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") {
+      return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
     }
     if (error instanceof CoreError && error.code === "resource-exhausted") {
       const tooLarge = error.message === "Request body is too large.";

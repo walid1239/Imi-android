@@ -46,7 +46,7 @@ async function login(page: Page, address: string) {
     throw new Error('Firebase Auth Emulator sign-in failed: ' + (details.error?.message || authResponse.status()));
   }
   try {
-    await expect(page).toHaveURL(/\\/app$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/app$/, { timeout: 15000 });
   } catch {
     const messages = await page.locator('[role="status"], [role="alert"]').allTextContents();
     const state = await page.evaluate(() => {

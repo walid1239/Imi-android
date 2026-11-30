@@ -41,11 +41,16 @@ export async function readBoundedRequestText(request, maxBytes) {
 }
 
 export function hashClientIp(headers) {
-  const candidate = headers.get("x-real-ip")
-    ?? headers.get("x-vercel-forwarded-for")
-    ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    ?? "";
-  const ip = candidate.trim().replace(/^\[|\]$/g, "");
-  if (!ip || isIP(ip) === 0) return null;
-  return createHash("sha256").update(`imi-ip-v1:${ip}`).digest("hex");
+  const candidates = [
+    headers.get("x-real-ip"),
+    headers.get("x-vercel-forwarded-for")?.split(",")[0],
+    headers.get("x-forwarded-for")?.split(",")[0]
+  ];
+  for (const candidate of candidates) {
+    const ip = (candidate ?? "").trim().replace(/^\[|\]$/g, "");
+    if (ip && isIP(ip) !== 0) {
+      return createHash("sha256").update(`imi-ip-v1:${ip}`).digest("hex");
+    }
+  }
+  return null;
 }

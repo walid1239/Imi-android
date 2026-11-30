@@ -45,7 +45,7 @@ const limits: Record<Operation, { count: number; windowMs: number }> = {
 
 function traceEmulatorReview(stage: string, operation: Operation): void {
   if (process.env.IMI_USE_FIREBASE_EMULATORS === "true" && operation === "reviewTeacherApplication") {
-    console.info(`[imi-e2e] teacher-review:${stage}`);
+    console.error(`[imi-e2e] teacher-review:${stage}`);
   }
 }
 

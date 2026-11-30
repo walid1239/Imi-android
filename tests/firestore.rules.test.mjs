@@ -1111,6 +1111,17 @@ test('teacherContentReactions are server-only for every client role', async () =
 });
 
 test('unified calls/{callId}/candidates are participant-owned and validated', async () => {
+  // Reset shared call state after the preceding signaling test ends and blocks this call.
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'calls/call-1'), {
+      callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video',
+      status: 'ringing', offerRevision: 0, answerRevision: -1, iceRestartCount: 0,
+      createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000))
+    });
+    await deleteDoc(doc(db, 'users/alice/blockedUsers/bob'));
+    await deleteDoc(doc(db, 'users/bob/blockedUsers/alice'));
+  });
   const alice = env.authenticatedContext('alice').firestore();
   const bob = env.authenticatedContext('bob').firestore();
   const mallory = env.authenticatedContext('mallory').firestore();

@@ -383,7 +383,17 @@ async function setTeacherContentReaction(
     const isPublished = status === "published" && content.get("published") === true
       || status === undefined && content.get("published") === true;
     if (!isPublished) throw new CoreError("not-found", "المحتوى غير متاح للتفاعل.");
-    const previous = existingReaction.exists ? String(existingReaction.get("reaction") ?? "") : "none";
+    let previous: "like" | "save" | "none" = "none";
+    if (existingReaction.exists) {
+      try {
+        previous = parseReactionInput({
+          contentId: input.contentId,
+          reaction: existingReaction.get("reaction")
+        }).reaction;
+      } catch {
+        throw new CoreError("failed-precondition", "حالة التفاعل المخزنة غير صالحة.");
+      }
+    }
     const counts = nextReactionCounts(
       Number(content.get("likeCount") ?? 0),
       Number(content.get("saveCount") ?? 0),

@@ -42,7 +42,7 @@ export function parseVideoDecision(input: unknown): {
   note: string;
 };
 export function resolveVideoDecision(
-  current: "saved" | "published" | "pendingDecision" | "removed" | "draft" | "rejected",
+  current: unknown,
   decision: "publish" | "save" | "remove"
 ): "saved" | "published" | "removed";
 

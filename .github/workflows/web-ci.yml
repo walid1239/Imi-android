@@ -24,7 +24,7 @@ on:
       - 'docs/call-test-plan.md'
       - 'docs/HANDOFF.md'
   push:
-    branches: [main, master]
+    branches: [main, master, 'lab/**']
     paths:
       - 'web/**'
       - 'functions/**'

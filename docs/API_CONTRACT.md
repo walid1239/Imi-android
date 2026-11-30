@@ -269,7 +269,7 @@ Core error mapping: unauthenticated → 401; invalid-argument → 400; resource-
 
 ## Server-side rate limits
 
-| Operation | Limit |
+| Operation | Per-user limit |
 |---|---:|
 | Submit teacher application | 3 per 24 hours |
 | Review teacher application | 60 per minute |
@@ -284,7 +284,17 @@ Core error mapping: unauthenticated → 401; invalid-argument → 400; resource-
 | Add group participants | 10 per minute |
 | Prepare/submit reel | 3 per hour each |
 | Review reel | 60 per minute |
-| Delete account | 1 per 24 hours |\n\nIn addition to the per-user limits above, authenticated write routes have a separate per-network-segment limit keyed by a SHA-256 hash of the IPv4 /24 or IPv6 /64 segment; raw IP values are not persisted. The IP limit is 120 requests per minute per operation, with tighter limits for account deletion (5/min), call start (20/min), and TURN credentials (30/min).
+| Delete account | 1 per 24 hours |
+| Create live session | 5 per hour |
+| Change live-session status | 20 per minute |
+| Create teacher video | 5 per hour |
+| Decide teacher video | 60 per minute |
+| Set teacher-content reaction | 30 per minute |
+| Send academy push | 10 per minute |
+| Start call | 5 per minute |
+| Request TURN credentials | 10 per minute |
+
+In addition to per-user limits, authenticated write routes have a separate per-operation IP limit keyed by HMAC-SHA-256 of the validated IPv4 /24 or IPv6 /64 network segment. The HMAC key is the Preview environment variable `IP_HASH_SECRET` (minimum 32 UTF-8 bytes); raw IP values are not persisted. The default IP limit is 120 requests per minute per operation, with tighter limits for account deletion (5/min), call start (20/min), and TURN credentials (30/min).
 
 ## Implementation notes and non-guarantees
 

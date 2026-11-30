@@ -22,7 +22,9 @@ on:
       - 'scripts/test-teacher-emulator.cjs'
       - 'docs/turn-windows.md'
       - 'docs/call-test-plan.md'
+      - 'docs/API_CONTRACT.md'
       - 'docs/HANDOFF.md'
+      - 'docs/API_CONTRACT.md'
   push:
     branches: [main, master, 'lab/**']
     paths:

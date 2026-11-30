@@ -46,6 +46,10 @@ async function ensureUser(role, variant, displayName, admin = false) {
 }
 
 async function main() {
+  // Keep emulator-only claims outbox state isolated; the Next.js API updates
+  // claims directly and must not depend on the legacy Functions trigger.
+  const staleClaimsOutbox = await db.collection('teacherClaimsOutbox').get();
+  await Promise.all(staleClaimsOutbox.docs.map(item => item.ref.delete()));
   for (const variant of ['desktop', 'mobile', 'desktop-retry1', 'mobile-retry1']) {
     await ensureUser('a', variant, 'تلميذ ألف ' + variant);
     await ensureUser('b', variant, 'تلميذ باء ' + variant);

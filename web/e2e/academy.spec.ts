@@ -112,8 +112,9 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   const project = test.info().project.name;
   const fixture = test.info().retry > 0 ? `${suffix(project)}-retry${test.info().retry}` : suffix(project);
   await login(page, `e2e-admin-${fixture}@imi.test`);
-  await expect(page.getByRole('button', { name: /إدارة الأكاديمية/ }).first()).toBeVisible();
-  await page.getByRole('button', { name: /إدارة الأكاديمية/ }).first().click();
+  const adminButton = page.getByRole('button', { name: /إدارة الأكاديمية/ }).filter({ visible: true }).first();
+  await expect(adminButton).toBeVisible();
+  await adminButton.click();
   await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'إدارة شجرة المنهاج' })).toBeVisible();
   const teacherUid = 'imi-e2e-a-' + fixture;

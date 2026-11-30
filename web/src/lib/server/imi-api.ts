@@ -6,7 +6,7 @@ import { getStorage } from "firebase-admin/storage";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { createHash } from "node:crypto";
 import { reserveRateLimitWindows } from "./rate-limit-core.mjs";
-import { applyTeacherClaimsOutboxOperation } from "../../../../functions/src/teacherClaimsOutbox";
+import { mergeTeacherClaims, teacherClaimsMatch } from "../../../../functions/src/teacherClaimsOutbox";
 import { createTeacherAgreementAcceptances } from "../../../../functions/src/teacherAgreements";
 import { cleanupAccountData } from "../../../../functions/src/shared/accountDeletion";
 import { directConversationId } from "../../../../functions/src/conversationLogic";
@@ -548,31 +548,15 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         });
         // Keep the reviewed decision durable and synchronize Auth claims synchronously.
         // Repeating the same review safely retries claim synchronization after a transient failure.
-        const operationId = `teacher-application-${targetUid}-${status}`;
-        const outboxRef = db.collection("teacherClaimsOutbox").doc(operationId);
-        await applyTeacherClaimsOutboxOperation({
-          targetUid, desiredTeacher: approved,
-        }, {
-          getUser: async userId => {
-            const user = await getAuth(app).getUser(userId);
-            return { customClaims: user.customClaims ?? {} };
-          },
-          setCustomClaims: async (userId, claims) => getAuth(app).setCustomUserClaims(userId, claims),
-          markApplied: async () => {
-            await outboxRef.set({
-              targetUid, desiredTeacher: approved, status: "applied",
-              updatedAt: FieldValue.serverTimestamp(), appliedAt: FieldValue.serverTimestamp(),
-            }, { merge: true });
-          },
-          markPending: async error => {
-            await outboxRef.set({
-              targetUid, desiredTeacher: approved, status: "pending",
-              updatedAt: FieldValue.serverTimestamp(),
-              lastError: error instanceof Error ? error.message.slice(0, 500) : "Unknown Auth claim synchronization error",
-              attempts: FieldValue.increment(1),
-            }, { merge: true });
-          },
-        });
+        // This Next.js API route updates Auth claims directly. It does not write
+        // teacherClaimsOutbox documents or depend on a Cloud Function trigger.
+        const targetUser = await getAuth(app).getUser(targetUid);
+        if (!teacherClaimsMatch(targetUser.customClaims, approved)) {
+          await getAuth(app).setCustomUserClaims(
+            targetUid,
+            mergeTeacherClaims(targetUser.customClaims, approved),
+          );
+        }
         return { status, claimsSync: "applied" };
       },
       deleteMyAccount: async () => {

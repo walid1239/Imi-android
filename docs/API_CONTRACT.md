@@ -17,7 +17,7 @@ GET /api/v1/health is public. GET /api/v1/health/admin has its own admin-only be
 
 For browser requests, if an Origin header is present it must match the request origin. Native clients may omit Origin; bearer authentication is still mandatory.
 
-Write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). JSON arrays and primitive JSON values are rejected.
+Write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). The server checks Content-Length when supplied and enforces the same limit while streaming the request body, before buffering it fully. Content-Type must be application/json; an optional charset parameter is accepted only when it is UTF-8. JSON arrays and primitive JSON values are rejected. Authenticated write routes also apply an IP-based rate limit using a SHA-256 hash of a validated proxy IP; raw IP addresses are not written to Firestore. User-ID limits remain in place as a separate control.
 
 Successful write responses use { "ok": true, "data": { ... } }. Errors use { "error": "human-readable message" }.
 
@@ -126,7 +126,7 @@ Success data: { "dryRun": true, "scopeId": "<id>", "count": 0, "byType": {} }. T
 
 #### POST /api/v1/calls/turn-credentials
 
-Requires a valid non-anonymous Firebase ID token. Returns validated ICE server configuration. Rate limit: 10 requests per authenticated user per minute. `GET` returns HTTP 405 with `Allow: POST`. Server-only environment variables: `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY`.
+Requires a valid non-anonymous Firebase ID token. This is the intentional bodyless exception among write routes: POST requires no JSON body and does not require Content-Type. Returns validated ICE server configuration. Rate limits: 10 requests per authenticated user per minute plus an IP-based hashed limit. `GET` returns HTTP 405 with `Allow: POST`. Server-only environment variables: `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY`. If both Open Relay variables are absent, the endpoint succeeds with Google STUN only (`turnAvailable: false`, `expiresAt: null`); if only one variable is configured or credentials are invalid, the endpoint returns a generic service error.
 
 ### Reels
 
@@ -207,7 +207,7 @@ Core error mapping: unauthenticated → 401; invalid-argument → 400; resource-
 | Add group participants | 10 per minute |
 | Prepare/submit reel | 3 per hour each |
 | Review reel | 60 per minute |
-| Delete account | 1 per 24 hours |
+| Delete account | 1 per 24 hours |\n\nIn addition to the per-user limits above, authenticated write routes have a separate per-IP limit keyed by a SHA-256 hash; raw IP values are not persisted. The IP limit is 120 requests per minute per operation, with tighter limits for account deletion (5/min), call start (20/min), and TURN credentials (30/min).
 
 ## Implementation notes and non-guarantees
 

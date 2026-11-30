@@ -117,10 +117,48 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'إدارة شجرة المنهاج' })).toBeVisible();
   const teacherUid = 'imi-e2e-a-' + fixture;
-  const contentTitle = 'درس أستاذ اختبار منشور ' + fixture;
-  await expect(page.getByText(contentTitle, { exact: true })).toBeVisible();
-  const draftCard = page.locator('article').filter({ has: page.getByText(contentTitle, { exact: true }) });
-  await expect(draftCard.getByRole('button', { name: 'اعتماد ونشر' })).toBeDisabled();
+  const pendingPublishId = 'e2e-teacher-pending-publish-' + fixture;
+  const pendingRemoveId = 'e2e-teacher-pending-remove-' + fixture;
+  const pendingPublishCard = page.getByTestId('teacher-content-' + pendingPublishId);
+  const pendingRemoveCard = page.getByTestId('teacher-content-' + pendingRemoveId);
+  await expect(pendingPublishCard).toBeVisible();
+  await expect(pendingPublishCard).toContainText('بانتظار قرار المشرف');
+  const publishResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/academy/videos/decision') && response.request().method() === 'POST',
+  );
+  await pendingPublishCard.getByRole('button', { name: 'اعتماد ونشر' }).click();
+  const publishResponse = await publishResponsePromise;
+  const publishBody = await publishResponse.json() as { ok?: boolean; data?: { status?: string }; error?: string };
+  expect(publishResponse.status(), JSON.stringify(publishBody)).toBe(200);
+  expect(publishBody.ok).toBe(true);
+  expect(publishBody.data?.status).toBe('published');
+  await expect(pendingPublishCard).toContainText('منشور');
+
+  await expect(pendingRemoveCard).toBeVisible();
+  const removeResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/academy/videos/decision') && response.request().method() === 'POST',
+  );
+  await pendingRemoveCard.getByRole('button', { name: 'رفض وإزالة' }).click();
+  const removeResponse = await removeResponsePromise;
+  const removeBody = await removeResponse.json() as { ok?: boolean; data?: { status?: string }; error?: string };
+  expect(removeResponse.status(), JSON.stringify(removeBody)).toBe(200);
+  expect(removeBody.ok).toBe(true);
+  expect(removeBody.data?.status).toBe('removed');
+  await expect(pendingRemoveCard).toContainText('مزال');
+
+  const savedCard = page.getByTestId('teacher-content-e2e-teacher-saved-' + fixture);
+  const publishedCard = page.getByTestId('teacher-content-e2e-teacher-published-' + fixture);
+  const removedCard = page.getByTestId('teacher-content-e2e-teacher-removed-' + fixture);
+  const legacyDraftCard = page.getByTestId('teacher-content-e2e-teacher-draft-' + fixture);
+  await expect(savedCard).toContainText('محفوظ دون نشر');
+  await expect(savedCard.getByRole('button', { name: 'اعتماد ونشر' })).toBeEnabled();
+  await expect(publishedCard).toContainText('منشور');
+  await expect(publishedCard.getByRole('button', { name: 'حفظ دون نشر' })).toBeEnabled();
+  await expect(removedCard).toContainText('مزال');
+  await expect(removedCard.getByRole('button')).toHaveCount(0);
+  await expect(legacyDraftCard).toContainText('مسودة قديمة');
+  await expect(legacyDraftCard.getByRole('button', { name: 'اعتماد ونشر' })).toBeEnabled();
+
   const applicationCard = page.locator('article').filter({ has: page.getByText('UID: ' + teacherUid, { exact: true }) });
   await expect(applicationCard.getByRole('button', { name: 'اعتماد التوثيق' })).toBeEnabled();
   const proofLink = applicationCard.getByRole('link', { name: 'فتح رابط الإثبات' });
@@ -137,7 +175,7 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   expect(reviewBody.ok, JSON.stringify(reviewBody)).toBe(true);
   await expect(page.getByRole('status')).toContainText('تم اعتماد الطلب ومنح صلاحية الأستاذ الموثق.');
   await expect(page.getByText('UID: ' + teacherUid, { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/إدارة محتوى الأساتذة والدورات والبلاغات ما زالت معطلة/)).toBeVisible();
+  await expect(page.getByText(/إدارة الدورات والبلاغات القديمة ما زالت معطلة/)).toBeVisible();
 });
 
 

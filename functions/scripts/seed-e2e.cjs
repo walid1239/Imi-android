@@ -169,19 +169,62 @@ async function main() {
       status: 'pending', submittedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 
-    const contentId = 'e2e-teacher-draft-' + variant;
-    await db.doc('teacherContent/' + contentId).set({
-      id: contentId, ownerUid: 'imi-e2e-b-' + variant,
-      title: 'درس أستاذ اختبار منشور ' + variant, body: 'هذا نص تجريبي طويل بما يكفي لاختبار مراجعة المحتوى ونشره داخل مادة الرياضيات في بيئة المحاكي فقط.',
-      kind: 'text', levelId: 'e2e-primary', trackId: 'e2e-primary-track',
+    const contentBase = {
+      ownerUid: 'imi-e2e-b-' + variant,
+      body: 'هذا نص تجريبي طويل بما يكفي لاختبار مراجعة المحتوى ونشره داخل مادة الرياضيات في بيئة المحاكي فقط.',
+      levelId: 'e2e-primary', trackId: 'e2e-primary-track',
       subjectId: 'e2e-primary-math', unitId: null,
       curriculumNodeIds: ['e2e-primary', 'e2e-primary-track', 'e2e-primary-math'],
       sourceType: 'original', sourceName: 'IMI E2E fixture', sourceUrl: null,
       license: 'Test-only original fixture', permissionNote: 'بيانات اختبار محلية فقط.',
-      reviewTier: 'light', reviewStatus: 'pending', needsHumanReview: true,
-      status: 'draft', published: false, createdAt: FieldValue.serverTimestamp(),
+      reviewTier: 'light', createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
+    };
+    const contentFixtures = [
+      {
+        id: 'e2e-teacher-pending-publish-' + variant,
+        title: 'محتوى أستاذ معلق للنشر ' + variant,
+        kind: 'recorded-video', mediaUrl: 'https://media.example.org/e2e-recording.mp4',
+        reviewStatus: 'pending', needsHumanReview: true, status: 'pendingDecision', published: false,
+      },
+      {
+        id: 'e2e-teacher-pending-remove-' + variant,
+        title: 'محتوى أستاذ معلق للإزالة ' + variant,
+        kind: 'text', mediaUrl: null,
+        reviewStatus: 'pending', needsHumanReview: true, status: 'pendingDecision', published: false,
+      },
+      {
+        id: 'e2e-teacher-saved-' + variant,
+        title: 'محتوى أستاذ محفوظ ' + variant,
+        kind: 'text', mediaUrl: null,
+        reviewStatus: 'pending', needsHumanReview: true, status: 'saved', published: false,
+      },
+      {
+        id: 'e2e-teacher-published-' + variant,
+        title: 'محتوى أستاذ منشور ' + variant,
+        kind: 'text', mediaUrl: null,
+        reviewStatus: 'approved', needsHumanReview: false, status: 'published', published: true,
+      },
+      {
+        id: 'e2e-teacher-removed-' + variant,
+        title: 'محتوى أستاذ مزال ' + variant,
+        kind: 'text', mediaUrl: null,
+        reviewStatus: 'rejected', needsHumanReview: true, status: 'removed', published: false,
+      },
+      {
+        id: 'e2e-teacher-draft-' + variant,
+        title: 'مسودة أستاذ قديمة ' + variant,
+        kind: 'text', mediaUrl: null,
+        reviewStatus: 'pending', needsHumanReview: true, status: 'draft', published: false,
+      },
+    ];
+    for (const fixture of contentFixtures) {
+      await db.doc('teacherContent/' + fixture.id).set({
+        ...contentBase,
+        ...fixture,
+        id: fixture.id,
+      }, { merge: true });
+    }
   }
 
   const course = db.doc('courses/e2e-general-skills');

@@ -86,12 +86,21 @@ export default function AcademyAdminPanel({ user }: { user: User }) {
   useEffect(() => {
     if (!authorized) { setTeacherContent([]); return; }
     return onSnapshot(query(collection(db, 'teacherContent'), orderBy('createdAt', 'desc'), limit(100)), snapshot => {
-      setTeacherContent(snapshot.docs.filter(item => item.get('status') === 'draft').map(item => ({
-        id: item.id, title: item.get('title') || '', ownerUid: item.get('ownerUid') || '',
-        kind: item.get('kind') || '', subjectId: item.get('subjectId') || '',
-        sourceName: item.get('sourceName') || '', license: item.get('license') || '',
-        status: item.get('status') || 'draft',
-      })));
+      const rows = snapshot.docs.map(item => ({
+        id: item.id,
+        title: String(item.get('title') || ''),
+        ownerUid: String(item.get('ownerUid') || ''),
+        kind: String(item.get('kind') || ''),
+        subjectId: String(item.get('subjectId') || ''),
+        sourceName: String(item.get('sourceName') || ''),
+        license: String(item.get('license') || ''),
+        status: typeof item.get('status') === 'string'
+          ? String(item.get('status'))
+          : item.get('published') === true ? 'published' : 'saved',
+      }));
+      setTeacherContent(rows.filter(item =>
+        ['pendingDecision', 'saved', 'published', 'removed', 'draft', 'rejected'].includes(item.status)
+      ));
     }, reason => setError(reason.message));
   }, [authorized]);
 
@@ -113,6 +122,31 @@ export default function AcademyAdminPanel({ user }: { user: User }) {
   async function call<T extends Record<string, unknown>>(_name: string, _payload: T, _success: string) {
     setError('عمليات إدارة الأكاديمية متوقفة مؤقتاً حتى نقلها إلى IMI API؛ لم يُرسل أي طلب إلى Cloud Functions.');
     setNotice('');
+  }
+
+  async function reviewTeacherContent(contentId: string, decision: 'publish' | 'save' | 'remove') {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const token = await user.getIdToken(true);
+      const response = await fetch('/api/v1/academy/videos/decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          contentId,
+          decision,
+          note: decision === 'remove' ? 'رفض المحتوى بعد المراجعة البشرية' : '',
+        }),
+      });
+      const json = await response.json().catch(() => ({})) as {
+        ok?: boolean; error?: string; data?: { status?: string; published?: boolean };
+      };
+      if (!response.ok || !json.ok) throw new Error(json.error || 'تعذر حفظ قرار المحتوى.');
+      setNotice(decision === 'publish'
+        ? 'تم اعتماد المحتوى ونشره.'
+        : decision === 'save' ? 'تم حفظ المحتوى دون نشره.' : 'تم رفض المحتوى وإزالته.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'تعذر تنفيذ قرار المحتوى.');
+    } finally { setBusy(false); }
   }
 
   async function reviewTeacher(uid: string, approved: boolean) {
@@ -158,20 +192,40 @@ export default function AcademyAdminPanel({ user }: { user: User }) {
       <p className="text-xs font-semibold text-violet-300">IMI ACADEMY · ADMIN</p>
       <h2 className="mt-2 text-2xl font-black">إدارة الأكاديمية</h2>
       <p className="mt-2 text-sm text-slate-400">أنشئ محتوى حقيقياً كمسودات ثم انشره بعد مراجعته. صلاحية المشرف يتحقق منها Firebase.</p>
-      <p className="mt-2 text-xs text-amber-300">مراجعة توثيق الأساتذة تعمل عبر IMI API. إدارة محتوى الأساتذة والدورات والبلاغات ما زالت معطلة حتى نقلها واختبارها.</p>
+      <p className="mt-2 text-xs text-amber-300">قرارات محتوى الأساتذة تعمل عبر IMI API مع سجل مراجعة. إدارة الدورات والبلاغات القديمة ما زالت معطلة حتى نقلها واختبارها.</p>
     </header>
 
     <section className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-      <div className="flex items-center justify-between"><h3 className="font-bold">مراجعة محتوى الأساتذة ({teacherContent.length})</h3><span className="text-xs text-slate-500">مسودات تنتظر المراجعة</span></div>
-      {teacherContent.length===0?<p className="text-sm text-slate-500">لا توجد مسودات جديدة.</p>:teacherContent.map(item=><article key={item.id} className="rounded-xl border border-white/10 p-3">
-        <strong className="text-sm">{item.title}</strong>
-        <p className="mt-1 text-xs text-slate-400">الأستاذ: {item.ownerUid} · النوع: {item.kind} · المادة: {item.subjectId}</p>
-        <p className="mt-1 text-xs text-slate-500">المصدر: {item.sourceName} · الرخصة: {item.license}</p>
-        <div className="mt-3 flex gap-2">
-          <button disabled={busy || legacyActionsDisabled} onClick={()=>call('reviewTeacherContent',{contentId:item.id,approved:true,note:''},'تم نشر المحتوى بعد المراجعة.')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">اعتماد ونشر</button>
-          <button disabled={busy || legacyActionsDisabled} onClick={()=>call('reviewTeacherContent',{contentId:item.id,approved:false,note:'يحتاج إلى تعديل قبل النشر'},'تم رفض المسودة وإعادتها للمراجعة.')} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs text-red-200 disabled:opacity-50">رفض</button>
-        </div>
-      </article>)}
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold">مراجعة محتوى الأساتذة ({teacherContent.length})</h3>
+        <span className="text-xs text-slate-500">معلّق · محفوظ · منشور · مزال</span>
+      </div>
+      {teacherContent.length === 0
+        ? <p className="text-sm text-slate-500">لا يوجد محتوى أساتذة حالياً.</p>
+        : teacherContent.map(item => {
+          const legacyDraft = item.status === 'draft';
+          const legacyRejected = item.status === 'rejected';
+          const status = legacyDraft ? 'saved' : legacyRejected ? 'removed' : item.status;
+          const statusLabel = status === 'pendingDecision' ? 'بانتظار قرار المشرف'
+            : status === 'saved' ? (legacyDraft ? 'مسودة قديمة — محفوظة دون نشر' : 'محفوظ دون نشر')
+            : status === 'published' ? 'منشور'
+            : status === 'removed' ? 'مزال'
+            : 'حالة غير معروفة';
+          const removed = status === 'removed';
+          return <article key={item.id} data-testid={`teacher-content-${item.id}`} className="rounded-xl border border-white/10 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-sm">{item.title}</strong>
+              <span className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-300">{statusLabel}</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">الأستاذ: {item.ownerUid} · النوع: {item.kind} · المادة: {item.subjectId}</p>
+            <p className="mt-1 text-xs text-slate-500">المصدر: {item.sourceName} · الرخصة: {item.license}</p>
+            {!removed && <div className="mt-3 flex flex-wrap gap-2">
+              {status !== 'published' && <button data-testid={`publish-${item.id}`} disabled={busy} onClick={() => void reviewTeacherContent(item.id, 'publish')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold disabled:opacity-50">اعتماد ونشر</button>}
+              {status !== 'saved' && <button data-testid={`save-${item.id}`} disabled={busy} onClick={() => void reviewTeacherContent(item.id, 'save')} className="rounded-lg border border-blue-400/30 px-3 py-2 text-xs text-blue-200 disabled:opacity-50">حفظ دون نشر</button>}
+              <button data-testid={`remove-${item.id}`} disabled={busy} onClick={() => void reviewTeacherContent(item.id, 'remove')} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs text-red-200 disabled:opacity-50">رفض وإزالة</button>
+            </div>}
+          </article>;
+        })}
     </section>
 
     <CurriculumAdminPanel />

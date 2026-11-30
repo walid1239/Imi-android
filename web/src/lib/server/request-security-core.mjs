@@ -25,7 +25,7 @@ export async function readBoundedRequestText(request, maxBytes) {
       if (done) break;
       bytes += value.byteLength;
       if (bytes > maxBytes) {
-        await reader.cancel("Request body exceeds limit.");
+        try { await reader.cancel("Request body exceeds limit."); } catch { /* The limit still applies if cancellation fails. */ }
         throw new Error("BODY_TOO_LARGE");
       }
       output += decoder.decode(value, { stream: true });

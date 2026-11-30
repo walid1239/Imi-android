@@ -28,7 +28,10 @@ function errorResponse(error: unknown): Response {
   if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") {
     return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
   }
-  if (error instanceof Error && error.message === "RATE_LIMIT") {\n    return NextResponse.json({ error: "تم تجاوز حد الطلبات؛ حاول لاحقاً." }, { status: 429 });\n  }\n  if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+  if (error instanceof Error && error.message === "RATE_LIMIT") {
+    return NextResponse.json({ error: "تم تجاوز حد الطلبات؛ حاول لاحقاً." }, { status: 429 });
+  }
+  if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
     return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   }
   if (error instanceof CoreError) {

@@ -15,7 +15,8 @@
     "prebuild": "node scripts/check-env.mjs",
     "test:env": "node --test scripts/check-env.test.mjs",
     "test:admin-app": "node scripts/admin-app.test.mjs",
-    "test:academy": "node --test scripts/academy-*.test.mjs"
+    "test:academy": "node --test scripts/academy-*.test.mjs",
+    "test:vercel-ignore": "node --test scripts/vercel-ignore.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.0",

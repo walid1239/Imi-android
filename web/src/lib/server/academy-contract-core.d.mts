@@ -34,3 +34,13 @@ export function parseTeacherVideoInput(input: unknown): {
   license: string;
   permissionNote: string;
 };
+
+export function parseVideoDecision(input: unknown): {
+  contentId: string;
+  decision: "publish" | "save" | "remove";
+  note: string;
+};
+export function resolveVideoDecision(
+  current: "saved" | "published" | "pendingDecision" | "removed",
+  decision: "publish" | "save" | "remove"
+): "saved" | "published" | "removed";

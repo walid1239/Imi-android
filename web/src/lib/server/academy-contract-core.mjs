@@ -102,3 +102,26 @@ export function parseTeacherVideoInput(input) {
     sourceType, sourceName, sourceUrl: sourceUrl || null, license, permissionNote
   };
 }
+
+export function parseVideoDecision(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid-body");
+  const contentId = typeof input.contentId === "string" ? input.contentId.trim() : "";
+  const decision = input.decision;
+  const note = typeof input.note === "string" ? input.note.trim().slice(0, 500) : "";
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(contentId)) throw new Error("invalid-content-id");
+  if (!["publish", "save", "remove"].includes(decision)) throw new Error("invalid-decision");
+  if (typeof input.note !== "undefined" && typeof input.note !== "string") throw new Error("invalid-note");
+  return { contentId, decision, note };
+}
+
+export function resolveVideoDecision(current, decision) {
+  if (!["saved", "published", "pendingDecision", "removed"].includes(current)) throw new Error("invalid-current-state");
+  if (!["publish", "save", "remove"].includes(decision)) throw new Error("invalid-decision");
+  if (current === "removed") {
+    if (decision === "remove") return "removed";
+    throw new Error("removed-is-terminal");
+  }
+  if (decision === "publish") return "published";
+  if (decision === "save") return "saved";
+  return "removed";
+}

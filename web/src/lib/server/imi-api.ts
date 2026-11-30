@@ -204,6 +204,8 @@ export async function handleDeleteAccount(request: Request): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
+    const app = adminApp(request);
+    await applyIpRateLimit(app, request, "deleteMyAccount", 5, 60_000);
     if (process.env.IMI_ACCOUNT_DELETION_ENABLED !== "true") {
       return NextResponse.json(
         { error: "حذف الحساب معطّل افتراضياً حتى اكتمال التحقق من جميع مسارات التنظيف." },
@@ -272,6 +274,8 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
+    const app = adminApp(request);
+    await applyIpRateLimit(app, request, operation);
     let body: Record<string, unknown>;
     try {
       body = await readJsonRequest(request, 8192);

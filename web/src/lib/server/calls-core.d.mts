@@ -9,3 +9,4 @@ export function normalizeOpenRelayIceServers(payload: unknown): {
 };
 
 export function methodNotAllowedResponse(allowedMethod: string): Response;
+export function isTurnCredentialsMethodAllowed(method: string): boolean;

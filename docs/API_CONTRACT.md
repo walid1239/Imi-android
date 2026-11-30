@@ -17,7 +17,7 @@ GET /api/v1/health is public. GET /api/v1/health/admin has its own admin-only be
 
 For browser requests, if an Origin header is present it must match the request origin. Native clients may omit Origin; bearer authentication is still mandatory.
 
-Write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). The server checks Content-Length when supplied and enforces the same limit while streaming the request body, before buffering it fully. Content-Type must be application/json; an optional charset parameter is accepted only when it is UTF-8. JSON arrays and primitive JSON values are rejected. Authenticated write routes also apply an IP-based rate limit using a SHA-256 hash of a validated proxy IP; raw IP addresses are not written to Firestore. User-ID limits remain in place as a separate control.
+Except for POST /api/v1/calls/turn-credentials, write requests must use POST, a JSON object body, and a body no larger than 8 KiB (account deletion has a 2 KiB limit). The server checks Content-Length when supplied and enforces the same limit while streaming the request body, before buffering it fully. Content-Type must be exactly application/json; an optional charset parameter is accepted only when it is UTF-8. JSON arrays and primitive JSON values are rejected. Authenticated write routes also apply an IP-based rate limit using a SHA-256 hash of a segmented, validated proxy IP (IPv4 /24 or IPv6 /64); raw IP addresses are not written to Firestore. User-ID limits remain in place as a separate control.
 
 Successful write responses use { "ok": true, "data": { ... } }. Errors use { "error": "human-readable message" }.
 
@@ -207,7 +207,7 @@ Core error mapping: unauthenticated → 401; invalid-argument → 400; resource-
 | Add group participants | 10 per minute |
 | Prepare/submit reel | 3 per hour each |
 | Review reel | 60 per minute |
-| Delete account | 1 per 24 hours |\n\nIn addition to the per-user limits above, authenticated write routes have a separate per-IP limit keyed by a SHA-256 hash; raw IP values are not persisted. The IP limit is 120 requests per minute per operation, with tighter limits for account deletion (5/min), call start (20/min), and TURN credentials (30/min).
+| Delete account | 1 per 24 hours |\n\nIn addition to the per-user limits above, authenticated write routes have a separate per-network-segment limit keyed by a SHA-256 hash of the IPv4 /24 or IPv6 /64 segment; raw IP values are not persisted. The IP limit is 120 requests per minute per operation, with tighter limits for account deletion (5/min), call start (20/min), and TURN credentials (30/min).
 
 ## Implementation notes and non-guarantees
 

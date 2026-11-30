@@ -8,6 +8,7 @@ import { authenticateBearer, publicErrorMessage } from "../../../../functions/sr
 import { CoreError } from "../../../../functions/src/shared/serverCore";
 import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts, parsePushInput } from "./academy-contract-core.mjs";
 import { validateLessonSource } from "../../../../functions/src/academyContent";
+import { isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount } from "./academy-request-core.mjs";
 
 function assertOrigin(request: Request): void {
   const origin = request.headers.get("origin");
@@ -16,23 +17,18 @@ function assertOrigin(request: Request): void {
   const host = request.headers.get("host");
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || url.protocol.slice(0, -1);
   const requestOrigin = host ? `${proto}://${host}` : url.origin;
-  if (origin !== requestOrigin && origin !== url.origin) throw new Error("ORIGIN_REJECTED");
+  if (!isAllowedOrigin(origin, requestOrigin) && origin !== url.origin) throw new Error("ORIGIN_REJECTED");
 }
 
 async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
-  if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
-    throw new Error("CONTENT_TYPE_REJECTED");
-  }
   const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > 8192) {
-    throw new CoreError("resource-exhausted", "Request body is too large.");
+  try {
+    return parseRequestBody(raw, request.headers.get("content-type") ?? "");
+  } catch (error) {
+    if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") throw error;
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") throw error;
+    throw new CoreError("invalid-argument", "Invalid JSON body.");
   }
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { throw new CoreError("invalid-argument", "Invalid JSON body."); }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new CoreError("invalid-argument", "JSON body must be an object.");
-  }
-  return parsed as Record<string, unknown>;
 }
 
 async function reserveRateLimit(
@@ -50,15 +46,15 @@ async function reserveRateLimit(
     const storedStart = snapshot.exists ? snapshot.get("windowStartedAt") : null;
     const startMs = storedStart && typeof storedStart.toMillis === "function" ? storedStart.toMillis() : 0;
     const currentCount = snapshot.exists ? Number(snapshot.get("count") ?? 0) : 0;
-    const expired = !startMs || now < startMs || now - startMs >= windowMs;
-    if (!expired && currentCount >= countLimit) {
+    const state = nextRateLimitWindow(startMs, currentCount, now, countLimit, windowMs);
+    if (!state.allowed) {
       throw new CoreError("resource-exhausted", "تم تجاوز حد الطلبات؛ حاول لاحقاً.");
     }
     transaction.set(ref, {
       operation,
       uidHash: key,
-      windowStartedAt: Timestamp.fromMillis(expired ? now : startMs),
-      count: expired ? 1 : currentCount + 1,
+      windowStartedAt: Timestamp.fromMillis(state.windowStartedAtMs),
+      count: state.count,
       updatedAt: FieldValue.serverTimestamp()
     });
   });
@@ -73,9 +69,11 @@ async function requireVerifiedTeacher(
     getFirestore(app).collection("teacherApplications").doc(uid).get(),
     getFirestore(app).collection("teacherProfiles").doc(uid).get()
   ]);
-  if (account.customClaims?.teacherVerified !== true
-    || !application.exists || application.get("status") !== "approved"
-    || !profile.exists || profile.get("profileComplete") !== true || profile.get("published") !== true) {
+  if (!isVerifiedTeacherAccount(
+    account,
+    application.exists ? application.data() : null,
+    profile.exists ? profile.data() : null
+  )) {
     throw new CoreError("permission-denied", "يجب أن يكون حساب الأستاذ موثقاً وملفه المهني مكتملاً ومنشوراً.");
   }
   return { profile: profile.data() ?? {} };
@@ -519,6 +517,9 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     }
     if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") {
       return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
+    }
+    if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+      return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
     }
     if (error instanceof CoreError && error.code === "resource-exhausted") {
       const tooLarge = error.message === "Request body is too large.";

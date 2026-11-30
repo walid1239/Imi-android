@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { getAuth } from "firebase-admin/auth";
 import { getMessaging } from "firebase-admin/messaging";
 import { FieldValue, Timestamp, getFirestore, type Firestore, type DocumentData } from "firebase-admin/firestore";
-import { adminApp } from "./imi-api";
+import { adminApp, applyIpRateLimit } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
 import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts, parsePushInput } from "./academy-contract-core.mjs";
 import { isNotificationsDispatchEnabled } from "./calls-core.mjs";
 import { validateLessonSource } from "../../../../functions/src/academyContent";
-import { isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount } from "./academy-request-core.mjs";
+import { isAllowedOrigin, readJsonRequest, nextRateLimitWindow, isVerifiedTeacherAccount } from "./academy-request-core.mjs";
 
 export function assertOrigin(request: Request): void {
   const origin = request.headers.get("origin");
@@ -22,12 +22,10 @@ export function assertOrigin(request: Request): void {
 }
 
 export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
-  const raw = await request.text();
   try {
-    return parseRequestBody(raw, request.headers.get("content-type") ?? "");
+    return await readJsonRequest(request, 8192);
   } catch (error) {
-    if (error instanceof Error && error.message === "CONTENT_TYPE_REJECTED") throw error;
-    if (error instanceof Error && error.message === "BODY_TOO_LARGE") throw error;
+    if (error instanceof Error && (error.message === "CONTENT_TYPE_REJECTED" || error.message === "BODY_TOO_LARGE")) throw error;
     throw new CoreError("invalid-argument", "Invalid JSON body.");
   }
 }
@@ -559,7 +557,7 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
       return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
     }
-    if (error instanceof CoreError && error.code === "resource-exhausted") {
+    if (error instanceof Error && error.message === "RATE_LIMIT") {\n      return NextResponse.json({ error: "تم تجاوز حد الطلبات؛ حاول لاحقاً." }, { status: 429 });\n    }\n    if (error instanceof CoreError && error.code === "resource-exhausted") {
       const tooLarge = error.message === "Request body is too large.";
       return NextResponse.json({ error: error.message }, { status: tooLarge ? 413 : 429 });
     }

@@ -122,6 +122,12 @@ Request fields:
 
 Success data: { "dryRun": true, "scopeId": "<id>", "count": 0, "byType": {} }. The operation considers eligible hidden/review-required curriculum descendants under the selected level, with a maximum of 5,000 targets, and writes an audit log when publication occurs.
 
+### Calls
+
+#### POST /api/v1/calls/turn-credentials
+
+Requires a valid non-anonymous Firebase ID token. Returns validated ICE server configuration. Rate limit: 10 requests per authenticated user per minute. `GET` returns HTTP 405 with `Allow: POST`. Server-only environment variables: `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY`.
+
 ### Reels
 
 #### POST /api/v1/reels/prepare

@@ -1,0 +1,174 @@
+import { createHash } from "node:crypto";
+import { NextResponse } from "next/server";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { adminApp } from "./imi-api";
+import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
+import { CoreError } from "../../../../functions/src/shared/serverCore";
+import { parseLiveSessionCreate } from "./academy-contract-core.mjs";
+
+function assertOrigin(request: Request): void {
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+  const url = new URL(request.url);
+  const host = request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || url.protocol.slice(0, -1);
+  const requestOrigin = host ? `${proto}://${host}` : url.origin;
+  if (origin !== requestOrigin && origin !== url.origin) throw new Error("ORIGIN_REJECTED");
+}
+
+async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+    throw new CoreError("invalid-argument", "Content-Type must be application/json.");
+  }
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 8192) {
+    throw new CoreError("resource-exhausted", "Request body is too large.");
+  }
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new CoreError("invalid-argument", "Invalid JSON body."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new CoreError("invalid-argument", "JSON body must be an object.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+async function reserveRateLimit(
+  db: FirebaseFirestore.Firestore,
+  uid: string,
+  operation: string,
+  countLimit: number,
+  windowMs: number
+): Promise<void> {
+  const key = createHash("sha256").update(`${operation}:${uid}`).digest("hex");
+  const ref = db.doc(`apiRateLimits/${key}`);
+  const now = Date.now();
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const storedStart = snapshot.exists ? snapshot.get("windowStartedAt") : null;
+    const startMs = storedStart && typeof storedStart.toMillis === "function" ? storedStart.toMillis() : 0;
+    const currentCount = snapshot.exists ? Number(snapshot.get("count") ?? 0) : 0;
+    const expired = !startMs || now < startMs || now - startMs >= windowMs;
+    if (!expired && currentCount >= countLimit) {
+      throw new CoreError("resource-exhausted", "تم تجاوز حد الطلبات؛ حاول لاحقاً.");
+    }
+    transaction.set(ref, {
+      operation,
+      uidHash: key,
+      windowStartedAt: Timestamp.fromMillis(expired ? now : startMs),
+      count: expired ? 1 : currentCount + 1,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+}
+
+async function requireVerifiedTeacher(
+  app: ReturnType<typeof adminApp>,
+  uid: string
+): Promise<{ profile: FirebaseFirestore.DocumentData }> {
+  const [account, application, profile] = await Promise.all([
+    getAuth(app).getUser(uid),
+    getFirestore(app).collection("teacherApplications").doc(uid).get(),
+    getFirestore(app).collection("teacherProfiles").doc(uid).get()
+  ]);
+  if (account.customClaims?.teacherVerified !== true
+    || !application.exists || application.get("status") !== "approved"
+    || !profile.exists || profile.get("profileComplete") !== true || profile.get("published") !== true) {
+    throw new CoreError("permission-denied", "يجب أن يكون حساب الأستاذ موثقاً وملفه المهني مكتملاً ومنشوراً.");
+  }
+  return { profile: profile.data() ?? {} };
+}
+
+async function resolvePublishedSubject(
+  db: FirebaseFirestore.Firestore,
+  subjectId: string,
+  profile: FirebaseFirestore.DocumentData
+): Promise<{ levelId: string; trackId: string }> {
+  const allowedSubjects = Array.isArray(profile.subjectIds) ? profile.subjectIds : [];
+  if (!allowedSubjects.includes(subjectId)) {
+    throw new CoreError("permission-denied", "المادة ليست ضمن ملف الأستاذ المهني.");
+  }
+  const subject = await db.collection("curriculumNodes").doc(subjectId).get();
+  if (!subject.exists || subject.get("type") !== "subject" || subject.get("status") !== "published" || subject.get("needsReview") === true) {
+    throw new CoreError("failed-precondition", "المادة غير منشورة أو غير صالحة.");
+  }
+  const trackId = subject.get("parentId");
+  if (typeof trackId !== "string" || !trackId) throw new CoreError("failed-precondition", "المادة غير مرتبطة بشعبة صالحة.");
+  const track = await db.collection("curriculumNodes").doc(trackId).get();
+  if (!track.exists || track.get("type") !== "track" || track.get("status") !== "published" || track.get("needsReview") === true) {
+    throw new CoreError("failed-precondition", "الشعبة المرتبطة بالمادة غير منشورة.");
+  }
+  const levelId = track.get("parentId");
+  const allowedLevels = Array.isArray(profile.levelIds) ? profile.levelIds : [];
+  if (typeof levelId !== "string" || !allowedLevels.includes(levelId)) {
+    throw new CoreError("permission-denied", "المستوى المرتبط بالمادة ليس ضمن ملف الأستاذ.");
+  }
+  const level = await db.collection("curriculumNodes").doc(levelId).get();
+  if (!level.exists || level.get("type") !== "level" || level.get("status") !== "published" || level.get("needsReview") === true) {
+    throw new CoreError("failed-precondition", "المستوى المرتبط بالمادة غير منشور.");
+  }
+  return { levelId, trackId };
+}
+
+async function createLiveSession(
+  request: Request,
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  const input = parseLiveSessionCreate(body);
+  const { profile } = await requireVerifiedTeacher(app, uid);
+  const db = getFirestore(app);
+  const { levelId, trackId } = await resolvePublishedSubject(db, input.subjectId, profile);
+  const session = db.collection("teacherLiveSessions").doc();
+  await session.create({
+    teacherUid: uid,
+    title: input.title,
+    subjectId: input.subjectId,
+    levelId,
+    trackId,
+    startsAt: Timestamp.fromMillis(input.startsAtMillis),
+    status: "scheduled",
+    liveEnabled: false,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return NextResponse.json({
+    ok: true,
+    data: { sessionId: session.id, status: "scheduled", liveEnabled: false }
+  }, { status: 201 });
+}
+
+export async function handleAcademyPost(request: Request, operation: "createLiveSession"): Promise<Response> {
+  try {
+    assertOrigin(request);
+    if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
+    const body = await readJsonObject(request);
+    const app = adminApp(request);
+    const uid = await authenticateBearer(request.headers.get("authorization"), {
+      verifyIdToken: token => getAuth(app).verifyIdToken(token, true)
+    });
+    const policies = { createLiveSession: { count: 5, windowMs: 60 * 60_000 } };
+    await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
+    if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
+    throw new CoreError("failed-precondition", "Unsupported Academy operation.");
+  } catch (error) {
+    if (error instanceof Error && error.message === "ORIGIN_REJECTED") {
+      return NextResponse.json({ error: "Origin not allowed." }, { status: 403 });
+    }
+    if (error instanceof CoreError && error.code === "resource-exhausted") {
+      const tooLarge = error.message === "Request body is too large.";
+      return NextResponse.json({ error: error.message }, { status: tooLarge ? 413 : 429 });
+    }
+    if (error instanceof CoreError && error.code === "invalid-argument") {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "unauthenticated") {
+      const mapped = publicErrorMessage(error);
+      return NextResponse.json({ error: mapped.message }, { status: 401 });
+    }
+    const mapped = publicErrorMessage(error);
+    if (mapped.status !== 500) return NextResponse.json({ error: mapped.message }, { status: mapped.status });
+    return NextResponse.json({ error: "الخدمة غير متاحة حالياً أو حدث خطأ داخلي." }, { status: 503 });
+  }
+}

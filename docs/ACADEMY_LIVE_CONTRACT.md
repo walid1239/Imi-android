@@ -34,6 +34,7 @@ Server-owned fields:
 
 | Field | Type | Meaning |
 |---|---|---|
+| `id` | string | Same as the Firestore document ID |
 | `teacherUid` | string | Verified teacher UID |
 | `title` | string | 4–120 characters |
 | `subjectId` | string | Published subject in the teacher profile |
@@ -54,6 +55,7 @@ Canonical server-owned fields:
 
 | Field | Type | Meaning |
 |---|---|---|
+| `id` | string | Same as the Firestore document ID |
 | `ownerUid` | string | Verified teacher UID |
 | `title` | string | 4–140 characters |
 | `kind` | `text | video | image | pdf | embed | recorded-video` | Content kind; `recorded-video` is reserved for a session ended by the status endpoint |
@@ -63,6 +65,11 @@ Canonical server-owned fields:
 | `levelId` | string | Published level |
 | `trackId` | string | Published track |
 | `unitId` | string or null | Optional published unit |
+| `curriculumNodeIds` | string[] | Ordered level, track, subject, and optional unit IDs |
+| `mediaPath`, `contentType`, `fileName` | null for URL-based content | Legacy upload metadata; these API routes do not upload files |
+| `reviewTier` | `light` | Existing moderation tier |
+| `reviewStatus` | `pending | approved | rejected` | Existing moderation compatibility field |
+| `needsHumanReview` | boolean | True until an admin publishes the item |
 | `body` | string, optional | Text content, maximum 20,000 characters |
 | `mediaUrl` | HTTPS URL or null | Externally hosted media; no Firebase Storage upload |
 | `sourceType` | `original | teacher-agreement | official | open-license | embed` | Rights/source category |

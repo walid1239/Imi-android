@@ -10,6 +10,7 @@ export function parseLiveSessionStatus(input: unknown): {
 };
 export function canTransitionSession(current: unknown, next: unknown): boolean;
 export function buildRecordedVideoContent(input: {
+  contentId: string;
   ownerUid: string;
   sessionId: string;
   title: string;

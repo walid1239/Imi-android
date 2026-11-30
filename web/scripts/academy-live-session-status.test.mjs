@@ -33,10 +33,13 @@ test("allows only scheduled to live and live to ended transitions", () => {
 
 test("ended session creates a private recorded-video decision item", () => {
   const item = buildRecordedVideoContent({
-    ownerUid: "teacher-uid", sessionId: "session_123456", title: "مراجعة الوحدة",
+    contentId: "content_123456", ownerUid: "teacher-uid", sessionId: "session_123456", title: "مراجعة الوحدة",
     subjectId: "math-primary", levelId: "primary", trackId: "general",
     recordingUrl: "https://media.example.org/recording.mp4"
   });
+  assert.equal(item.id, "content_123456");
+  assert.equal(item.reviewStatus, "pending");
+  assert.equal(item.needsHumanReview, true);
   assert.equal(item.kind, "recorded-video");
   assert.equal(item.status, "pendingDecision");
   assert.equal(item.published, false);

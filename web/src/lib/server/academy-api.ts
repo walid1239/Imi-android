@@ -126,6 +126,7 @@ async function createLiveSession(
   const { levelId, trackId } = await resolvePublishedSubject(db, input.subjectId, profile);
   const session = db.collection("teacherLiveSessions").doc();
   await session.create({
+    id: session.id,
     teacherUid: uid,
     title: input.title,
     subjectId: input.subjectId,
@@ -196,6 +197,7 @@ async function changeLiveSessionStatus(
     }
     const content = buildRecordedVideoContent({
       ownerUid: teacherUid,
+      contentId: recordedContentRef.id,
       sessionId: input.sessionId,
       title: String(session.get("title") ?? "تسجيل جلسة الأستاذ"),
       subjectId: String(session.get("subjectId") ?? ""),
@@ -277,6 +279,14 @@ async function createTeacherVideo(
     body: input.body,
     mediaUrl: input.mediaUrl,
     ...source,
+    id: contentRef.id,
+    curriculumNodeIds: [input.levelId, input.trackId, input.subjectId, ...(input.unitId ? [input.unitId] : [])],
+    mediaPath: null,
+    contentType: null,
+    fileName: null,
+    reviewTier: "light",
+    reviewStatus: "pending",
+    needsHumanReview: true,
     likeCount: 0,
     saveCount: 0,
     createdAt: FieldValue.serverTimestamp(),
@@ -333,6 +343,8 @@ async function decideTeacherVideo(
       reviewedAt: now,
       reviewedBy: uid,
       reviewNote: input.note,
+      reviewStatus: nextStatus === "published" ? "approved" : nextStatus === "removed" ? "rejected" : "pending",
+      needsHumanReview: nextStatus !== "published",
       updatedAt: now
     });
     transaction.create(auditRef, {

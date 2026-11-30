@@ -36,8 +36,9 @@ export function canTransitionSession(current, next) {
   return (current === "scheduled" && next === "live") || (current === "live" && next === "ended");
 }
 
-export function buildRecordedVideoContent({ ownerUid, sessionId, title, subjectId, levelId, trackId, recordingUrl }) {
+export function buildRecordedVideoContent({ contentId, ownerUid, sessionId, title, subjectId, levelId, trackId, recordingUrl }) {
   return {
+    id: contentId,
     ownerUid,
     title,
     kind: "recorded-video",
@@ -47,8 +48,15 @@ export function buildRecordedVideoContent({ ownerUid, sessionId, title, subjectI
     levelId,
     trackId,
     unitId: null,
+    curriculumNodeIds: [levelId, trackId, subjectId],
     body: "",
     mediaUrl: recordingUrl ?? null,
+    mediaPath: null,
+    contentType: null,
+    fileName: null,
+    reviewTier: "light",
+    reviewStatus: "pending",
+    needsHumanReview: true,
     sourceType: "original",
     sourceName: "تسجيل جلسة مباشرة من الأستاذ",
     sourceUrl: null,

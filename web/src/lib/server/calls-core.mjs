@@ -41,3 +41,7 @@ export function normalizeOpenRelayIceServers(payload) {
 export function methodNotAllowedResponse(allowedMethod) {
   return new Response(null, { status: 405, headers: { Allow: allowedMethod } });
 }
+
+export function isTurnCredentialsMethodAllowed(method) {
+  return method === "POST";
+}

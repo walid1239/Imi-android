@@ -6,7 +6,7 @@ import { adminApp } from "./imi-api";
 import { assertOrigin, readJsonObject, reserveRateLimit } from "./academy-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { normalizeOpenRelayIceServers, parseStartCallInput } from "./calls-core.mjs";
+import { normalizeOpenRelayIceServers, parseStartCallInput, isTurnCredentialsMethodAllowed } from "./calls-core.mjs";
 
 async function verifiedUid(request: Request, app: ReturnType<typeof adminApp>): Promise<string> {
   let signInProvider: unknown;
@@ -162,7 +162,7 @@ export async function handleCallStart(request: Request): Promise<Response> {
 export async function handleCallTurnCredentials(request: Request): Promise<Response> {
   try {
     assertOrigin(request);
-    if (request.method !== "GET") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
+    if (!isTurnCredentialsMethodAllowed(request.method)) return NextResponse.json({ error: "Method not allowed." }, { status: 405, headers: { Allow: "POST" } });
     const app = adminApp(request);
     const uid = await verifiedUid(request, app);
     const db = getFirestore(app);

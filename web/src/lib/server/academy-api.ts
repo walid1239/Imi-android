@@ -558,6 +558,7 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
       return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
     }
+    if (error instanceof Error && error.message === "RATE_LIMIT") {
       return NextResponse.json({ error: "تم تجاوز حد الطلبات؛ حاول لاحقاً." }, { status: 429 });
     }
     if (error instanceof CoreError && error.code === "resource-exhausted") {

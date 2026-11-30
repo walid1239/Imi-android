@@ -7,7 +7,10 @@ const routeSource = readFileSync(new URL("../src/app/api/v1/calls/turn-credentia
 test("TURN credentials route accepts POST and explicitly rejects GET with 405", () => {
   assert.match(routeSource, /export async function POST\(request: Request\)/);
   assert.match(routeSource, /export async function GET\(\): Promise<Response>[\s\S]*status: 405[\s\S]*Allow: "POST"/);
-  assert.doesNotMatch(routeSource, /export async function GET\(request: Request\)/);\n  const response = methodNotAllowedResponse("POST");\n  assert.equal(response.status, 405);\n  assert.equal(response.headers.get("allow"), "POST");
+  assert.doesNotMatch(routeSource, /export async function GET\(request: Request\)/);
+  const response = methodNotAllowedResponse("POST");
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "POST");
 });
 
 test("accepts Open Relay STUN and authenticated TURN server configuration", () => {

@@ -358,10 +358,8 @@ async function setTeacherContentReaction(
   const contentRef = db.collection("teacherContent").doc(input.contentId);
   const reactionRef = db.collection("teacherContentReactions").doc(reactionDocId(input.contentId, uid));
   const result = await db.runTransaction(async transaction => {
-    const [content, existingReaction] = await Promise.all([
-      transaction.get(contentRef),
-      transaction.get(reactionRef)
-    ]);
+    const content = await transaction.get(contentRef);
+    const existingReaction = await transaction.get(reactionRef);
     if (!content.exists) throw new CoreError("not-found", "المحتوى غير موجود.");
     const status = content.get("status");
     const isPublished = status === "published" && content.get("published") === true

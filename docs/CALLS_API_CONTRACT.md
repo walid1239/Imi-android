@@ -62,7 +62,7 @@ Success (201):
 }
 ```
 
-## 2. Obtain short-lived TURN credentials
+## 2. Fetch TURN credentials
 
 `GET /api/v1/calls/turn-credentials`
 
@@ -87,8 +87,8 @@ Success:
       { "urls": ["stun:stun.example.org:3478"] },
       {
         "urls": ["turn:relay.example.org:80?transport=tcp"],
-        "username": "short-lived-username",
-        "credential": "short-lived-password"
+        "username": "openrelay-username",
+        "credential": "openrelay-credential"
       }
     ],
     "turnAvailable": true,
@@ -118,9 +118,9 @@ Only call participants can read candidates. A participant can create only their 
 
 ### Open Relay / Metered
 
-- Open Relay states that it provides 20 GB of free TURN usage each month and requires a free account plus API key for the TURN REST API.
-- The Open Relay documentation does not state that a payment card is required for that free account.
-- Metered Realtime's official free-tier page explicitly says **no credit card**, with 100 peak concurrent connections, 100,000 messages/month, and Open Relay TURN included up to 20 GB/month.
+- Open Relay provides 20 GB of free TURN usage each month and requires a free account plus API key for the TURN REST API.
+- The official Metered Realtime free-tier page explicitly says **no credit card**, with 100 peak concurrent connections, 100,000 messages/month, and Open Relay TURN included up to 20 GB/month. The Open Relay account page itself says to sign up for a free account and does not state a card requirement.
+- If the Open Relay dashboard asks for a payment card or a paid upgrade, stop; do not proceed.
 - The app uses Open Relay only; it does not use the paid Metered premium TURN product.
 
 Official pages:
@@ -129,9 +129,9 @@ Official pages:
 
 ### Cloudflare Realtime TURN (not selected)
 
-- Cloudflare's TURN key API requires a Cloudflare API token with the `Calls Write` permission; credential generation requires the TURN key ID and API token and issues short-lived ICE credentials.
-- Cloudflare documents 1,000 GB/month free for Realtime TURN, then $0.05 per GB of outbound data.
-- Cloudflare's billing documentation says a primary payment method is required to purchase Cloudflare products/services. The TURN key API page itself does not say a card is required merely to create a key; however, standalone TURN has usage-based paid overage, so it is not selected for this no-paid-service configuration.
+- Cloudflare's TURN key API requires a Cloudflare API token with the `Calls Write` permission; credential generation requires the TURN key ID and API token.
+- Cloudflare documents 1,000 GB/month free, then $0.05 per GB of outbound data. Its FAQ describes self-serve TURN plans as “pay with your credit card”, and Cloudflare's billing guide requires a primary payment method to purchase paid products. Therefore Cloudflare self-serve TURN is treated as card/payment-method dependent and is **not enabled**.
+- No Cloudflare account, API token, TURN key, or billing profile was created for this project.
 
 Official pages:
 - https://developers.cloudflare.com/realtime/turn/
@@ -140,4 +140,4 @@ Official pages:
 - https://developers.cloudflare.com/api/resources/calls/subresources/turn/methods/create/
 - https://developers.cloudflare.com/billing/get-started/create-billing-profile/
 
-**Decision:** continue with Open Relay's free tier only. Do not configure Cloudflare Realtime TURN or Metered premium TURN. If the Open Relay account flow later asks for a payment card or paid upgrade, stop and leave TURN unconfigured.
+**Decision:** Cloudflare self-serve TURN is stopped because its self-serve plan is card/payment-method dependent. Continue only with Open Relay's no-card free tier (20 GB/month). Do not configure Cloudflare Realtime TURN or Metered premium TURN. If the Open Relay account flow later asks for a payment card or paid upgrade, stop and leave TURN unconfigured.

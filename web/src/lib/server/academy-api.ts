@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAuth } from "firebase-admin/auth";
+import { getMessaging } from "firebase-admin/messaging";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts } from "./academy-contract-core.mjs";
+import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts, parsePushInput } from "./academy-contract-core.mjs";
 import { validateLessonSource } from "../../../../functions/src/academyContent";
 
 function assertOrigin(request: Request): void {
@@ -409,7 +410,87 @@ async function setTeacherContentReaction(
   });
 }
 
-export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo" | "setTeacherContentReaction"): Promise<Response> {
+
+async function sendAcademyPush(
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  let input: ReturnType<typeof parsePushInput>;
+  try { input = parsePushInput(body); }
+  catch { throw new CoreError("invalid-argument", "بيانات الإشعار غير صالحة."); }
+  const actor = await getAuth(app).getUser(uid);
+  if (actor.customClaims?.admin !== true) {
+    throw new CoreError("permission-denied", "إرسال إشعارات الأكاديمية متاح للمشرف فقط.");
+  }
+  const db = getFirestore(app);
+  const target = await getAuth(app).getUser(input.targetUid).catch(() => null);
+  if (!target) throw new CoreError("not-found", "المستخدم المستهدف غير موجود.");
+  const tokenSnapshot = await db.collection("users").doc(input.targetUid).collection("fcmTokens").get();
+  const tokenDocs = tokenSnapshot.docs.filter(doc => {
+    const token = doc.get("token");
+    return typeof token === "string" && token.length > 20 && token === doc.id;
+  });
+  const notificationRef = db.collection("users").doc(input.targetUid).collection("notifications").doc();
+  await notificationRef.create({
+    type: "academy",
+    title: input.title,
+    body: input.body,
+    data: input.data,
+    createdAt: FieldValue.serverTimestamp(),
+    readAt: null,
+    delivery: { sent: 0, failed: 0 }
+  });
+  if (tokenDocs.length === 0) {
+    return NextResponse.json({
+      ok: true,
+      data: { notificationId: notificationRef.id, targetUid: input.targetUid, sent: 0, failed: 0 }
+    });
+  }
+  let sent = 0;
+  let failed = 0;
+  const invalidTokenIds: string[] = [];
+  const tokens = tokenDocs.map(doc => ({ id: doc.id, token: String(doc.get("token")) }));
+  try {
+    for (let offset = 0; offset < tokens.length; offset += 500) {
+      const batch = tokens.slice(offset, offset + 500);
+      const result = await getMessaging(app).sendEachForMulticast({
+        tokens: batch.map(item => item.token),
+        notification: { title: input.title, body: input.body },
+        data: input.data
+      });
+      sent += result.successCount;
+      failed += result.failureCount;
+      result.responses.forEach((response, index) => {
+        const code = response.error?.code ?? "";
+        if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") {
+          invalidTokenIds.push(batch[index].id);
+        }
+      });
+    }
+  } catch {
+    await notificationRef.update({
+      delivery: { sent, failed: Math.max(failed, tokens.length - sent) },
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    throw new CoreError("unavailable", "خدمة الإشعارات غير متاحة أو صلاحية FCM غير مهيأة.");
+  }
+  const batch = db.batch();
+  for (const tokenId of invalidTokenIds) {
+    batch.delete(db.collection("users").doc(input.targetUid).collection("fcmTokens").doc(tokenId));
+  }
+  batch.update(notificationRef, {
+    delivery: { sent, failed },
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  await batch.commit();
+  return NextResponse.json({
+    ok: true,
+    data: { notificationId: notificationRef.id, targetUid: input.targetUid, sent, failed }
+  });
+}
+
+export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo" | "setTeacherContentReaction" | "sendAcademyPush"): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
@@ -423,7 +504,8 @@ export async function handleAcademyPost(request: Request, operation: "createLive
       changeLiveSessionStatus: { count: 20, windowMs: 60_000 },
       createTeacherVideo: { count: 5, windowMs: 60 * 60_000 },
       decideTeacherVideo: { count: 60, windowMs: 60_000 },
-      setTeacherContentReaction: { count: 30, windowMs: 60_000 }
+      setTeacherContentReaction: { count: 30, windowMs: 60_000 },
+      sendAcademyPush: { count: 10, windowMs: 60_000 }
     };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
     if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
@@ -431,6 +513,7 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     if (operation === "createTeacherVideo") return await createTeacherVideo(app, uid, body);
     if (operation === "decideTeacherVideo") return await decideTeacherVideo(app, uid, body);
     if (operation === "setTeacherContentReaction") return await setTeacherContentReaction(app, uid, body);
+    if (operation === "sendAcademyPush") return await sendAcademyPush(app, uid, body);
     throw new CoreError("failed-precondition", "Unsupported Academy operation.");
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

@@ -149,3 +149,25 @@ export function nextReactionCounts(likeCount, saveCount, previous, next) {
   if (next === "save") saves += 1;
   return { likeCount: likes, saveCount: saves };
 }
+
+export function parsePushInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid-body");
+  const targetUid = typeof input.targetUid === "string" ? input.targetUid.trim() : "";
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const body = typeof input.body === "string" ? input.body.trim() : "";
+  if (!/^[A-Za-z0-9_-]{2,128}$/.test(targetUid)) throw new Error("invalid-target");
+  if (!title || title.length > 80 || !body || body.length > 240) throw new Error("invalid-copy");
+  const rawData = input.data === undefined || input.data === null ? {} : input.data;
+  if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) throw new Error("invalid-data");
+  const entries = Object.entries(rawData);
+  if (entries.length > 10) throw new Error("too-many-data-fields");
+  const data = {};
+  for (const [key, value] of entries) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)
+      || /^(from|message_type)$/i.test(key)
+      || /^(google\.|gcm\.)/i.test(key)
+      || typeof value !== "string" || value.length > 500) throw new Error("invalid-data-field");
+    data[key] = value;
+  }
+  return { targetUid, title, body, data };
+}

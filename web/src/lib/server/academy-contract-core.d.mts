@@ -56,3 +56,10 @@ export function nextReactionCounts(
   previous: "like" | "save" | "none",
   next: "like" | "save" | "none"
 ): { likeCount: number; saveCount: number };
+
+export function parsePushInput(input: unknown): {
+  targetUid: string;
+  title: string;
+  body: string;
+  data: Record<string, string>;
+};

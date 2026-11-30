@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const ID_PATTERN = /^[A-Za-z0-9_-]{2,128}$/;
 
 export function parseLiveSessionCreate(input, nowMs = Date.now()) {
@@ -124,4 +126,26 @@ export function resolveVideoDecision(current, decision) {
   if (decision === "publish") return "published";
   if (decision === "save") return "saved";
   return "removed";
+}
+
+export function parseReactionInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid-body");
+  const contentId = typeof input.contentId === "string" ? input.contentId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(contentId)) throw new Error("invalid-content-id");
+  if (!["like", "save", "none"].includes(input.reaction)) throw new Error("invalid-reaction");
+  return { contentId, reaction: input.reaction };
+}
+
+export function reactionDocId(contentId, uid) {
+  return createHash("sha256").update(`${contentId}:${uid}`).digest("hex");
+}
+
+export function nextReactionCounts(likeCount, saveCount, previous, next) {
+  let likes = Number.isSafeInteger(likeCount) && likeCount >= 0 ? likeCount : 0;
+  let saves = Number.isSafeInteger(saveCount) && saveCount >= 0 ? saveCount : 0;
+  if (previous === "like") likes = Math.max(0, likes - 1);
+  if (previous === "save") saves = Math.max(0, saves - 1);
+  if (next === "like") likes += 1;
+  if (next === "save") saves += 1;
+  return { likeCount: likes, saveCount: saves };
 }

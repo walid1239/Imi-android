@@ -5,7 +5,7 @@ import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision } from "./academy-contract-core.mjs";
+import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput, parseVideoDecision, resolveVideoDecision, parseReactionInput, reactionDocId, nextReactionCounts } from "./academy-contract-core.mjs";
 import { validateLessonSource } from "../../../../functions/src/academyContent";
 
 function assertOrigin(request: Request): void {
@@ -346,7 +346,70 @@ async function decideTeacherVideo(
   });
 }
 
-export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo"): Promise<Response> {
+
+async function setTeacherContentReaction(
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  let input: ReturnType<typeof parseReactionInput>;
+  try { input = parseReactionInput(body); }
+  catch { throw new CoreError("invalid-argument", "بيانات التفاعل غير صالحة."); }
+  const db = getFirestore(app);
+  const contentRef = db.collection("teacherContent").doc(input.contentId);
+  const reactionRef = db.collection("teacherContentReactions").doc(reactionDocId(input.contentId, uid));
+  const result = await db.runTransaction(async transaction => {
+    const [content, existingReaction] = await Promise.all([
+      transaction.get(contentRef),
+      transaction.get(reactionRef)
+    ]);
+    if (!content.exists) throw new CoreError("not-found", "المحتوى غير موجود.");
+    const status = content.get("status");
+    const isPublished = status === "published" && content.get("published") === true
+      || status === undefined && content.get("published") === true;
+    if (!isPublished) throw new CoreError("not-found", "المحتوى غير متاح للتفاعل.");
+    const previous = existingReaction.exists ? String(existingReaction.get("reaction") ?? "") : "none";
+    const counts = nextReactionCounts(
+      Number(content.get("likeCount") ?? 0),
+      Number(content.get("saveCount") ?? 0),
+      previous,
+      input.reaction
+    );
+    if (previous !== input.reaction) {
+      const now = FieldValue.serverTimestamp();
+      if (input.reaction === "none") {
+        if (existingReaction.exists) transaction.delete(reactionRef);
+      } else if (existingReaction.exists) {
+        transaction.update(reactionRef, { reaction: input.reaction, updatedAt: now });
+      } else {
+        transaction.create(reactionRef, {
+          contentId: input.contentId,
+          uid,
+          reaction: input.reaction,
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+      transaction.update(contentRef, {
+        likeCount: counts.likeCount,
+        saveCount: counts.saveCount,
+        updatedAt: now
+      });
+    }
+    return { reaction: input.reaction, ...counts };
+  });
+  return NextResponse.json({
+    ok: true,
+    data: {
+      contentId: input.contentId,
+      reaction: result.reaction,
+      likeCount: result.likeCount,
+      saveCount: result.saveCount
+    }
+  });
+}
+
+export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo" | "setTeacherContentReaction"): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
@@ -359,13 +422,15 @@ export async function handleAcademyPost(request: Request, operation: "createLive
       createLiveSession: { count: 5, windowMs: 60 * 60_000 },
       changeLiveSessionStatus: { count: 20, windowMs: 60_000 },
       createTeacherVideo: { count: 5, windowMs: 60 * 60_000 },
-      decideTeacherVideo: { count: 60, windowMs: 60_000 }
+      decideTeacherVideo: { count: 60, windowMs: 60_000 },
+      setTeacherContentReaction: { count: 30, windowMs: 60_000 }
     };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
     if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
     if (operation === "changeLiveSessionStatus") return await changeLiveSessionStatus(request, app, uid, body);
     if (operation === "createTeacherVideo") return await createTeacherVideo(app, uid, body);
     if (operation === "decideTeacherVideo") return await decideTeacherVideo(app, uid, body);
+    if (operation === "setTeacherContentReaction") return await setTeacherContentReaction(app, uid, body);
     throw new CoreError("failed-precondition", "Unsupported Academy operation.");
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

@@ -44,3 +44,15 @@ export function resolveVideoDecision(
   current: "saved" | "published" | "pendingDecision" | "removed",
   decision: "publish" | "save" | "remove"
 ): "saved" | "published" | "removed";
+
+export function parseReactionInput(input: unknown): {
+  contentId: string;
+  reaction: "like" | "save" | "none";
+};
+export function reactionDocId(contentId: string, uid: string): string;
+export function nextReactionCounts(
+  likeCount: number,
+  saveCount: number,
+  previous: "like" | "save" | "none",
+  next: "like" | "save" | "none"
+): { likeCount: number; saveCount: number };

@@ -5,13 +5,13 @@ export function isJsonContentType(value) {
   if (typeof value !== "string") return false;
   const [mediaType, ...parameters] = value.split(";");
   if (mediaType.trim().toLowerCase() !== "application/json") return false;
-  return parameters.length === 0 || (parameters.length === 1 && /^\\s*charset\\s*=\\s*(?:"utf-8"|utf-8)\\s*$/i.test(parameters[0]));
+  return parameters.length === 0 || (parameters.length === 1 && /^\s*charset\s*=\s*(?:"utf-8"|utf-8)\s*$/i.test(parameters[0]));
 }
 
 export async function readBoundedRequestText(request, maxBytes) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new TypeError("Invalid body limit.");
   const declaredLength = request.headers.get("content-length");
-  if (declaredLength !== null && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+  if (declaredLength !== null && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
     throw new Error("BODY_TOO_LARGE");
   }
   if (!request.body) return "";
@@ -61,7 +61,7 @@ function ipv6Groups(ip) {
 
 export function segmentClientIp(ip) {
   if (typeof ip !== "string") return null;
-  const normalized = ip.trim().replace(/^\\[|\\]$/g, "");
+  const normalized = ip.trim().replace(/^\[|\]$/g, "");
   const version = isIP(normalized);
   if (version === 4) {
     const parts = normalized.split(".");

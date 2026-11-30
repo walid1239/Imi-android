@@ -12,3 +12,4 @@ export function isVerifiedTeacherAccount(
   application: Record<string, unknown> | null | undefined,
   profile: Record<string, unknown> | null | undefined
 ): boolean;
+export function readJsonRequest(request: Request, maxBytes?: number): Promise<Record<string, unknown>>;

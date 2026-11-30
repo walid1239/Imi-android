@@ -308,6 +308,6 @@ export default function AcademyAdminPanel({ user }: { user: User }) {
       </div>}
     </div>
     {error && <p role="alert" className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-200">{error}</p>}
-    {notice && <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-xs leading-6 text-emerald-200">{notice}</p>}
+    <p role="status" aria-live="polite" data-testid="academy-admin-notice" className={notice ? "rounded-xl bg-emerald-500/10 p-3 text-xs leading-6 text-emerald-200" : "sr-only"}>{notice}</p>
   </section>;
 }

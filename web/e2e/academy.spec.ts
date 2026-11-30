@@ -222,7 +222,23 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   catch { throw new Error(`Teacher review returned non-JSON (${reviewResponse.status()}, ${reviewResponse.headers()['content-type'] ?? 'no content-type'}): ${reviewText.slice(0, 240)}`); }
   expect(reviewResponse.status(), JSON.stringify(reviewBody)).toBe(200);
   expect(reviewBody.ok, JSON.stringify(reviewBody)).toBe(true);
-  await expect(page.getByRole('status')).toContainText('تم اعتماد الطلب ومنح صلاحية الأستاذ الموثق.');
+  const reviewPageErrors: string[] = [];
+  page.on('pageerror', error => reviewPageErrors.push(error.message));
+  try {
+    await expect(page.getByTestId('academy-admin-notice')).toContainText('تم اعتماد الطلب ومنح صلاحية الأستاذ الموثق.');
+  } catch {
+    const uiState = await page.evaluate(() => ({
+      url: window.location.href,
+      statusRegions: Array.from(document.querySelectorAll('[role="status"]')).map(node => ({
+        text: node.textContent,
+        hidden: (node as HTMLElement).hidden,
+        display: getComputedStyle(node).display,
+      })),
+      notice: document.querySelector('[data-testid="academy-admin-notice"]')?.textContent ?? null,
+      applicationCardCount: document.querySelectorAll('article').length,
+    }));
+    throw new Error(`Teacher review API succeeded but UI notice did not render. UI: ${JSON.stringify(uiState)}. Page errors: ${reviewPageErrors.join(' | ') || 'none'}`);
+  }
   await expect(page.getByText('UID: ' + teacherUid, { exact: true })).toHaveCount(0);
   const approvedToken = await emulatorIdToken(page, `e2e-a-${fixture}@imi.test`);
   const profileResponse = await page.request.post('/api/v1/teachers/profile', {

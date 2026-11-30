@@ -25,6 +25,7 @@ on:
       - 'docs/API_CONTRACT.md'
       - 'docs/ACADEMY_LIVE_CONTRACT.md'
       - 'docs/HANDOFF.md'
+      - 'docs/HANDOFF.md'
       - 'docs/API_CONTRACT.md'
       - 'docs/ACADEMY_LIVE_CONTRACT.md'
       - 'docs/HANDOFF.md'
@@ -49,6 +50,9 @@ on:
       - 'infra/coturn/**'
       - 'docs/turn-windows.md'
       - 'docs/call-test-plan.md'
+      - 'docs/API_CONTRACT.md'
+      - 'docs/ACADEMY_LIVE_CONTRACT.md'
+      - 'docs/HANDOFF.md'
 
 permissions:
   contents: read

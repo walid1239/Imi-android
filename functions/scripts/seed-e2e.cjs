@@ -14,6 +14,23 @@ if (!getApps().length) initializeApp({ projectId });
 const auth = getAuth();
 const db = getFirestore();
 
+
+async function verifyAdminPasswordLogin(email) {
+  const origin = 'http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'fake-api-key';
+  const response = await fetch(origin + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(apiKey), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'IMI-Emulator-Password-2026!', returnSecureToken: true }),
+  });
+  const payload = await response.json();
+  if (!response.ok || typeof payload.idToken !== 'string') {
+    throw new Error('Admin email/password sign-in fixture failed: ' + (payload.error?.message || response.status));
+  }
+  const claims = await auth.verifyIdToken(payload.idToken, true);
+  if (claims.admin !== true) throw new Error('Admin email/password ID token did not contain admin=true.');
+}
+
 async function ensureUser(role, variant, displayName, admin = false) {
   const uid = `imi-e2e-${role}-${variant}`;
   const email = `e2e-${role}-${variant}@imi.test`;
@@ -29,7 +46,9 @@ async function ensureUser(role, variant, displayName, admin = false) {
       displayName,
     });
   }
-  await auth.setCustomUserClaims(uid, admin ? { admin: true } : role === 'c' ? { teacher: true, teacherVerified: true } : {});
+  user = await auth.updateUser(uid, { email, password: 'IMI-Emulator-Password-2026!', emailVerified: true, displayName, disabled: false });
+  await auth.setCustomUserClaims(uid, admin ? { admin: true } : (role === 'c' || role === 'k') ? { teacher: true, teacherVerified: true } : {});
+  if (admin) await verifyAdminPasswordLogin(email);
   await db.doc(`users/${uid}`).set({
     uid,
     displayName,
@@ -54,6 +73,7 @@ async function main() {
     await ensureUser('a', variant, 'تلميذ ألف ' + variant);
     await ensureUser('b', variant, 'تلميذ باء ' + variant);
     await ensureUser('c', variant, 'أستاذ اختبار موثّق ' + variant);
+    await ensureUser('k', variant, 'أستاذ مرشح للرفض ' + variant);
     await ensureUser('d', variant, 'تلميذ دال ' + variant);
     await ensureUser('e', variant, 'تلميذ هاء ' + variant);
     await ensureUser('f', variant, 'تلميذ فاء ' + variant);
@@ -170,6 +190,13 @@ async function main() {
       uid: teacherUid, fullName: 'أستاذ اختبار آلي ' + variant,
       subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
       proofUrl: 'https://drive.google.com/file/d/imi-e2e-fixture/view',
+      status: 'pending', submittedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    const rejectedTeacherUid = 'imi-e2e-k-' + variant;
+    await db.doc('teacherApplications/' + rejectedTeacherUid).set({
+      uid: rejectedTeacherUid, fullName: 'أستاذ مرشح للرفض ' + variant,
+      subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
+      proofUrl: 'https://example.com/rejected-teacher-proof',
       status: 'pending', submittedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 

@@ -4,16 +4,36 @@ const password = 'IMI-Emulator-Password-2026!';
 const suffix = (project: string) => project.includes('mobile') ? 'mobile' : 'desktop';
 const email = (role: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'admin', project: string) => `e2e-${role}-${suffix(project)}@imi.test`;
 
+async function emulatorIdToken(page: Page, address: string) {
+  const response = await page.request.post(
+    'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key',
+    { data: { email: address, password, returnSecureToken: true } },
+  );
+  const payload = await response.json() as { idToken?: string; error?: { message?: string } };
+  expect(response.status(), payload.error?.message || 'Auth Emulator sign-in failed').toBe(200);
+  expect(payload.idToken).toBeTruthy();
+  return payload.idToken as string;
+}
+
 async function login(page: Page, address: string) {
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('البريد الإلكتروني').fill(address);
   await page.getByLabel('كلمة المرور').fill(password);
+  const authResponsePromise = page.waitForResponse(response =>
+    response.url().includes('/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword'),
+    { timeout: 10000 },
+  ).catch(() => null);
   await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+  const authResponse = await authResponsePromise;
+  if (authResponse && !authResponse.ok()) {
+    const details = await authResponse.json().catch(() => ({})) as { error?: { message?: string } };
+    throw new Error('Firebase Auth Emulator sign-in failed: ' + (details.error?.message || authResponse.status()));
+  }
   try {
     await expect(page).toHaveURL(/\/app$/, { timeout: 15000 });
   } catch {
     const messages = await page.locator('[role="status"], [role="alert"]').allTextContents();
-    throw new Error(`Login did not reach /app. Visible Firebase/auth messages: ${messages.join(' | ') || 'none'}`);
+    throw new Error(`Login did not reach /app. Firebase Auth response: ${authResponse?.status() ?? 'not observed'}. Visible messages: ${messages.join(' | ') || 'none'}`);
   }
 }
 
@@ -176,6 +196,44 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   expect(reviewBody.ok, JSON.stringify(reviewBody)).toBe(true);
   await expect(page.getByRole('status')).toContainText('تم اعتماد الطلب ومنح صلاحية الأستاذ الموثق.');
   await expect(page.getByText('UID: ' + teacherUid, { exact: true })).toHaveCount(0);
+  const approvedToken = await emulatorIdToken(page, `e2e-a-${fixture}@imi.test`);
+  const profileResponse = await page.request.post('/api/v1/teachers/profile', {
+    headers: { Authorization: 'Bearer ' + approvedToken, 'Content-Type': 'application/json' },
+    data: {
+      bio: 'أستاذ اختبار معتمد من خلال مراجعة المشرف داخل Firebase Emulator.',
+      subjectIds: ['e2e-primary-math'],
+      levelIds: ['e2e-primary'],
+      photoPath: '',
+      contentAgreement: true,
+      childSafetyAgreement: true,
+    },
+  });
+  const profileBody = await profileResponse.json() as { ok?: boolean; data?: { profileComplete?: boolean }; error?: string };
+  expect(profileResponse.status(), JSON.stringify(profileBody)).toBe(200);
+  expect(profileBody.data?.profileComplete).toBe(true);
+
+  const rejectedTeacherUid = 'imi-e2e-k-' + fixture;
+  const rejectedApplicationCard = page.locator('article').filter({
+    has: page.getByText('UID: ' + rejectedTeacherUid, { exact: true }),
+  });
+  await expect(rejectedApplicationCard.getByRole('button', { name: 'رفض الطلب' })).toBeEnabled();
+  const rejectResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/admin/teachers/review') && response.request().method() === 'POST',
+  );
+  await rejectedApplicationCard.getByRole('button', { name: 'رفض الطلب' }).click();
+  const rejectResponse = await rejectResponsePromise;
+  const rejectBody = await rejectResponse.json().catch(() => ({})) as { ok?: boolean; error?: string };
+  expect(rejectResponse.status(), JSON.stringify(rejectBody)).toBe(200);
+  expect(rejectBody.ok, JSON.stringify(rejectBody)).toBe(true);
+  await expect(page.getByRole('status')).toContainText('تم رفض طلب التوثيق.');
+  await expect(page.getByText('UID: ' + rejectedTeacherUid, { exact: true })).toHaveCount(0);
+
+  const rejectedToken = await emulatorIdToken(page, `e2e-k-${fixture}@imi.test`);
+  const rejectedProfileResponse = await page.request.post('/api/v1/teachers/profile', {
+    headers: { Authorization: 'Bearer ' + rejectedToken, 'Content-Type': 'application/json' },
+    data: {},
+  });
+  expect(rejectedProfileResponse.status()).toBe(403);
   await expect(page.getByText(/إدارة الدورات والبلاغات القديمة ما زالت معطلة/)).toBeVisible();
 });
 

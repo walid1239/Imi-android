@@ -526,8 +526,9 @@ export async function handleAcademyPost(request: Request, operation: "createLive
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
-    const body = await readJsonObject(request);
     const app = adminApp(request);
+    await applyIpRateLimit(app, request, `academy:${operation}`);
+    const body = await readJsonObject(request);
     const uid = await authenticateBearer(request.headers.get("authorization"), {
       verifyIdToken: token => getAuth(app).verifyIdToken(token, true)
     });

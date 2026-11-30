@@ -1,9 +1,11 @@
+import { isJsonContentType, readBoundedRequestText } from "./request-security-core.mjs";
+
 export function isAllowedOrigin(origin, requestOrigin) {
   return !origin || origin === requestOrigin;
 }
 
 export function parseRequestBody(raw, contentType, maxBytes = 8192) {
-  if (typeof contentType !== "string" || !contentType.toLowerCase().includes("application/json")) {
+  if (!isJsonContentType(contentType)) {
     throw new Error("CONTENT_TYPE_REJECTED");
   }
   if (typeof raw !== "string" || new TextEncoder().encode(raw).byteLength > maxBytes) {
@@ -33,4 +35,12 @@ export function isVerifiedTeacherAccount(account, application, profile) {
     && profile?.published === true
     && profile?.contentAgreement === true
     && profile?.childSafetyAgreement === true;
+}
+
+export async function readJsonRequest(request, maxBytes = 8192) {
+  if (!isJsonContentType(request.headers.get("content-type") ?? "")) {
+    throw new Error("CONTENT_TYPE_REJECTED");
+  }
+  const raw = await readBoundedRequestText(request, maxBytes);
+  return parseRequestBody(raw, "application/json", maxBytes);
 }

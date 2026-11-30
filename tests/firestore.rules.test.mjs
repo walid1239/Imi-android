@@ -1055,6 +1055,61 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   }));
 });
 
+test('teacherContent lifecycle visibility is public only for published content', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'teacherContent/public-video'), {
+      ownerUid: 'alice', title: 'منشور', kind: 'recorded-video',
+      status: 'published', published: true
+    });
+    for (const status of ['saved', 'pendingDecision', 'removed']) {
+      await setDoc(doc(db, `teacherContent/private-${status}`), {
+        ownerUid: 'alice', title: status, kind: 'recorded-video',
+        status, published: false
+      });
+    }
+    await setDoc(doc(db, 'teacherContent/legacy-public'), {
+      ownerUid: 'alice', title: 'قديم منشور', published: true
+    });
+  });
+  const guest = env.unauthenticatedContext().firestore();
+  const alice = env.authenticatedContext('alice').firestore();
+  const bob = env.authenticatedContext('bob').firestore();
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  await assertSucceeds(getDoc(doc(guest, 'teacherContent/public-video')));
+  await assertSucceeds(getDoc(doc(guest, 'teacherContent/legacy-public')));
+  for (const status of ['saved', 'pendingDecision', 'removed']) {
+    const path = `teacherContent/private-${status}`;
+    await assertSucceeds(getDoc(doc(alice, path)));
+    await assertSucceeds(getDoc(doc(admin, path)));
+    await assertFails(getDoc(doc(bob, path)));
+    await assertFails(getDoc(doc(guest, path)));
+  }
+  await assertFails(setDoc(doc(alice, 'teacherContent/forged'), {
+    ownerUid: 'alice', status: 'published', published: true
+  }));
+  await assertFails(setDoc(doc(admin, 'teacherContent/admin-forged'), {
+    ownerUid: 'admin', status: 'published', published: true
+  }));
+});
+
+test('teacherContentReactions are server-only for every client role', async () => {
+  const alice = env.authenticatedContext('alice').firestore();
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'teacherContentReactions/public-video__alice'), {
+      contentId: 'public-video', uid: 'alice', reaction: 'like'
+    });
+  });
+  for (const db of [alice, admin, guest]) {
+    await assertFails(getDoc(doc(db, 'teacherContentReactions/public-video__alice')));
+    await assertFails(setDoc(doc(db, 'teacherContentReactions/forged'), {
+      contentId: 'public-video', uid: 'alice', reaction: 'like'
+    }));
+  }
+});
+
 test('Storage claim checks deny access when admin or teacherVerified claim is absent', async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'teacherProfiles/alice'), {

@@ -487,11 +487,24 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    // Published teacher content is readable publicly; drafts remain restricted to the owner and admins.
+    // Only published teacher content is public. All other lifecycle states are owner/admin-only.
     match /teacherContent/{contentId} {
-      allow read: if ('published' in resource.data && resource.data.published == true)
+      allow read: if (
+          ('status' in resource.data
+            && resource.data.status == 'published'
+            && 'published' in resource.data
+            && resource.data.published == true)
+          || (!('status' in resource.data)
+            && 'published' in resource.data
+            && resource.data.published == true)
+        )
         || (signedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid));
       allow create, update, delete: if false;
+    }
+
+    // Reactions are written and read through trusted API routes only.
+    match /teacherContentReactions/{reactionId} {
+      allow read, write: if false;
     }
 
     match /teacherLiveSessions/{sessionId} {

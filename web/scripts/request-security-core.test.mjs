@@ -8,6 +8,7 @@ test("accepts only application/json and UTF-8 charset parameters", () => {
   assert.equal(isJsonContentType("application/jsonp"), false);
   assert.equal(isJsonContentType("text/application/json"), false);
   assert.equal(isJsonContentType("application/json; charset=iso-8859-1"), false);
+  assert.equal(isJsonContentType("application/json; charset=utf-8; charset=utf-8"), false);
 });
 
 test("reads a request body within its byte limit", async () => {
@@ -16,9 +17,10 @@ test("reads a request body within its byte limit", async () => {
 });
 
 test("rejects declared oversized bodies before reading", async () => {
-  const request = new Request("https://example.test/api", {
-    method: "POST", headers: { "content-length": "100" }, body: "x"
-  });
+  const request = {
+    headers: new Headers({ "content-length": "100" }),
+    body: { getReader() { throw new Error("The body should not be read."); } }
+  };
   await assert.rejects(readBoundedRequestText(request, 10), { message: "BODY_TOO_LARGE" });
 });
 

@@ -16,9 +16,25 @@ async function emulatorIdToken(page: Page, address: string) {
 }
 
 async function login(page: Page, address: string) {
+  const authRequests: string[] = [];
+  const failedRequests: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('identitytoolkit.googleapis.com')) authRequests.push(request.method() + ' ' + request.url());
+  });
+  page.on('requestfailed', request => {
+    if (request.url().includes('identitytoolkit.googleapis.com')) failedRequests.push(request.url() + ' :: ' + (request.failure()?.errorText ?? 'unknown'));
+  });
+  page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('البريد الإلكتروني').fill(address);
   await page.getByLabel('كلمة المرور').fill(password);
+  await page.locator('form').evaluate(form => {
+    form.addEventListener('submit', () => {
+      const target = window as Window & { __imiE2eSubmitCount?: number };
+      target.__imiE2eSubmitCount = (target.__imiE2eSubmitCount ?? 0) + 1;
+    }, { capture: true });
+  });
   const authResponsePromise = page.waitForResponse(response =>
     response.url().includes('/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword'),
     { timeout: 10000 },
@@ -30,10 +46,19 @@ async function login(page: Page, address: string) {
     throw new Error('Firebase Auth Emulator sign-in failed: ' + (details.error?.message || authResponse.status()));
   }
   try {
-    await expect(page).toHaveURL(/\/app$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\\/app$/, { timeout: 15000 });
   } catch {
     const messages = await page.locator('[role="status"], [role="alert"]').allTextContents();
-    throw new Error(`Login did not reach /app. Firebase Auth response: ${authResponse?.status() ?? 'not observed'}. Visible messages: ${messages.join(' | ') || 'none'}`);
+    const state = await page.evaluate(() => {
+      const target = window as Window & { __imiE2eSubmitCount?: number };
+      return {
+        submitCount: target.__imiE2eSubmitCount ?? 0,
+        buttonDisabled: (document.querySelector('form button[type="submit"]') as HTMLButtonElement | null)?.disabled,
+        formCount: document.querySelectorAll('form').length,
+        firebaseError: document.querySelector('[role="status"]')?.textContent ?? null,
+      };
+    });
+    throw new Error(`Login did not reach /app. Firebase Auth response: ${authResponse?.status() ?? 'not observed'}. State: ${JSON.stringify(state)}. Requests: ${authRequests.join(' | ') || 'none'}. Failed: ${failedRequests.join(' | ') || 'none'}. Page errors: ${pageErrors.join(' | ') || 'none'}. Visible messages: ${messages.join(' | ') || 'none'}`);
   }
 }
 

@@ -6,6 +6,8 @@ import { getStorage } from "firebase-admin/storage";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { createHash } from "node:crypto";
 import { reserveRateLimitWindows } from "./rate-limit-core.mjs";
+import { hashClientIp } from "./request-security-core.mjs";
+import { readJsonRequest } from "./academy-request-core.mjs";
 import { mergeTeacherClaims, teacherClaimsMatch } from "../../../../functions/src/teacherClaimsOutbox";
 import { createTeacherAgreementAcceptances } from "../../../../functions/src/teacherAgreements";
 import { cleanupAccountData } from "../../../../functions/src/shared/accountDeletion";
@@ -134,6 +136,39 @@ function makeStore(app: App): StorePort {
   };
 }
 
+export async function applyIpRateLimit(
+  app: App,
+  request: Request,
+  operation: string,
+  countLimit = 120,
+  windowMs = 60_000
+): Promise<void> {
+  const ipHash = hashClientIp(request.headers);
+  if (!ipHash) return; // Local/emulator requests may not carry a trusted proxy IP.
+  const db = getFirestore(app);
+  const key = createHash("sha256").update(`ip:${operation}:${ipHash}`).digest("hex");
+  const ref = db.doc(`apiRateLimits/ip_${key}`);
+  const now = Date.now();
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const storedStart = snapshot.exists ? snapshot.get("windowStartedAt") : null;
+    const startMs = storedStart && typeof storedStart.toMillis === "function" ? storedStart.toMillis() : 0;
+    const currentCount = snapshot.exists ? Number(snapshot.get("count") ?? 0) : 0;
+    const expired = !Number.isFinite(startMs) || startMs <= 0 || now < startMs || now - startMs >= windowMs;
+    const nextCount = expired ? 1 : currentCount + 1;
+    if (!expired && currentCount >= countLimit) {
+      throw Object.assign(new Error("RATE_LIMIT"), { code: "RATE_LIMIT" });
+    }
+    transaction.set(ref, {
+      operation: `ip:${operation}`,
+      ipHash,
+      windowStartedAt: Timestamp.fromMillis(expired ? now : startMs),
+      count: nextCount,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+}
+
 async function applyRateLimit(app: App, uid: string, operation: Operation): Promise<void> {
   const db = getFirestore(app);
   const policies = operation === "sendFriendRequest"
@@ -175,19 +210,13 @@ export async function handleDeleteAccount(request: Request): Promise<Response> {
         { status: 503 }
       );
     }
-    if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
-      return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
-    }
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 2048) {
-      return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
-    }
     let body: Record<string, unknown>;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
-      body = parsed as Record<string, unknown>;
-    } catch {
+      body = await readJsonRequest(request, 2048);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "CONTENT_TYPE_REJECTED") return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
+      if (message === "BODY_TOO_LARGE") return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
       return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
     if (body.confirmation !== "DELETE") {
@@ -243,19 +272,13 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
-    if (!(request.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
-      return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
-    }
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 8192) {
-      return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
-    }
     let body: Record<string, unknown>;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
-      body = parsed as Record<string, unknown>;
-    } catch {
+      body = await readJsonRequest(request, 8192);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "CONTENT_TYPE_REJECTED") return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
+      if (message === "BODY_TOO_LARGE") return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
       return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
 

@@ -30,5 +30,7 @@ export function isVerifiedTeacherAccount(account, application, profile) {
   return account?.customClaims?.teacherVerified === true
     && application?.status === "approved"
     && profile?.profileComplete === true
-    && profile?.published === true;
+    && profile?.published === true
+    && profile?.contentAgreement === true
+    && profile?.childSafetyAgreement === true;
 }

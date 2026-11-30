@@ -307,11 +307,19 @@ async function decideTeacherVideo(
   const result = await db.runTransaction(async transaction => {
     const content = await transaction.get(contentRef);
     if (!content.exists) throw new CoreError("not-found", "المحتوى غير موجود.");
-    const currentStatus = String(content.get("status") ?? (content.get("published") === true ? "published" : "saved"));
+    const rawStatus = String(content.get("status") ?? (content.get("published") === true ? "published" : "saved"));
+    const currentStatus = rawStatus === "draft" ? "saved" : rawStatus === "rejected" ? "removed" : rawStatus;
     let nextStatus: "saved" | "published" | "removed";
     try { nextStatus = resolveVideoDecision(currentStatus, input.decision); }
     catch { throw new CoreError("failed-precondition", "انتقال حالة المحتوى غير مسموح."); }
     if (nextStatus === currentStatus) {
+      if (rawStatus !== currentStatus) {
+        transaction.update(contentRef, {
+          status: currentStatus,
+          published: currentStatus === "published",
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
       return { status: nextStatus, published: nextStatus === "published" };
     }
     if (nextStatus === "published" && content.get("kind") === "recorded-video"

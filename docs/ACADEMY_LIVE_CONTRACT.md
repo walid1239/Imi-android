@@ -77,6 +77,7 @@ Canonical server-owned fields:
 
 State and visibility rules:
 
+- Legacy `draft` documents are normalized to `saved`; legacy `rejected` documents are normalized to `removed`.
 - `saved`: private to owner and admins; teacher may later submit it for publication through an admin decision.
 - `pendingDecision`: private to owner and admins; awaiting an admin decision.
 - `published`: publicly readable; `published === true`.

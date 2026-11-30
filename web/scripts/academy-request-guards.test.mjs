@@ -35,7 +35,7 @@ test("rate limiter enforces per-window cap and resets after the window", () => {
 test("teacher authorization requires verified claim, approved application and published complete profile", () => {
   const good = { customClaims: { teacherVerified: true } };
   assert.equal(isVerifiedTeacherAccount(good, { status: "approved" }, {
-    profileComplete: true, published: true
+    profileComplete: true, published: true, contentAgreement: true, childSafetyAgreement: true
   }), true);
   assert.equal(isVerifiedTeacherAccount({ customClaims: {} }, { status: "approved" }, {
     profileComplete: true, published: true
@@ -44,6 +44,9 @@ test("teacher authorization requires verified claim, approved application and pu
     profileComplete: true, published: true
   }), false);
   assert.equal(isVerifiedTeacherAccount(good, { status: "approved" }, {
-    profileComplete: false, published: true
+    profileComplete: false, published: true, contentAgreement: true, childSafetyAgreement: true
+  }), false);
+  assert.equal(isVerifiedTeacherAccount(good, { status: "approved" }, {
+    profileComplete: true, published: true, contentAgreement: true, childSafetyAgreement: false
   }), false);
 });

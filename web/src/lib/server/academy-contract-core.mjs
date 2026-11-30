@@ -117,9 +117,10 @@ export function parseVideoDecision(input) {
 }
 
 export function resolveVideoDecision(current, decision) {
-  if (!["saved", "published", "pendingDecision", "removed"].includes(current)) throw new Error("invalid-current-state");
+  const normalizedCurrent = current === "draft" ? "saved" : current === "rejected" ? "removed" : current;
+  if (!["saved", "published", "pendingDecision", "removed"].includes(normalizedCurrent)) throw new Error("invalid-current-state");
   if (!["publish", "save", "remove"].includes(decision)) throw new Error("invalid-decision");
-  if (current === "removed") {
+  if (normalizedCurrent === "removed") {
     if (decision === "remove") return "removed";
     throw new Error("removed-is-terminal");
   }

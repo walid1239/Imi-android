@@ -5,7 +5,7 @@ const suffix = (project: string) => project.includes('mobile') ? 'mobile' : 'des
 const email = (role: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'admin', project: string) => `e2e-${role}-${suffix(project)}@imi.test`;
 
 async function login(page: Page, address: string) {
-  await page.goto('/login');
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('البريد الإلكتروني').fill(address);
   await page.getByLabel('كلمة المرور').fill(password);
   await page.getByRole('button', { name: 'تسجيل الدخول' }).click();

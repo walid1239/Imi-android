@@ -388,7 +388,7 @@ test('teacher applications use HTTPS proof links, published curriculum and admin
 });
 
 
-test('teacher approval remains approved after Auth sync failure and same-decision retry applies claims', async () => {
+test('teacher approval retries Auth claims directly without a Cloud Functions outbox', async () => {
   const suffix = fixtureSuffix(test.info().project.name, test.info().retry);
   const adminToken = await idToken(`e2e-admin-${suffix}@imi.test`);
   const targetUid = `imi-e2e-claim-retry-${suffix}`;
@@ -414,17 +414,17 @@ test('teacher approval remains approved after Auth sync failure and same-decisio
   }, adminToken);
   expect(firstAttempt.status).toBe(503);
   expect((await adminDb.doc(`teacherApplications/${targetUid}`).get()).get('status')).toBe('approved');
-  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).get('status')).toBe('pending');
+  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).exists).toBe(false);
   expect((await adminAuth.getUser(targetUid)).customClaims?.teacherVerified).toBeUndefined();
 
-  // Remove the oversized unrelated claim, then retry the same decision.
+  // Remove the oversized unrelated claim, then retry the same decision; the API updates Auth directly.
   await adminAuth.setCustomUserClaims(targetUid, {});
   const retry = await post('/api/v1/admin/teachers/review', {
     uid: targetUid, approved: true,
   }, adminToken);
   expect(retry.status).toBe(200);
   expect((await retry.json()).data).toMatchObject({ status: 'approved', claimsSync: 'applied' });
-  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).get('status')).toBe('applied');
+  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).exists).toBe(false);
 
   const refreshed = await idToken(email);
   const claims = JSON.parse(Buffer.from(refreshed.split('.')[1], 'base64url').toString('utf8')) as {

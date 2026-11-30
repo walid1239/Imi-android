@@ -1,0 +1,9 @@
+export function parseStartCallInput(input: unknown, callerUid: string): {
+  conversationId: string;
+  calleeUid: string;
+  kind: "audio" | "video";
+};
+export function normalizeOpenRelayIceServers(payload: unknown): {
+  iceServers: Array<{ urls: string[]; username?: string; credential?: string }>;
+  turnAvailable: true;
+};

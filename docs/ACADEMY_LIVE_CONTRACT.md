@@ -37,6 +37,7 @@ Server-owned fields:
 | `teacherUid` | string | Verified teacher UID |
 | `title` | string | 4–120 characters |
 | `subjectId` | string | Published subject in the teacher profile |
+| `levelId`, `trackId` | string | Published curriculum parents derived from the selected subject |
 | `startsAt` | Timestamp | Scheduled start |
 | `status` | `scheduled | live | ended` | Session lifecycle |
 | `liveEnabled` | boolean | Always `false` until a real media provider is separately integrated |
@@ -83,9 +84,9 @@ State and visibility rules:
 - Allowed admin transitions: `saved → published`, `published → saved`, `pendingDecision → published | saved | removed`, and `saved | published → removed`. Repeating the current decision is idempotent. No transition out of `removed`.
 - The `saved ⇄ published` conversion is represented by the `status` field; the legacy `published` boolean is kept in sync for existing readers.
 
-### `teacherContentReactions/{contentId}__{uid}`
+### `teacherContentReactions/{sha256(contentId + ":" + uid)}`
 
-Server-owned fields: `contentId`, `uid`, `reaction` (`like` or `save`), `createdAt`, `updatedAt`. The deterministic document ID permits at most one active reaction per user per content. A `none` request deletes that user's reaction. Clients cannot read or write this collection directly; route responses provide counts and the caller's resulting reaction.
+Server-owned fields: `contentId`, `uid`, `reaction` (`like` or `save`), `createdAt`, `updatedAt`. The deterministic SHA-256 document ID permits at most one active reaction per user per content without exposing the UID or risking Firestore document-ID length limits. A `none` request deletes that user's reaction. Clients cannot read or write this collection directly; route responses provide counts and the caller's resulting reaction.
 
 ### `users/{uid}/fcmTokens/{tokenId}`
 

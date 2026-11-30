@@ -9,14 +9,6 @@ on:
       - 'storage.rules'
       - 'firebase.json'
       - '.github/workflows/firebase-deploy.yml'
-  pull_request:
-    branches: [main, master, 'feature/**']
-    paths:
-      - 'firestore.rules'
-      - 'firestore.indexes.json'
-      - 'storage.rules'
-      - 'firebase.json'
-      - '.github/workflows/firebase-deploy.yml'
   workflow_dispatch:
     inputs:
       project_id:
@@ -73,7 +65,7 @@ jobs:
 
   deploy:
     name: Deploy Firestore rules and indexes only
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && inputs.confirm_deploy == 'DEPLOY' }}
     needs: validate
     runs-on: ubuntu-latest
     environment: firebase-production

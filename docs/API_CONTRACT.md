@@ -2,7 +2,7 @@
 
 **Source of truth:** route handlers and shared server code on `lab/ai-studio` (Draft PR #7; not merged). This document describes the contract as implemented; it does not promise that every feature is enabled in the deployed environment.
 
-**Base URL:** https://imi-api-preview.vercel.app
+**Base URL:** use the Preview deployment URL reported by the linked Vercel deployment. No stable Preview domain is asserted here; the repository currently has no verified linked Vercel project/domain.
 
 ## Authentication and request conventions
 

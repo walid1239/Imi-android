@@ -19,7 +19,7 @@ Content-Type: application/json
 - Apply a Firestore-transaction rate limit before business work. Rate-limit documents live in `apiRateLimits` and are server-only.
 - Success envelope: `{ "ok": true, "data": { ... } }`. Error envelope: `{ "error": "..." }`.
 - Admin means the verified Firebase Auth custom claim `admin === true`.
-- Verified teacher means the verified Auth custom claim `teacherVerified === true`, an approved `teacherApplications/{uid}` document, and `teacherProfiles/{uid}` with `profileComplete === true` and `published === true`. A teacher may act only for a `subjectId` included in that profile's `subjectIds`.
+- Verified teacher means the verified Auth custom claim `teacherVerified === true`, an approved `teacherApplications/{uid}` document, and `teacherProfiles/{uid}` with `profileComplete === true`, `published === true`, `contentAgreement === true`, and `childSafetyAgreement === true`. A teacher may act only for a `subjectId` included in that profile's `subjectIds`.
 - All timestamps written by the server use Firestore server timestamps. ISO-8601 strings in requests are parsed and stored as Firestore Timestamps.
 - Client writes to `teacherLiveSessions`, `teacherContent`, `teacherContentReactions`, and `users/{uid}/notifications` are denied. Admin SDK route handlers own those writes.
 - No Cloud Functions, Firebase Blaze-only feature, Storage upload, or media transcoding is part of this contract. Media is referenced by an HTTPS URL supplied by an authorized teacher. A scheduled/live/ended session is metadata only: this contract does not provide a live media transport or recording service.

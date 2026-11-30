@@ -26,6 +26,13 @@ test("supports saved and published toggling and moderation from pendingDecision"
   assert.equal(resolveVideoDecision("saved", "remove"), "removed");
 });
 
+test("legacy draft maps to saved and rejected maps to terminal removed", () => {
+  assert.equal(resolveVideoDecision("draft", "save"), "saved");
+  assert.equal(resolveVideoDecision("draft", "publish"), "published");
+  assert.equal(resolveVideoDecision("rejected", "remove"), "removed");
+  assert.throws(() => resolveVideoDecision("rejected", "publish"));
+});
+
 test("removed content is terminal except idempotent remove", () => {
   assert.equal(resolveVideoDecision("removed", "remove"), "removed");
   assert.throws(() => resolveVideoDecision("removed", "publish"));

@@ -106,6 +106,10 @@ Created by the push route. Fields: `type: "academy"`, `title`, `body`, `data` (s
 
 ## 3. Endpoints
 
+### Calls TURN credentials
+
+`POST /api/v1/calls/turn-credentials` returns validated ICE server configuration for the authenticated, non-anonymous caller. `GET` is not supported and returns HTTP 405 with `Allow: POST`. The server uses `OPENRELAY_APP_NAME` and `OPENRELAY_API_KEY` only; neither value is returned to the client.
+
 ### 3.1 Create a live-session record
 
 `POST /api/v1/academy/live-sessions`

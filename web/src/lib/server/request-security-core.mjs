@@ -5,7 +5,7 @@ export function isJsonContentType(value) {
   if (typeof value !== "string") return false;
   const [mediaType, ...parameters] = value.split(";");
   if (mediaType.trim().toLowerCase() !== "application/json") return false;
-  return parameters.every(parameter => /^\s*charset\s*=\s*(?:"utf-8"|utf-8)\s*$/i.test(parameter));
+  return parameters.length === 0 || (parameters.length === 1 && /^\s*charset\s*=\s*(?:"utf-8"|utf-8)\s*$/i.test(parameters[0]));
 }
 
 export async function readBoundedRequestText(request, maxBytes) {

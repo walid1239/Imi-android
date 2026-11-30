@@ -10,7 +10,7 @@ import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, b
 import { validateLessonSource } from "../../../../functions/src/academyContent";
 import { isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount } from "./academy-request-core.mjs";
 
-function assertOrigin(request: Request): void {
+export function assertOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   if (!origin) return;
   const url = new URL(request.url);
@@ -20,7 +20,7 @@ function assertOrigin(request: Request): void {
   if (!isAllowedOrigin(origin, requestOrigin) && origin !== url.origin) throw new Error("ORIGIN_REJECTED");
 }
 
-async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
+export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   const raw = await request.text();
   try {
     return parseRequestBody(raw, request.headers.get("content-type") ?? "");
@@ -31,7 +31,7 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
   }
 }
 
-async function reserveRateLimit(
+export async function reserveRateLimit(
   db: Firestore,
   uid: string,
   operation: string,

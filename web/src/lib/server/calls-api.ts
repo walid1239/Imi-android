@@ -77,8 +77,9 @@ export async function handleCallStart(request: Request): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
-    const body = await readJsonObject(request);
     const app = adminApp(request);
+    await applyIpRateLimit(app, request, "callStart", 20, 60_000);
+    const body = await readJsonObject(request);
     const uid = await verifiedUid(request, app);
     const db = getFirestore(app);
     await reserveRateLimit(db, uid, "callStart", 5, 60_000);
@@ -166,6 +167,7 @@ export async function handleCallTurnCredentials(request: Request): Promise<Respo
     assertOrigin(request);
     if (!isTurnCredentialsMethodAllowed(request.method)) return NextResponse.json({ error: "Method not allowed." }, { status: 405, headers: { Allow: "POST" } });
     const app = adminApp(request);
+    await applyIpRateLimit(app, request, "callTurnCredentials", 30, 60_000);
     const uid = await verifiedUid(request, app);
     const db = getFirestore(app);
     await reserveRateLimit(db, uid, "callTurnCredentials", 10, 60_000);

@@ -18,3 +18,19 @@ export function buildRecordedVideoContent(input: {
   trackId: string;
   recordingUrl: string | null;
 }): Record<string, unknown>;
+
+export function parseTeacherVideoInput(input: unknown): {
+  title: string;
+  kind: "text" | "video" | "image" | "pdf" | "embed";
+  subjectId: string;
+  levelId: string;
+  trackId: string;
+  unitId: string | null;
+  body: string;
+  mediaUrl: string | null;
+  sourceType: "original" | "teacher-agreement" | "official" | "open-license" | "embed";
+  sourceName: string;
+  sourceUrl: string | null;
+  license: string;
+  permissionNote: string;
+};

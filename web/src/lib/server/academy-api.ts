@@ -5,7 +5,8 @@ import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "./imi-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent } from "./academy-contract-core.mjs";
+import { parseLiveSessionCreate, parseLiveSessionStatus, canTransitionSession, buildRecordedVideoContent, parseTeacherVideoInput } from "./academy-contract-core.mjs";
+import { validateLessonSource } from "../../../../functions/src/academyContent";
 
 function assertOrigin(request: Request): void {
   const origin = request.headers.get("origin");
@@ -228,7 +229,69 @@ async function changeLiveSessionStatus(
   });
 }
 
-export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus"): Promise<Response> {
+
+async function createTeacherVideo(
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  let input: ReturnType<typeof parseTeacherVideoInput>;
+  try {
+    input = parseTeacherVideoInput(body);
+  } catch {
+    throw new CoreError("invalid-argument", "بيانات المحتوى أو رابط الوسائط غير صالحة.");
+  }
+  const { profile } = await requireVerifiedTeacher(app, uid);
+  const db = getFirestore(app);
+  const hierarchy = await resolvePublishedSubject(db, input.subjectId, profile);
+  if (hierarchy.levelId !== input.levelId || hierarchy.trackId !== input.trackId) {
+    throw new CoreError("failed-precondition", "المستوى أو الشعبة لا يطابقان المادة المختارة.");
+  }
+  if (input.unitId) {
+    const unit = await db.collection("curriculumNodes").doc(input.unitId).get();
+    if (!unit.exists || unit.get("type") !== "unit" || unit.get("parentId") !== input.subjectId
+      || unit.get("status") !== "published" || unit.get("needsReview") === true) {
+      throw new CoreError("failed-precondition", "الوحدة غير منشورة أو لا تتبع المادة المختارة.");
+    }
+  }
+  let source;
+  try {
+    source = validateLessonSource({
+      sourceType: input.sourceType,
+      sourceName: input.sourceName,
+      sourceUrl: input.sourceUrl,
+      license: input.license,
+      permissionNote: input.permissionNote
+    });
+  } catch {
+    throw new CoreError("invalid-argument", "بيانات مصدر المحتوى أو حقوقه غير مكتملة.");
+  }
+  const contentRef = db.collection("teacherContent").doc();
+  await contentRef.create({
+    ownerUid: uid,
+    title: input.title,
+    kind: input.kind,
+    status: "saved",
+    published: false,
+    subjectId: input.subjectId,
+    levelId: input.levelId,
+    trackId: input.trackId,
+    unitId: input.unitId,
+    body: input.body,
+    mediaUrl: input.mediaUrl,
+    ...source,
+    likeCount: 0,
+    saveCount: 0,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return NextResponse.json({
+    ok: true,
+    data: { contentId: contentRef.id, status: "saved", published: false }
+  }, { status: 201 });
+}
+
+export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo"): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
@@ -239,11 +302,13 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     });
     const policies = {
       createLiveSession: { count: 5, windowMs: 60 * 60_000 },
-      changeLiveSessionStatus: { count: 20, windowMs: 60_000 }
+      changeLiveSessionStatus: { count: 20, windowMs: 60_000 },
+      createTeacherVideo: { count: 5, windowMs: 60 * 60_000 }
     };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
     if (operation === "createLiveSession") return await createLiveSession(request, app, uid, body);
     if (operation === "changeLiveSessionStatus") return await changeLiveSessionStatus(request, app, uid, body);
+    if (operation === "createTeacherVideo") return await createTeacherVideo(app, uid, body);
     throw new CoreError("failed-precondition", "Unsupported Academy operation.");
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

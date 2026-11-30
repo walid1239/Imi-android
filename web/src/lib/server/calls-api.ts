@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { adminApp } from "./imi-api";
 import { assertOrigin, readJsonObject, reserveRateLimit } from "./academy-api";
@@ -9,15 +9,15 @@ import { CoreError } from "../../../../functions/src/shared/serverCore";
 import { normalizeOpenRelayIceServers, parseStartCallInput } from "./calls-core.mjs";
 
 async function verifiedUid(request: Request, app: ReturnType<typeof adminApp>): Promise<string> {
-  let decoded: Awaited<ReturnType<ReturnType<typeof getAuth>["verifyIdToken"]>> | undefined;
+  let signInProvider: unknown;
   const uid = await authenticateBearer(request.headers.get("authorization"), {
     verifyIdToken: async token => {
-      decoded = await getAuth(app).verifyIdToken(token, true);
+      const decoded = await getAuth(app).verifyIdToken(token, true);
+      signInProvider = (decoded.firebase as { sign_in_provider?: unknown } | undefined)?.sign_in_provider;
       return decoded;
     }
   });
-  const provider = (decoded?.firebase as { sign_in_provider?: unknown } | undefined)?.sign_in_provider;
-  if (provider === "anonymous") throw new CoreError("unauthenticated", "المكالمات تتطلب حساباً مسجلاً.");
+  if (signInProvider === "anonymous") throw new CoreError("unauthenticated", "المكالمات تتطلب حساباً مسجلاً.");
   return uid;
 }
 
@@ -40,7 +40,7 @@ function errorResponse(error: unknown): Response {
 
 async function sendIncomingCallPush(
   app: ReturnType<typeof adminApp>,
-  db: FirebaseFirestore.Firestore,
+  db: Firestore,
   calleeUid: string,
   callerUid: string,
   conversationId: string,

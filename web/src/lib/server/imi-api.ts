@@ -265,7 +265,10 @@ async function publishedNodeIds(app: App, value: unknown, type: "level" | "subje
     || value.some(id => typeof id !== "string" || !/^[a-z0-9][a-z0-9_-]{1,100}$/.test(id))) {
     throw new CoreError("invalid-argument", "اختيارات المستوى أو المواد غير صالحة.");
   }
-  if (hasDuplicateIds(value)) {\n    throw new CoreError("invalid-argument", "لا تكرر معرّفات المواد أو المستويات.");\n  }\n  const ids = value as string[];
+  if (hasDuplicateIds(value)) {
+    throw new CoreError("invalid-argument", "لا تكرر معرّفات المواد أو المستويات.");
+  }
+  const ids = value as string[];
   const db = getFirestore(app);
   const docs = await Promise.all(ids.map(id => db.collection("curriculumNodes").doc(id).get()));
   if (docs.some(d => !d.exists || d.get("status") !== "published"

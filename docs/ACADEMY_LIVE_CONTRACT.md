@@ -99,7 +99,7 @@ State and visibility rules:
 
 The `saved ⇄ published` conversion is represented by the `status` field; the legacy `published` boolean is kept in sync for existing readers. Repeating the current decision is idempotent. No transition out of `removed`.
 
-### `teacherContentReactions/{sha256(contentId + ":" + uid)}
+### `teacherContentReactions/{sha256(contentId + ":" + uid)}`
 
 Server-owned fields: `contentId`, `uid`, `reaction` (`like` or `save`), `createdAt`, `updatedAt`. The document ID is the lowercase hexadecimal SHA-256 digest of the exact UTF-8 string `${contentId}:${uid}`. It is not `${contentId}__${uid}`. This deterministic ID permits at most one active reaction per user per content without exposing the UID or risking Firestore document-ID length limits. A `none` request deletes that user's reaction. Clients cannot read or write this collection directly; route responses provide counts and the caller's resulting reaction.
 

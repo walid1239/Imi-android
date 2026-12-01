@@ -62,7 +62,7 @@ test("teacher profile contract matches the implemented route, handler, limits an
   for (const required of [
     "subjectIds", "levelIds", "contentAgreement", "childSafetyAgreement",
     "profileComplete", '"photoPath": ""', "HMAC-SHA-256", "IP_HASH_SECRET",
-    "HTTP 400", "HTTP 401", "HTTP 403", "HTTP 409", "HTTP 413", "HTTP 415", "HTTP 429", "HTTP 503",
+    "| 400 |", "| 401 |", "| 403 |", "| 409 |", "| 413 |", "| 415 |", "| 429 |", "| 503 |",
   ]) assert.ok(teacherProfileContract.includes(required), "Missing teacher profile contract detail: " + required);
   assert.ok(apiContract.includes("TEACHER_PROFILE_CONTRACT.md"));
 });

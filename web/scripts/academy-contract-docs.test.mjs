@@ -61,7 +61,7 @@ test("teacher profile contract matches the implemented route, handler, limits an
   assert.ok(imiApi.includes('saveTeacherProfile: { count: 5, windowMs: 60_000 }'));
   for (const required of [
     "subjectIds", "levelIds", "contentAgreement", "childSafetyAgreement",
-    "profileComplete", 'photoPath: ""', "HMAC-SHA-256", "IP_HASH_SECRET",
+    "profileComplete", '"photoPath": ""', "HMAC-SHA-256", "IP_HASH_SECRET",
     "HTTP 400", "HTTP 401", "HTTP 403", "HTTP 409", "HTTP 413", "HTTP 415", "HTTP 429", "HTTP 503",
   ]) assert.ok(teacherProfileContract.includes(required), "Missing teacher profile contract detail: " + required);
   assert.ok(apiContract.includes("TEACHER_PROFILE_CONTRACT.md"));

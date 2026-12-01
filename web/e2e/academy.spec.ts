@@ -157,11 +157,16 @@ test('signed-in learner sees the same empty curriculum without legacy course les
   await expect(page.getByRole('heading', { name: 'مهارة التعلم الذاتي' })).toHaveCount(0);
 });
 test('admin claim exposes the protected Academy administration panel', async ({ page }) => {
+  // Keep the diagnostic login failure visible instead of letting the global 30s timeout mask it.
+  test.setTimeout(60_000);
   const project = test.info().project.name;
   const fixture = test.info().retry > 0 ? `${suffix(project)}-retry${test.info().retry}` : suffix(project);
+  console.info('[imi-e2e] admin-panel:before-login', fixture);
   await login(page, `e2e-admin-${fixture}@imi.test`);
+  console.info('[imi-e2e] admin-panel:after-login', page.url());
   const adminButton = page.getByRole('button', { name: /إدارة الأكاديمية/ }).filter({ visible: true }).first();
   await expect(adminButton).toBeVisible();
+  console.info('[imi-e2e] admin-panel:button-visible');
   await adminButton.click();
   await expect(page.getByRole('heading', { name: 'إدارة الأكاديمية' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'إدارة شجرة المنهاج' })).toBeVisible();

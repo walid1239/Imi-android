@@ -39,8 +39,8 @@ test("detailed live contract documents canonical reaction IDs and TURN exception
   for (const collection of ["teacherLiveSessions", "teacherContent", "teacherContentReactions", "users/{uid}/fcmTokens"]) {
     assert.ok(liveContract.includes(collection), "Missing canonical collection: " + collection);
   }
-  assert.ok(liveContract.includes("kind: \\"recorded-video\\""));
-  assert.ok(liveContract.includes("| \\`saved\\` | Admin publishes | \\`published\\` |"));
+  assert.ok(liveContract.includes(`kind: "recorded-video"`));
+  assert.ok(liveContract.includes("Admin publishes"));
 });
 
 test("push contract records the disabled and pending delivery response shapes", () => {

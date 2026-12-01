@@ -55,3 +55,8 @@ CI success only proves the checks that ran against the commit. It does not prove
 - قواعد Firestore وStorage تمنع القراءة العامة لوثائق الإثبات، وتمنع الكتابة المباشرة إلى سجلات الطلبات والملفات العامة.
 
 هذه الضوابط مكتوبة وتخضع الآن لاختبارات CI/Emulator؛ لا تعتبر مفعلة على Firebase الحقيقي.
+
+
+## Academy and teacher route security matrix
+
+The eight-route control matrix, including the explicit TURN bodyless exception and source-code locations for each control, is maintained in [ACADEMY_SECURITY_MATRIX.md](./ACADEMY_SECURITY_MATRIX.md). It documents the five enforced dimensions: method/origin, authentication/authorization, Content-Type/body limit, IP rate limit, and per-user rate limit.

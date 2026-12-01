@@ -74,8 +74,7 @@ jobs:
                   mode = info.external_attr >> 16
                   if name.startswith("/") or any(p in ("", ".", "..") for p in parts[:-1]):
                       raise SystemExit(f"Unsafe ZIP path: {info.filename!r}")
-                  if parts[0] != "app":
-                      raise SystemExit(f"Archive must contain only the app/ tree; unexpected root entry: {info.filename!r}")
+                  # Non-app entries are ignored; only the validated app/ tree is imported.
                   if stat.S_ISLNK(mode):
                       raise SystemExit(f"Symbolic links are not allowed in ZIP: {info.filename!r}")
           PY

@@ -1,0 +1,217 @@
+name: Import corrected IMI Android app ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-app:
+    name: Validate and import app/ from ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce target branch
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" != "refs/heads/lab/ai-studio" ]]; then
+            echo "::error::This workflow may run only on refs/heads/lab/ai-studio. Actual ref: ${GITHUB_REF}"
+            exit 1
+          fi
+
+      - name: Checkout lab/ai-studio
+        uses: actions/checkout@v4
+        with:
+          ref: lab/ai-studio
+          fetch-depth: 0
+
+      - name: Locate ZIP and print SHA-256
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${GITHUB_WORKSPACE}"
+          if [[ -f "imi-app.zip" ]]; then
+            ZIP_PATH="imi-app.zip"
+          else
+            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name '*.zip' -printf '%f\n' | sort)
+            if (( ${#ROOT_ZIPS[@]} == 0 )); then
+              echo "::error::No imi-app.zip and no ZIP file found in the repository root."
+              exit 1
+            fi
+            if (( ${#ROOT_ZIPS[@]} != 1 )); then
+              printf '::error::Ambiguous ZIP files in repository root (%s found):\n' "${#ROOT_ZIPS[@]}"
+              printf ' - %s\n' "${ROOT_ZIPS[@]}"
+              exit 1
+            fi
+            ZIP_PATH="${ROOT_ZIPS[0]}"
+          fi
+          echo "zip_path=${ZIP_PATH}" >> "${GITHUB_OUTPUT}"
+          echo "Selected ZIP: ${ZIP_PATH}"
+          sha256sum -- "${ZIP_PATH}" | tee "${RUNNER_TEMP}/imi-zip-sha256.txt"
+
+      - name: Safely extract ZIP outside the repository
+        shell: bash
+        env:
+          ZIP_PATH: ${{ steps.locate.outputs.zip_path }}
+        run: |
+          set -euo pipefail
+          TMP_DIR="${RUNNER_TEMP}/imi-app-import-${GITHUB_RUN_ID}"
+          rm -rf -- "${TMP_DIR}"
+          mkdir -p -- "${TMP_DIR}"
+          export TMP_DIR
+          python3 - <<'PY'
+          import os, stat, sys, zipfile
+          archive = os.path.join(os.environ["GITHUB_WORKSPACE"], os.environ["ZIP_PATH"])
+          target = os.environ["TMP_DIR"]
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity check failed at entry: {bad}")
+              for info in zf.infolist():
+                  name = info.filename.replace("\\", "/")
+                  parts = name.split("/")
+                  mode = info.external_attr >> 16
+                  if name.startswith("/") or any(p in ("", ".", "..") for p in parts[:-1]):
+                      raise SystemExit(f"Unsafe ZIP path: {info.filename!r}")
+                  # Non-app entries are ignored; only the validated app/ tree is imported.
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symbolic links are not allowed in ZIP: {info.filename!r}")
+          PY
+          unzip -q "${GITHUB_WORKSPACE}/${ZIP_PATH}" -d "${TMP_DIR}"
+          test -d "${TMP_DIR}/app" || { echo "::error::Archive root must contain app/"; exit 1; }
+
+      - name: Validate app contents and security
+        id: validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export APP_DIR="${RUNNER_TEMP}/imi-app-import-${GITHUB_RUN_ID}/app"
+          export SUMMARY="${GITHUB_STEP_SUMMARY}"
+          python3 - <<'PY'
+          import os, pathlib, re, sys
+          app = pathlib.Path(os.environ["APP_DIR"])
+          summary = pathlib.Path(os.environ["SUMMARY"])
+          results = []
+          errors = []
+
+          def check(name, ok, detail):
+              results.append((name, bool(ok), detail))
+              if not ok:
+                  errors.append(f"{name}: {detail}")
+
+          files = [p for p in app.rglob("*") if p.is_file()]
+          app_files = [p for p in files if "build" not in p.relative_to(app).parts]
+          check("app/ file count excluding build/", len(app_files) == 123,
+                f"found {len(app_files)}; expected exactly 123")
+
+          gradle = app / "build.gradle.kts"
+          gradle_text = gradle.read_text(encoding="utf-8") if gradle.is_file() else ""
+          checks = {
+              'applicationId = "com.walid.chat"': r'applicationId\s*=\s*"com\.walid\.chat"',
+              "versionCode = 2": r'versionCode\s*=\s*2\b',
+              'versionName = "1.0.1"': r'versionName\s*=\s*"1\.0\.1"',
+          }
+          for label, pattern in checks.items():
+              check(label, bool(re.search(pattern, gradle_text)),
+                    "found" if re.search(pattern, gradle_text) else "missing or mismatched in app/build.gradle.kts")
+
+          forbidden = re.compile(r"firebase-storage|firebase-functions|FirebaseStorage|FirebaseFunctions|httpsCallable", re.I)
+          bad_matches = []
+          for path in files:
+              try:
+                  data = path.read_bytes()
+                  text = data.decode("utf-8", errors="ignore")
+              except OSError as exc:
+                  bad_matches.append(f"{path}: unreadable ({exc})")
+                  continue
+              if forbidden.search(text):
+                  bad_matches.append(str(path.relative_to(app)))
+          check("Forbidden Firebase Storage/Functions APIs absent",
+                not bad_matches, ", ".join(bad_matches) if bad_matches else "no forbidden terms found")
+
+          google_json = app / "google-services.json"
+          check("app/google-services.json absent", not google_json.exists(),
+                "absent" if not google_json.exists() else "PRESENT")
+
+          forbidden_files = [str(p.relative_to(app)) for p in files
+                             if p.suffix.lower() in {".apk", ".aab", ".jks", ".keystore"}]
+          check("APK/AAB/keystore files absent", not forbidden_files,
+                ", ".join(forbidden_files) if forbidden_files else "none found")
+
+          secret_hits = []
+          allowed_dummy = "AIzaSyDummyKeyForRobolectricTestOnly"
+          secret_patterns = [
+              ("AIza API key", re.compile(r"AIza")),
+              ("private key marker", re.compile(r"BEGIN PRIVATE KEY")),
+              ("GitHub classic token", re.compile(r"ghp_")),
+              ("GitHub fine-grained token", re.compile(r"github_pat_")),
+          ]
+          for path in files:
+              data = path.read_bytes()
+              text = data.decode("utf-8", errors="ignore")
+              text_without_dummy = text.replace(allowed_dummy, "")
+              for label, pattern in secret_patterns:
+                  if pattern.search(text_without_dummy):
+                      secret_hits.append(f"{path.relative_to(app)} ({label})")
+          check("Secret scan (dummy Robolectric key excepted)", not secret_hits,
+                ", ".join(secret_hits) if secret_hits else "no prohibited secret patterns found")
+
+          lines = ["## IMI ZIP import validation", "",
+                   f"- Archive SHA-256: `{pathlib.Path(os.environ['RUNNER_TEMP'], 'imi-zip-sha256.txt').read_text().strip().split()[0]}`",
+                   ""]
+          for name, ok, detail in results:
+              lines.append(f"- {'PASS' if ok else 'FAIL'} — {name}: {detail}")
+          lines += ["", f"**Overall: {'PASS' if not errors else 'FAIL'}**"]
+          with summary.open("a", encoding="utf-8") as out:
+              out.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          if errors:
+              print("::error::ZIP validation failed:\n" + "\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Replace app/ and remove source ZIP
+        if: success()
+        id: import
+        shell: bash
+        env:
+          ZIP_PATH: ${{ steps.locate.outputs.zip_path }}
+        run: |
+          set -euo pipefail
+          TMP_APP="${RUNNER_TEMP}/imi-app-import-${GITHUB_RUN_ID}/app"
+          test -d "${TMP_APP}"
+          rm -rf -- "${GITHUB_WORKSPACE}/app"
+          cp -a -- "${TMP_APP}" "${GITHUB_WORKSPACE}/app"
+          rm -f -- "${GITHUB_WORKSPACE}/${ZIP_PATH}"
+          FILE_COUNT="$(find app -type f ! -path 'app/build/*' | wc -l | tr -d ' ')"
+          echo "file_count=${FILE_COUNT}" >> "${GITHUB_OUTPUT}"
+          echo "Imported app/ file count (excluding build/): ${FILE_COUNT}"
+
+      - name: Commit once and push normally
+        if: success()
+        shell: bash
+        env:
+          ZIP_PATH: ${{ steps.locate.outputs.zip_path }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- app "${ZIP_PATH}"
+          if git diff --cached --quiet; then
+            echo "::error::No staged changes; refusing to create an empty import commit."
+            exit 1
+          fi
+          git commit -m "chore(app): import corrected IMI Android 1.0.1 from ZIP"
+          git push origin HEAD:refs/heads/lab/ai-studio
+          NEW_SHA="$(git rev-parse HEAD)"
+          echo "NEW_SHA=${NEW_SHA}" >> "${GITHUB_ENV}"
+          {
+            echo ""
+            echo "## Import commit"
+            echo "- New commit SHA: `${NEW_SHA}`"
+            echo "- Imported app/ files excluding build/: `$(find app -type f ! -path 'app/build/*' | wc -l | tr -d ' ')`"
+            echo "- ZIP removed from repository: `${ZIP_PATH}`"
+            echo "- Push: normal fast-forward (no force)"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "Imported commit: ${NEW_SHA}"

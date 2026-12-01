@@ -86,6 +86,8 @@ Success data: { "status": "pending" }.
 
 #### POST /api/v1/teachers/profile
 
+Detailed request, response, rate-limit and error contract: [TEACHER_PROFILE_CONTRACT.md](./TEACHER_PROFILE_CONTRACT.md).
+
 Request fields:
 - bio: required, 30–1200 characters.
 - photoPath: must be the empty string. Teacher photo upload is not available in this implementation.

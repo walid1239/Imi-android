@@ -260,9 +260,10 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
       childSafetyAgreement: true,
     },
   });
-  const profileBody = await profileResponse.json() as { ok?: boolean; data?: { profileComplete?: boolean }; error?: string };
+  const profileBody = await profileResponse.json() as { ok?: boolean; data?: { profileComplete?: boolean; photoPath?: string }; error?: string };
   expect(profileResponse.status(), JSON.stringify(profileBody)).toBe(200);
-  expect(profileBody.data?.profileComplete).toBe(true);
+  expect(profileBody.ok).toBe(true);
+  expect(profileBody.data).toEqual({ profileComplete: true, photoPath: "" });
 
   await expect(page.getByText(/إدارة الدورات والبلاغات القديمة ما زالت معطلة/)).toBeVisible();
 });

@@ -6,6 +6,9 @@ import { reactionDocId } from "../src/lib/server/academy-contract-core.mjs";
 
 const apiContract = readFileSync(new URL("../../docs/API_CONTRACT.md", import.meta.url), "utf8");
 const liveContract = readFileSync(new URL("../../docs/ACADEMY_LIVE_CONTRACT.md", import.meta.url), "utf8");
+const teacherProfileContract = readFileSync(new URL("../../docs/TEACHER_PROFILE_CONTRACT.md", import.meta.url), "utf8");
+const teacherProfileRoute = readFileSync(new URL("../src/app/api/v1/teachers/profile/route.ts", import.meta.url), "utf8");
+const imiApi = readFileSync(new URL("../src/lib/server/imi-api.ts", import.meta.url), "utf8");
 const securityCore = readFileSync(new URL("../src/lib/server/request-security-core.mjs", import.meta.url), "utf8");
 
 test("aggregate API contract documents teacher profile, academy routes, and exact rate limits", () => {
@@ -50,4 +53,16 @@ test("IP rate-limit contract uses keyed HMAC and Vercel platform headers", () =>
   assert.ok(securityCore.includes('"x-vercel-forwarded-for"'));
   assert.ok(securityCore.includes('"x-real-ip"'));
   assert.ok(!securityCore.includes('"x-forwarded-for"'));
+});
+
+test("teacher profile contract matches the implemented route, handler, limits and response", () => {
+  assert.ok(teacherProfileRoute.includes('handleImiPost(request, "saveTeacherProfile")'));
+  assert.ok(imiApi.includes('saveTeacherProfile: async () =>'));
+  assert.ok(imiApi.includes('saveTeacherProfile: { count: 5, windowMs: 60_000 }'));
+  for (const required of [
+    "subjectIds", "levelIds", "contentAgreement", "childSafetyAgreement",
+    "profileComplete", 'photoPath: ""', "HMAC-SHA-256", "IP_HASH_SECRET",
+    "HTTP 400", "HTTP 401", "HTTP 403", "HTTP 409", "HTTP 413", "HTTP 415", "HTTP 429", "HTTP 503",
+  ]) assert.ok(teacherProfileContract.includes(required), "Missing teacher profile contract detail: " + required);
+  assert.ok(apiContract.includes("TEACHER_PROFILE_CONTRACT.md"));
 });

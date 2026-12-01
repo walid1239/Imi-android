@@ -1,5 +1,9 @@
 import { isJsonContentType, readBoundedRequestText } from "./request-security-core.mjs";
 
+export function hasDuplicateIds(value) {
+  return Array.isArray(value) && new Set(value).size !== value.length;
+}
+
 export function isAllowedOrigin(origin, requestOrigin) {
   return !origin || origin === requestOrigin;
 }

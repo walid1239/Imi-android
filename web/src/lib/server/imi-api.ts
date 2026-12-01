@@ -7,7 +7,7 @@ import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { createHash } from "node:crypto";
 import { reserveRateLimitWindows } from "./rate-limit-core.mjs";
 import { hashClientIp } from "./request-security-core.mjs";
-import { readJsonRequest } from "./academy-request-core.mjs";
+import { hasDuplicateIds, readJsonRequest } from "./academy-request-core.mjs";
 import { mergeTeacherClaims, teacherClaimsMatch } from "../../../../functions/src/teacherClaimsOutbox";
 import { createTeacherAgreementAcceptances } from "../../../../functions/src/teacherAgreements";
 import { cleanupAccountData } from "../../../../functions/src/shared/accountDeletion";
@@ -265,7 +265,7 @@ async function publishedNodeIds(app: App, value: unknown, type: "level" | "subje
     || value.some(id => typeof id !== "string" || !/^[a-z0-9][a-z0-9_-]{1,100}$/.test(id))) {
     throw new CoreError("invalid-argument", "اختيارات المستوى أو المواد غير صالحة.");
   }
-  const ids = [...new Set(value as string[])];
+  if (hasDuplicateIds(value)) {\n    throw new CoreError("invalid-argument", "لا تكرر معرّفات المواد أو المستويات.");\n  }\n  const ids = value as string[];
   const db = getFirestore(app);
   const docs = await Promise.all(ids.map(id => db.collection("curriculumNodes").doc(id).get()));
   if (docs.some(d => !d.exists || d.get("status") !== "published"

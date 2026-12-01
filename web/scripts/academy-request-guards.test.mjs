@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount
+  isAllowedOrigin, parseRequestBody, nextRateLimitWindow, isVerifiedTeacherAccount, hasDuplicateIds
 } from "../src/lib/server/academy-request-core.mjs";
 
 test("Origin guard permits native requests without Origin and exact same-origin requests only", () => {
@@ -49,4 +49,11 @@ test("teacher authorization requires verified claim, approved application and pu
   assert.equal(isVerifiedTeacherAccount(good, { status: "approved" }, {
     profileComplete: true, published: true, contentAgreement: true, childSafetyAgreement: false
   }), false);
+});
+
+test("teacher subject and level selections reject duplicate IDs instead of silently deduplicating", () => {
+  assert.equal(hasDuplicateIds(["math", "science"]), false);
+  assert.equal(hasDuplicateIds(["math", "math"]), true);
+  assert.equal(hasDuplicateIds(["level-1", "level-2", "level-1"]), true);
+  assert.equal(hasDuplicateIds([]), false);
 });

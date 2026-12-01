@@ -248,6 +248,26 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
     throw new Error(`Teacher review API succeeded but UI notice did not render. UI: ${JSON.stringify(uiState)}. Page errors: ${reviewPageErrors.join(' | ') || 'none'}`);
   }
   await expect(page.getByText('UID: ' + teacherUid, { exact: true })).toHaveCount(0);
+
+  const rejectedTeacherUid = 'imi-e2e-k-' + fixture;
+  const rejectedApplicationCard = page.locator('article').filter({
+    has: page.getByText('UID: ' + rejectedTeacherUid, { exact: true }),
+  });
+  await expect(rejectedApplicationCard.getByRole('button', { name: 'رفض الطلب' })).toBeEnabled();
+  const rejectTeacherResponsePromise = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/admin/teachers/review') && response.request().method() === 'POST',
+  );
+  await rejectedApplicationCard.getByRole('button', { name: 'رفض الطلب' }).click();
+  const rejectTeacherResponse = await rejectTeacherResponsePromise;
+  const rejectTeacherBody = await rejectTeacherResponse.json() as {
+    ok?: boolean; data?: { status?: string; claimsSync?: string }; error?: string;
+  };
+  expect(rejectTeacherResponse.status(), JSON.stringify(rejectTeacherBody)).toBe(200);
+  expect(rejectTeacherBody.ok).toBe(true);
+  expect(rejectTeacherBody.data?.status).toBe('rejected');
+  await expect(page.getByTestId('academy-admin-notice')).toContainText('تم رفض طلب التوثيق.');
+  await expect(page.getByText('UID: ' + rejectedTeacherUid, { exact: true })).toHaveCount(0);
+
   const approvedToken = await emulatorIdToken(page, `e2e-a-${fixture}@imi.test`);
   const profileResponse = await page.request.post('/api/v1/teachers/profile', {
     headers: { Authorization: 'Bearer ' + approvedToken, 'Content-Type': 'application/json' },

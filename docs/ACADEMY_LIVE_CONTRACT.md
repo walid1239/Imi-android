@@ -4,6 +4,8 @@
 
 **Base URL:** the deployed Preview API base configured for IMI. Local tests use the Next.js route handlers and Firebase Emulator Suite.
 
+**Teacher profile prerequisite:** the teacher profile is saved separately through `POST /api/v1/teachers/profile`. Its request fields, response envelope, per-user/IP rate limits and HTTP error mapping are defined in [`docs/TEACHER_PROFILE_CONTRACT.md`](./TEACHER_PROFILE_CONTRACT.md); this live/video contract does not redefine that endpoint.
+
 ## 1. Common HTTP and security contract
 
 All endpoints below are `POST /api/v1/...`, run in the Node.js runtime, and require a Firebase Authentication ID token:
@@ -85,13 +87,17 @@ Canonical server-owned fields:
 
 State and visibility rules:
 
-- Legacy `draft` documents are normalized to `saved`; legacy `rejected` documents are normalized to `removed`.
-- `saved`: private to owner and admins; teacher may later submit it for publication through an admin decision.
-- `pendingDecision`: private to owner and admins; awaiting an admin decision.
-- `published`: publicly readable; `published === true`.
-- `removed`: private to owner and admins; not publicly readable and terminal (cannot be republished).
-- Allowed admin transitions: `saved → published`, `published → saved`, `pendingDecision → published | saved | removed`, and `saved | published → removed`. Repeating the current decision is idempotent. No transition out of `removed`.
-- The `saved ⇄ published` conversion is represented by the `status` field; the legacy `published` boolean is kept in sync for existing readers.
+| Current/legacy state | Decision or migration | Resulting state | Visibility and rule |
+|---|---|---|---|
+| Legacy `draft` | Normalize on read | `saved` | Private to owner and admins |
+| Legacy `rejected` | Normalize on read | `removed` | Private to owner and admins; terminal |
+| `saved` | Admin publishes | `published` | Publicly readable; `published === true` |
+| `published` | Admin saves without publishing | `saved` | Private to owner and admins; `published === false` |
+| `pendingDecision` | Admin publishes, saves, or removes | `published`, `saved`, or `removed` | Public only after publish |
+| `saved` or `published` | Admin removes | `removed` | Private to owner and admins; terminal |
+| `removed` | Repeated remove only | `removed` | Idempotent; no transition out |
+
+The `saved ⇄ published` conversion is represented by the `status` field; the legacy `published` boolean is kept in sync for existing readers. Repeating the current decision is idempotent. No transition out of `removed`.
 
 ### `teacherContentReactions/{sha256(contentId + ":" + uid)}
 

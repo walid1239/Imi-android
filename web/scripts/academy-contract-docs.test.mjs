@@ -34,6 +34,13 @@ test("detailed live contract documents canonical reaction IDs and TURN exception
   assert.ok(liveContract.includes("bodyless write-route exception"));
   assert.ok(liveContract.includes("turnAvailable: false"));
   assert.ok(liveContract.includes("IP_HASH_SECRET"));
+  assert.ok(liveContract.includes("POST /api/v1/teachers/profile"));
+  assert.ok(liveContract.includes("./TEACHER_PROFILE_CONTRACT.md"));
+  for (const collection of ["teacherLiveSessions", "teacherContent", "teacherContentReactions", "users/{uid}/fcmTokens"]) {
+    assert.ok(liveContract.includes(collection), "Missing canonical collection: " + collection);
+  }
+  assert.ok(liveContract.includes("kind: \\"recorded-video\\""));
+  assert.ok(liveContract.includes("| \\`saved\\` | Admin publishes | \\`published\\` |"));
 });
 
 test("push contract records the disabled and pending delivery response shapes", () => {

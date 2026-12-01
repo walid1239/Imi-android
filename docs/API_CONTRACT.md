@@ -132,7 +132,7 @@ Requires a valid non-anonymous Firebase ID token. This is the intentional bodyle
 
 ### Academy and teacher content
 
-All routes below require a Firebase ID token. Teacher-owned writes additionally require a verified teacher account, an approved application, a completed published profile, and both teacher agreements. Admin-only actions require the Firebase Auth custom claim `admin === true`.
+All routes below require a Firebase ID token. Teacher-owned writes additionally require a verified teacher account, an approved application, a completed published profile, and both teacher agreements. Admin-only actions require the Firebase Auth custom claim `admin === true`. Detailed collection/state, notification-delivery and TURN exception rules are in [ACADEMY_LIVE_CONTRACT.md](./ACADEMY_LIVE_CONTRACT.md).
 
 #### POST /api/v1/academy/live-sessions
 

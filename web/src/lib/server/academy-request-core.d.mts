@@ -1,3 +1,4 @@
+export function hasDuplicateIds(value: unknown): boolean;
 export function isAllowedOrigin(origin: string | null, requestOrigin: string): boolean;
 export function parseRequestBody(raw: string, contentType: string, maxBytes?: number): Record<string, unknown>;
 export function nextRateLimitWindow(

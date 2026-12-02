@@ -971,22 +971,24 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await assertFails(deleteDoc(call));
   await assertFails(getDoc(doc(mallory, 'calls/call-1/callerCandidates/a1')));
   await assertSucceeds(setDoc(doc(alice, 'calls/call-1/callerCandidates/a1'), {
-    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host', sdpMid: '0', sdpMLineIndex: 0
+    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
   await assertFails(setDoc(doc(bob, 'calls/call-1/callerCandidates/bad'), {
-    candidate: 'forged caller candidate', sdpMid: '0', sdpMLineIndex: 0
+    candidate: 'forged caller candidate', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/old-revision'), { candidate: 'candidate:old', sdpMid: '0', sdpMLineIndex: 0, revision: 0 }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/future-revision'), { candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2 }));
   await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/bad-index'), {
-    candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero'
+    candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero', revision: 1
   }));
   await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/bad-mid'), {
-    candidate: 'candidate:bad', sdpMid: { value: '0' }, sdpMLineIndex: 0
+    candidate: 'candidate:bad', sdpMid: { value: '0' }, sdpMLineIndex: 0, revision: 1
   }));
   await assertSucceeds(setDoc(doc(bob, 'calls/call-1/calleeCandidates/b1'), {
-    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0
+    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
   await assertFails(setDoc(doc(mallory, 'calls/call-1/calleeCandidates/x'), {
-    candidate: 'unauthorized', sdpMid: '0', sdpMLineIndex: 0
+    candidate: 'unauthorized', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
     offer: { type: 'offer', sdp: 'v=0\\r\\n' }

@@ -43,6 +43,7 @@ class ImiApiClientTest {
         val base = "https://imi.example.test"
         val routes = listOf(
             "/api/v1/calls/start",
+            "/api/v1/calls/offer",
             "/api/v1/calls/transition",
             "/api/v1/calls/turn-credentials"
         )

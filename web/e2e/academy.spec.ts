@@ -249,7 +249,7 @@ test('admin claim exposes the protected Academy administration panel', async ({ 
   }
   await expect(page.getByText('UID: ' + teacherUid, { exact: true })).toHaveCount(0);
 
-  const rejectedTeacherUid = 'imi-e2e-k-' + fixture;
+  const rejectedTeacherUid = 'imi-e2e-z-' + fixture;
   const rejectedApplicationCard = page.locator('article').filter({
     has: page.getByText('UID: ' + rejectedTeacherUid, { exact: true }),
   });
@@ -314,7 +314,7 @@ test('admin can reject a teacher application and the rejected user cannot publis
   await expect(page.getByRole('status')).toContainText('تم رفض طلب التوثيق.');
   await expect(page.getByText('UID: ' + rejectedTeacherUid, { exact: true })).toHaveCount(0);
 
-  const rejectedToken = await emulatorIdToken(page, `e2e-k-${fixture}@imi.test`);
+  const rejectedToken = await emulatorIdToken(page, `e2e-z-${fixture}@imi.test`);
   const rejectedProfileResponse = await page.request.post('/api/v1/teachers/profile', {
     headers: { Authorization: 'Bearer ' + rejectedToken, 'Content-Type': 'application/json' },
     data: {},

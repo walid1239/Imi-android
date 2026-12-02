@@ -165,6 +165,7 @@ class CallSignalingRepository(
         val db = requireDb()
         requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
+        require(revision > 0) { "نسخة إجابة الاتصال غير صالحة." }
         require(WebRtcSecurityValidator.isValidSdp(sdp)) { "SDP غير صالح." }
         val updates = mapOf<String, Any>(
             "answer" to mapOf(
@@ -191,6 +192,7 @@ class CallSignalingRepository(
         val db = requireDb()
         val uid = requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
+        require(payload.revision > 0) { "نسخة مرشح ICE غير صالحة." }
         require(
             WebRtcSecurityValidator.isValidIceCandidate(
                 candidate = payload.candidate,

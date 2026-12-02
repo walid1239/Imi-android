@@ -331,7 +331,10 @@ service cloud.firestore {
         allow read: if canSignalCall(callId);
         allow create: if canSignalCall(callId)
           && get(/databases/$(database)/documents/calls/$(callId)).data.status in ['ringing', 'accepted']
-          && request.resource.data.keys().hasOnly(['senderUid', 'candidate', 'sdpMid', 'sdpMLineIndex'])
+          && request.resource.data.keys().hasOnly(['senderUid', 'candidate', 'sdpMid', 'sdpMLineIndex', 'revision'])
+          && request.resource.data.revision is int
+          && request.resource.data.revision > 0
+          && request.resource.data.revision == get(/databases/$(database)/documents/calls/$(callId)).data.offerRevision
           && request.resource.data.senderUid == request.auth.uid
           && (request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerUid
             || request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.calleeUid)

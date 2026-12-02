@@ -274,6 +274,7 @@ class WebRtcCallController(
             try {
                 makingOffer = true
                 localOfferRevision += 1
+                beginLocalIceRevision(localOfferRevision)
                 val offerSdp = session.createOffer(iceRestart = false)
                 signaling.submitOffer(callId, offerSdp, localOfferRevision).getOrThrow()
                 publishLocalIceRevision(callId, localOfferRevision)

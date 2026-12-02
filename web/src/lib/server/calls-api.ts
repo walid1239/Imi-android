@@ -6,7 +6,7 @@ import { adminApp, applyIpRateLimit } from "./imi-api";
 import { assertOrigin, readJsonObject, reserveRateLimit } from "./academy-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { normalizeOpenRelayIceServers, parseStartCallInput, parseCallTransitionInput, isTurnCredentialsMethodAllowed, isNotificationsDispatchEnabled } from "./calls-core.mjs";
+import { normalizeOpenRelayIceServers, parseStartCallInput, parseCallTransitionInput, parseCallOfferInput, isTurnCredentialsMethodAllowed, isNotificationsDispatchEnabled } from "./calls-core.mjs";
 
 async function verifiedUid(request: Request, app: ReturnType<typeof adminApp>): Promise<string> {
   let signInProvider: unknown;
@@ -287,6 +287,60 @@ export async function handleCallTurnCredentials(request: Request): Promise<Respo
       ok: true,
       data: { ...normalized, expiresAt: null }
     });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+
+export async function handleCallOffer(request: Request): Promise<Response> {
+  try {
+    assertOrigin(request);
+    if (request.method !== "POST") {
+      return NextResponse.json({ error: "Method not allowed." }, { status: 405, headers: { Allow: "POST" } });
+    }
+    const app = adminApp(request);
+    await applyIpRateLimit(app, request, "callOffer", 30, 60_000);
+    const body = await readJsonObject(request);
+    const uid = await verifiedUid(request, app);
+    const db = getFirestore(app);
+    await reserveRateLimit(db, uid, "callOffer", 20, 60_000);
+
+    let input: ReturnType<typeof parseCallOfferInput>;
+    try { input = parseCallOfferInput(body); }
+    catch { throw new CoreError("invalid-argument", "بيانات عرض المكالمة غير صالحة."); }
+
+    const callRef = db.collection("calls").doc(input.callId);
+    const now = Timestamp.now();
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(callRef);
+      if (!snapshot.exists) throw new CoreError("not-found", "المكالمة غير موجودة.");
+      const call = snapshot.data() ?? {};
+      if (call.callerUid !== uid) {
+        throw new CoreError("permission-denied", "إرسال عرض المكالمة متاح للطرف الذي بدأها فقط.");
+      }
+      if (call.status !== "ringing" && call.status !== "accepted") {
+        throw new CoreError("failed-precondition", "لم تعد المكالمة تسمح بتحديث الاتصال.");
+      }
+      if (call.status === "ringing"
+        && call.expiresAt instanceof Timestamp
+        && call.expiresAt.toMillis() <= now.toMillis()) {
+        throw new CoreError("failed-precondition", "انتهت مهلة رنين المكالمة.");
+      }
+      const currentRevision = Number.isSafeInteger(call.offerRevision) ? call.offerRevision : 0;
+      if (input.revision <= currentRevision) {
+        throw new CoreError("failed-precondition", "نسخة عرض الاتصال قديمة أو مكررة.");
+      }
+      transaction.update(callRef, {
+        offer: { type: "offer", sdp: input.sdp },
+        offerRevision: input.revision,
+        answer: FieldValue.delete(),
+        answerRevision: -1,
+        updatedAt: now
+      });
+    });
+
+    return NextResponse.json({ ok: true, data: { callId: input.callId, revision: input.revision } });
   } catch (error) {
     return errorResponse(error);
   }

@@ -44,7 +44,7 @@ before(async () => {
     await setDoc(doc(db, 'courses/math-basics/lessons/lesson-1'), { title: 'الأعداد', content: 'محتوى اختبار', published: true });
     await setDoc(doc(db, 'courses/draft-course'), { title: 'مسودة', published: false });
     await setDoc(doc(db, 'users/alice/enrollments/math-basics'), { courseId: 'math-basics', completedLessonIds: [] });
-    await setDoc(doc(db, 'calls/call-1'), { callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video', status: 'ringing', offerRevision: 0, answerRevision: -1, iceRestartCount: 0, createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000)) });
+    await setDoc(doc(db, 'calls/call-1'), { callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video', status: 'ringing', offerRevision: 1, answerRevision: -1, iceRestartCount: 0, createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000)) });
     await setDoc(doc(db, 'conversations/chat-1'), {
       participants: ['alice', 'bob'],
       type: 'direct',
@@ -1008,10 +1008,10 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
     });
   });
   await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=0\\r\\n' }, answerRevision: 0
+    answer: { type: 'answer', sdp: 'v=0\\r\\n' }, answerRevision: 1
   }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=duplicate\\r\\n' }, answerRevision: 0
+    answer: { type: 'answer', sdp: 'v=duplicate\\r\\n' }, answerRevision: 1
   }));
   await env.withSecurityRulesDisabled(async context => {
     await (await import('firebase/firestore')).updateDoc(doc(context.firestore(), 'calls/call-1'), {

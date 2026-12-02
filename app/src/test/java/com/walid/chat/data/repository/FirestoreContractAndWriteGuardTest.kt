@@ -166,7 +166,7 @@ class FirestoreContractAndWriteGuardTest {
         assertTrue(chatRepo.createDirectConversation("other_uid").isFailure)
         assertTrue(chatRepo.createGroupConversation("مجموعة", listOf("u2", "u3")).isFailure)
         assertTrue(chatRepo.addGroupParticipants("group_1", listOf("u4")).isFailure)
-        assertFalse(ImiApiClient.CALLS_BACKEND_SUPPORTED)
+        assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
         assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
     }
 

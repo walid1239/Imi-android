@@ -1,9 +1,7 @@
 package com.walid.chat.webrtc
 
 import android.content.Context
-import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.google.gson.JsonPrimitive
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
@@ -86,8 +84,8 @@ class CallSignalingRepository(
                 if (urls.isEmpty()) return@mapNotNull null
                 IceServerConfig(
                     urls = urls,
-                    username = server.get("username")?.takeIf { it.isJsonPrimitive }?.asString,
-                    credential = server.get("credential")?.takeIf { it.isJsonPrimitive }?.asString
+                    username = server.get("username")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString,
+                    credential = server.get("credential")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
                 )
             }
             val turnAvailable = data.get("turnAvailable")?.takeIf { it.isJsonPrimitive }?.asBoolean == true &&
@@ -386,7 +384,7 @@ class CallSignalingRepository(
         val client = apiClient
             ?: throw IllegalStateException("خادم IMI غير مضبوط؛ أعد البناء مع IMI_API_BASE_URL.")
         return client.postWithTokenRefresh(path, payload.toString()) { forceRefresh ->
-            auth.currentUser?.takeIf { it.uid == user.uid }?.getIdToken(forceRefresh)?.await()?.token
+            auth?.currentUser?.takeIf { it.uid == user.uid }?.getIdToken(forceRefresh)?.await()?.token
         }
     }
 

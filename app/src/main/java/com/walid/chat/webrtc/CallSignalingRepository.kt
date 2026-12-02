@@ -67,7 +67,7 @@ class CallSignalingRepository(
             warningMessage = "خادم TURN غير مضبوط؛ قد لا تعمل المكالمة عبر بعض الشبكات."
         )
         return try {
-            val data = postCallApi("/api/v1/calls/turn-credentials", JsonObject())
+            val data = unwrapCallApiData(postCallApi("/api/v1/calls/turn-credentials", JsonObject()))
             val rawServers = data.getAsJsonArray("iceServers") ?: return fallback
             val parsed = rawServers.mapNotNull { item ->
                 if (!item.isJsonObject) return@mapNotNull null
@@ -116,7 +116,7 @@ class CallSignalingRepository(
             addProperty("calleeUid", calleeUid)
             addProperty("kind", type.wireValue)
         }
-        val response = postCallApi("/api/v1/calls/start", payload)
+        val response = unwrapCallApiData(postCallApi("/api/v1/calls/start", payload))
         response.get("callId")?.takeIf { it.isJsonPrimitive }?.asString
             ?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("لم يُرجع الخادم معرّف المكالمة.")
@@ -483,3 +483,12 @@ class CallSignalingRepository(
         }
     }
 }
+
+
+/**
+ * IMI API success responses consistently wrap route payloads in `{ ok: true, data: ... }`.
+ * Keep Android call signaling aligned with that server contract.
+ */
+internal fun unwrapCallApiData(response: JsonObject): JsonObject =
+    response.get("data")?.takeIf { it.isJsonObject }?.asJsonObject
+        ?: throw IllegalStateException("استجابة خادم IMI لا تحتوي على بيانات المكالمة المطلوبة.")

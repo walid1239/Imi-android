@@ -27,3 +27,15 @@ test("rejects empty and oversized SDP payloads", () => {
   assert.throws(() => parseCallOfferInput({ ...base, sdp: "" }), /invalid-sdp/);
   assert.throws(() => parseCallOfferInput({ ...base, sdp: "v=0" + "x".repeat(200000) }), /invalid-sdp/);
 });
+
+test("offer route is POST-only and delegates to the authenticated server handler", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(new URL("../src/app/api/v1/calls/offer/route.ts", import.meta.url), "utf8");
+  const handler = readFileSync(new URL("../src/lib/server/calls-api.ts", import.meta.url), "utf8");
+  assert.match(route, /export async function POST\\(request: Request\\)/);
+  assert.match(route, /handleCallOffer\\(request\\)/);
+  assert.match(handler, /export async function handleCallOffer/);
+  assert.match(handler, /call\\.callerUid !== uid/);
+  assert.match(handler, /input\\.revision <= currentRevision/);
+  assert.match(handler, /answerRevision: -1/);
+});

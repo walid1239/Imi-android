@@ -328,6 +328,7 @@ class WebRtcCallController(
             currentSignalingState = CallSignalingState.CONNECTING
 
             val iceResult = signaling.getIceServers()
+            activeIceRevision = incoming.offer?.revision?.takeIf { it > 0 } ?: 1
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = false, kind = incoming.type, iceServers = iceResult.iceServers)
                 ?: run {

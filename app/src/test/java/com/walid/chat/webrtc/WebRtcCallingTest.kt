@@ -52,6 +52,14 @@ class WebRtcCallingTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun iceCandidatesMustMatchTheActiveSdpRevision() {
+        assertTrue(isCurrentIceCandidateRevision(candidateRevision = 2, activeRevision = 2))
+        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 1, activeRevision = 2))
+        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 3, activeRevision = 2))
+        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 0, activeRevision = 2))
+    }
+
+    @Test
     fun securityValidatorEnforcesRulesParityForSdpAndIce() {
         assertTrue(WebRtcSecurityValidator.isValidSdp("v=0\r\no=- 123 2 IN IP4 127.0.0.1\r\n"))
         assertFalse(WebRtcSecurityValidator.isValidSdp(""))

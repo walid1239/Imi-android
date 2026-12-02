@@ -49,7 +49,7 @@ jobs:
           echo "zip_path=${ZIP_PATH}" >> "${GITHUB_OUTPUT}"
           echo "Selected ZIP: ${ZIP_PATH}"
           sha256sum -- "${ZIP_PATH}" | tee "${RUNNER_TEMP}/imi-zip-sha256.txt"
-          ACTUAL_SHA256="$(sha256sum -- "${ZIP_PATH}" | cut -d\x27 \x27 -f1)"
+          ACTUAL_SHA256="$(sha256sum -- "${ZIP_PATH}" | awk '{print $1}')"
           echo "Approved source: latest owner-uploaded Google AI Studio export"
           echo "Recorded ZIP SHA-256: ${ACTUAL_SHA256}"
           echo "Content validation below remains mandatory; no import occurs unless every validation passes."

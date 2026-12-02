@@ -102,6 +102,9 @@ data class IceCandidatePayload(
     val revision: Int = 0
 )
 
+internal fun isCurrentIceCandidateRevision(candidateRevision: Int, activeRevision: Int): Boolean =
+    candidateRevision > 0 && candidateRevision == activeRevision
+
 data class ConnectionMetrics(
     val rttMs: Long? = null,
     val localCandidateType: String? = null,

@@ -98,7 +98,8 @@ data class IceCandidatePayload(
     val from: String = "",
     val candidate: String,
     val sdpMid: String,
-    val sdpMLineIndex: Int
+    val sdpMLineIndex: Int,
+    val revision: Int = 0
 )
 
 data class ConnectionMetrics(

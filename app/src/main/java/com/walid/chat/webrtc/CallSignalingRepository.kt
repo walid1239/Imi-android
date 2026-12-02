@@ -209,7 +209,8 @@ class CallSignalingRepository(
                     mapOf(
                         "candidate" to payload.candidate,
                         "sdpMid" to payload.sdpMid.take(WebRtcSecurityValidator.MAX_SDP_MID_LENGTH),
-                        "sdpMLineIndex" to payload.sdpMLineIndex
+                        "sdpMLineIndex" to payload.sdpMLineIndex,
+                        "revision" to payload.revision
                     )
                 )
                 .await()
@@ -265,6 +266,8 @@ class CallSignalingRepository(
                                 val doc = change.document
                                 val from = doc.getString("from").orEmpty().ifBlank { peerUid }
                                 if (from == myUid) continue
+                                val revision = (doc.get("revision") as? Number)?.toInt() ?: 0
+                                if (revision <= 0) continue
                                 val candidate = doc.getString("candidate").orEmpty()
                                 val sdpMid = doc.getString("sdpMid").orEmpty()
                                 val sdpMLineIndex = (doc.get("sdpMLineIndex") as? Number)?.toInt() ?: -1
@@ -274,7 +277,8 @@ class CallSignalingRepository(
                                             from = from,
                                             candidate = candidate,
                                             sdpMid = sdpMid,
-                                            sdpMLineIndex = sdpMLineIndex
+                                            sdpMLineIndex = sdpMLineIndex,
+                                            revision = revision
                                         )
                                     )
                                 }

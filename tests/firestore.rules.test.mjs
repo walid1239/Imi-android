@@ -1127,7 +1127,7 @@ test('unified calls/{callId}/candidates are participant-owned and validated', as
     const db = context.firestore();
     await setDoc(doc(db, 'calls/call-1'), {
       callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video',
-      status: 'ringing', offerRevision: 0, answerRevision: -1, iceRestartCount: 0,
+      status: 'ringing', offerRevision: 1, answerRevision: -1, iceRestartCount: 0,
       createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000))
     });
     await deleteDoc(doc(db, 'users/alice/blockedUsers/bob'));
@@ -1141,24 +1141,28 @@ test('unified calls/{callId}/candidates are participant-owned and validated', as
     senderUid: 'alice',
     candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host',
     sdpMid: '0',
-    sdpMLineIndex: 0
+    sdpMLineIndex: 0,
+    revision: 1
   }));
   await assertSucceeds(getDoc(doc(bob, 'calls/call-1/candidates/alice-ice')));
   await assertSucceeds(setDoc(doc(bob, 'calls/call-1/candidates/bob-ice'), {
     senderUid: 'bob',
     candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host',
     sdpMid: '0',
-    sdpMLineIndex: 0
+    sdpMLineIndex: 0,
+    revision: 1
   }));
   await assertFails(getDoc(doc(mallory, 'calls/call-1/candidates/alice-ice')));
   await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/spoof'), {
-    senderUid: 'bob', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0
+    senderUid: 'bob', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0,
+    revision: 1
   }));
   await assertFails(setDoc(doc(mallory, 'calls/call-1/candidates/forged'), {
-    senderUid: 'mallory', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0
+    senderUid: 'mallory', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0,
+    revision: 1
   }));
   await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/bad-index'), {
-    senderUid: 'alice', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero'
+    senderUid: 'alice', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero', revision: 1
   }));
   await assertFails((await import('firebase/firestore')).updateDoc(aliceCandidate, {
     candidate: 'candidate:mutated'

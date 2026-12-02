@@ -135,6 +135,9 @@ Candidate document fields:
 - `candidate`: non-empty string, maximum 4,096 characters.
 - `sdpMid`: optional string, maximum 256 characters.
 - `sdpMLineIndex`: optional integer from 0 to 65,535.
+- `revision`: positive integer equal to the parent call's current `offerRevision` at write time. Candidates from older or future SDP revisions are rejected.
+
+The same revision requirement applies to the directional `callerCandidates` and `calleeCandidates` subcollections used by the Android signaling client. Clients queue local candidates until the corresponding offer revision has been committed by the server, then discard received candidates whose revision is not the active SDP revision.
 
 Only call participants can read candidates. A participant can create only their own candidate while the call is `ringing` or `accepted`. Candidate update and delete are denied. The legacy `callerCandidates` and `calleeCandidates` paths remain for compatibility; new clients should use `candidates`.
 

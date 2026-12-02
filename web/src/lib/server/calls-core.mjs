@@ -79,3 +79,14 @@ export function parseCallTransitionInput(input) {
     targetStatus: serverCallStatus(toState)
   };
 }
+
+export function parseCallOfferInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid-body");
+  const callId = typeof input.callId === "string" ? input.callId.trim() : "";
+  const sdp = typeof input.sdp === "string" ? input.sdp : "";
+  const revision = input.revision;
+  if (!/^[A-Za-z0-9_-]{2,128}$/.test(callId)) throw new Error("invalid-call-id");
+  if (sdp.length < 1 || sdp.length > 200000 || !sdp.startsWith("v=0")) throw new Error("invalid-sdp");
+  if (!Number.isSafeInteger(revision) || revision < 1 || revision > 1000000) throw new Error("invalid-revision");
+  return { callId, sdp, revision };
+}

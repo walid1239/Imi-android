@@ -548,16 +548,16 @@ class WebRtcCallController(
     }
 
     private fun enqueueLocalIceCandidate(callId: String, payload: IceCandidatePayload) {
-        val candidate = payload.copy(revision = activeIceRevision)
-        val sendImmediately = synchronized(localIceLock) {
+        val candidateToSend = synchronized(localIceLock) {
+            val candidate = payload.copy(revision = activeIceRevision)
             if (isLocalIceRevisionPublished && candidate.revision > 0 && candidate.revision == activeIceRevision) {
-                true
+                candidate
             } else {
                 if (candidate.revision > 0) pendingLocalIceCandidates.add(candidate)
-                false
+                null
             }
         }
-        if (sendImmediately) {
+        candidateToSend?.let { candidate ->
             scope.launch { signaling.addIceCandidate(callId, candidate) }
         }
     }

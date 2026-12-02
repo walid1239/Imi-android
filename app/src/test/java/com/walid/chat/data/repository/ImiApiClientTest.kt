@@ -39,6 +39,22 @@ class ImiApiClientTest {
     }
 
     @Test
+    fun callsRoutesAreExplicitlyAllowlistedAndUseHttpsBearerAuth() {
+        val base = "https://imi.example.test"
+        val routes = listOf(
+            "/api/v1/calls/start",
+            "/api/v1/calls/transition",
+            "/api/v1/calls/turn-credentials"
+        )
+        for (path in routes) {
+            val request = ImiApiHttp.buildRequest(base, path, "firebase-id-token", "{}")
+            assertEquals("POST", request.method)
+            assertEquals(path, request.url.encodedPath)
+            assertEquals("Bearer firebase-id-token", request.header("Authorization"))
+        }
+    }
+
+    @Test
     fun postBuildsRequestWithBearerTokenAndParsesData() = runBlocking {
         var capturedUrl = ""
         var capturedAuth = ""

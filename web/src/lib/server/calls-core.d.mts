@@ -19,3 +19,9 @@ export function parseCallTransitionInput(input: unknown): {
   expectedStatus: string;
   targetStatus: string;
 };
+
+export function parseCallOfferInput(input: unknown): {
+  callId: string;
+  sdp: string;
+  revision: number;
+};

@@ -78,6 +78,10 @@ class ImiApiHttpTest {
     fun allowsOnlyRealServerBackedPathsAndRejectsInventedRoutes() {
         val realExistingPaths = setOf(
             "/api/v1/status",
+            "/api/v1/calls/start",
+            "/api/v1/calls/offer",
+            "/api/v1/calls/transition",
+            "/api/v1/calls/turn-credentials",
             "/api/v1/account/delete",
             "/api/v1/friends/requests",
             "/api/v1/friends/requests/accept",
@@ -102,8 +106,6 @@ class ImiApiHttpTest {
         }
 
         val inventedOrStoragePaths = listOf(
-            "/api/v1/calls/start",
-            "/api/v1/calls/turn-credentials",
             "/api/v1/calls/state",
             "/api/v1/academy/teachers/profile",
             "/api/v1/academy/live-sessions",

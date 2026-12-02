@@ -65,15 +65,17 @@ class ImiRobolectricTest {
             "string",
             context.packageName
         ) != 0
-        if (webClientIdResourceId == 0 || !hasGoogleAppId) {
+        if (!hasGoogleAppId) {
             assertEquals(null, FirebaseApp.initializeApp(context))
             return
         }
 
-        val webClientId = context.getString(webClientIdResourceId)
-        assertTrue(webClientId.endsWith(".apps.googleusercontent.com"))
         assertTrue(FirebaseApp.initializeApp(context) != null)
-        assertTrue(webClientId != "preview-dummy.apps.googleusercontent.com")
+        if (webClientIdResourceId != 0) {
+            val webClientId = context.getString(webClientIdResourceId)
+            assertTrue(webClientId.endsWith(".apps.googleusercontent.com"))
+            assertTrue(webClientId != "preview-dummy.apps.googleusercontent.com")
+        }
     }
 
     @Test

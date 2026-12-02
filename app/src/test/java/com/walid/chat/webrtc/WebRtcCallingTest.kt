@@ -253,19 +253,15 @@ class WebRtcCallingTest {
     }
 
     @Test
-    fun callSignalingUsesPublicStunAndRejectsInventedTurnRoute() = runBlocking {
-        assertFalse(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        try {
-            com.walid.chat.data.repository.ImiApiHttp.buildRequest(
-                "https://imi-api-preview.vercel.app",
-                "/api/v1/calls/turn-credentials",
-                "fake-jwt",
-                "{}"
-            )
-            org.junit.Assert.fail("Expected non-existent TURN endpoint to be rejected")
-        } catch (_: IllegalArgumentException) {
-            // Expected rejection
-        }
+    fun callSignalingAllowsRealTurnRouteAndFallsBackToPublicStunWithoutAuth() = runBlocking {
+        assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
+        val request = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
+            "https://imi-api-preview.vercel.app",
+            "/api/v1/calls/turn-credentials",
+            "fake-jwt",
+            "{}"
+        )
+        assertEquals("/api/v1/calls/turn-credentials", request.url.encodedPath)
 
         val repo = CallSignalingRepository(
             auth = null,
@@ -611,29 +607,30 @@ class WebRtcCallingTest {
     }
 
     @Test
-    fun callSignalingRejectsInventedStartCallRouteAndRefusesDirectFirestoreCreate() = runBlocking {
-        assertFalse(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        try {
-            com.walid.chat.data.repository.ImiApiHttp.buildRequest(
-                "https://imi-api-preview.vercel.app",
-                "/api/v1/calls/start",
-                "fake-jwt",
-                "{}"
-            )
-            org.junit.Assert.fail("Expected non-existent /api/v1/calls/start to be rejected")
-        } catch (_: IllegalArgumentException) {
-            // Expected rejection
-        }
+    fun callSignalingAllowsServerRoutesAndStillRequiresAuthenticatedFirebaseUser() = runBlocking {
+        assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
+        val startRequest = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
+            "https://imi-api-preview.vercel.app",
+            "/api/v1/calls/start",
+            "fake-jwt",
+            """{"conversationId":"direct_1234567890123456789012345678901234567890123456789012345678901234","calleeUid":"u2","kind":"audio"}"""
+        )
+        assertEquals("/api/v1/calls/start", startRequest.url.encodedPath)
+        val transitionRequest = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
+            "https://imi-api-preview.vercel.app",
+            "/api/v1/calls/transition",
+            "fake-jwt",
+            """{"callId":"call_123","fromState":"ringing","toState":"declined"}"""
+        )
+        assertEquals("/api/v1/calls/transition", transitionRequest.url.encodedPath)
 
         val repo = CallSignalingRepository(
             auth = null,
             firestore = null,
             apiClient = ImiApiClient("https://imi-api-preview.vercel.app")
         )
-        val createRes = repo.createCall("u2", CallKind.AUDIO)
-        assertTrue(createRes.isFailure)
-        val transitionRes = repo.transitionState("call_1", CallSignalingState.RINGING, CallSignalingState.DECLINED)
-        assertTrue(transitionRes.isFailure)
+        assertTrue(repo.createCall("u2", CallKind.AUDIO).isFailure)
+        assertTrue(repo.transitionState("call_123", CallSignalingState.RINGING, CallSignalingState.DECLINED).isFailure)
     }
 
     @Test

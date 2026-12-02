@@ -20,6 +20,7 @@ test("aggregate API contract documents teacher profile, academy routes, and exac
     "POST /api/v1/academy/videos/decision",
     "POST /api/v1/academy/reactions",
     "POST /api/v1/notifications/push",
+    "POST /api/v1/calls/offer",
     "POST /api/v1/calls/turn-credentials",
   ]) assert.ok(apiContract.includes(route), "Missing route contract: " + route);
   assert.ok(apiContract.includes("Save teacher profile | 5 per minute"));

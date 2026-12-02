@@ -88,6 +88,7 @@ class WebRtcCallController(
     private var sawCallDocument = false
     private var makingOffer = false
     private var localOfferRevision = 0
+    @Volatile private var activeIceRevision = 0
     private var appliedRemoteOfferKey: String? = null
     private var appliedRemoteAnswerKey: String? = null
     private var localIceRestartsUsed = 0
@@ -245,6 +246,7 @@ class WebRtcCallController(
             startOutgoingRingTimeout(callId)
 
             val iceResult = signaling.getIceServers()
+            activeIceRevision = 1
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = true, kind = kind, iceServers = iceResult.iceServers)
                 ?: run {
@@ -502,7 +504,8 @@ class WebRtcCallController(
                 iceServers = iceServers,
                 isVideoCall = kind == CallKind.VIDEO,
                 onLocalIceCandidate = { payload ->
-                    scope.launch { signaling.addIceCandidate(callId, payload) }
+                    val revision = activeIceRevision
+                    scope.launch { signaling.addIceCandidate(callId, payload.copy(revision = revision)) }
                 },
                 onIceConnectionChange = { iceState ->
                     handleIceStateChanged(callId = callId, isCaller = isCaller, iceState = iceState)
@@ -597,7 +600,9 @@ class WebRtcCallController(
 
         candidatesJob = scope.launch {
             signaling.observeRemoteCandidates(callId).collect { candidate ->
-                peerSession?.addRemoteIceCandidate(candidate)
+                if (candidate.revision == activeIceRevision && candidate.revision > 0) {
+                    peerSession?.addRemoteIceCandidate(candidate)
+                }
             }
         }
 
@@ -642,6 +647,7 @@ class WebRtcCallController(
         }
 
         appliedRemoteOfferKey = offerKey
+        activeIceRevision = offer.revision
         runCatching {
             if (!session.isSignalingStable() && isPolite) {
                 session.rollbackLocalDescription()
@@ -744,6 +750,7 @@ class WebRtcCallController(
             try {
                 makingOffer = true
                 localOfferRevision += 1
+                activeIceRevision = localOfferRevision
                 val restartOffer = session.createOffer(iceRestart = true)
                 signaling.submitOffer(callId, restartOffer, localOfferRevision).getOrThrow()
             } catch (e: CancellationException) {
@@ -842,6 +849,7 @@ class WebRtcCallController(
         sawCallDocument = false
         makingOffer = false
         localOfferRevision = 0
+        activeIceRevision = 0
         appliedRemoteOfferKey = null
         appliedRemoteAnswerKey = null
         iceRestartInFlight = false

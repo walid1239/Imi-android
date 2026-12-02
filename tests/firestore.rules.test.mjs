@@ -993,6 +993,12 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await assertSucceeds(setDoc(doc(bob, 'calls/call-1/calleeCandidates/b1'), {
     candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
+  await assertFails(setDoc(doc(bob, 'calls/call-1/calleeCandidates/old-revision'), {
+    candidate: 'candidate:old', sdpMid: '0', sdpMLineIndex: 0, revision: 0
+  }));
+  await assertFails(setDoc(doc(bob, 'calls/call-1/calleeCandidates/future-revision'), {
+    candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2
+  }));
   await assertFails(setDoc(doc(mallory, 'calls/call-1/calleeCandidates/x'), {
     candidate: 'unauthorized', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));
@@ -1151,6 +1157,12 @@ test('unified calls/{callId}/candidates are participant-owned and validated', as
     sdpMid: '0',
     sdpMLineIndex: 0,
     revision: 1
+  }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/stale-revision'), {
+    senderUid: 'alice', candidate: 'candidate:stale', sdpMid: '0', sdpMLineIndex: 0, revision: 0
+  }));
+  await assertFails(setDoc(doc(bob, 'calls/call-1/candidates/future-revision'), {
+    senderUid: 'bob', candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2
   }));
   await assertFails(getDoc(doc(mallory, 'calls/call-1/candidates/alice-ice')));
   await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/spoof'), {

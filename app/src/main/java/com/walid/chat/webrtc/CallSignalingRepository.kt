@@ -1,6 +1,9 @@
 package com.walid.chat.webrtc
 
 import android.content.Context
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
@@ -60,11 +63,46 @@ class CallSignalingRepository(
         currentUid() ?: throw IllegalStateException("يجب تسجيل الدخول بحساب فعلي لإجراء المكالمات.")
 
     override suspend fun getIceServers(): IceFetchResult {
-        return IceFetchResult(
+        val fallback = IceFetchResult(
             iceServers = WebRtcSecurityValidator.DEFAULT_PUBLIC_STUN,
             turnAvailable = false,
-            warningMessage = null
+            warningMessage = "خادم TURN غير مضبوط؛ قد لا تعمل المكالمة عبر بعض الشبكات."
         )
+        return try {
+            val data = postCallApi("/api/v1/calls/turn-credentials", JsonObject())
+            val rawServers = data.getAsJsonArray("iceServers") ?: return fallback
+            val parsed = rawServers.mapNotNull { item ->
+                if (!item.isJsonObject) return@mapNotNull null
+                val server = item.asJsonObject
+                val rawUrls = server.get("urls")
+                val urls = when {
+                    rawUrls == null || rawUrls.isJsonNull -> emptyList()
+                    rawUrls.isJsonArray -> rawUrls.asJsonArray.mapNotNull { value ->
+                        value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+                    }
+                    rawUrls.isJsonPrimitive && rawUrls.asJsonPrimitive.isString -> listOf(rawUrls.asString)
+                    else -> emptyList()
+                }.filter { WebRtcSecurityValidator.isAllowedIceUrl(it) }
+                if (urls.isEmpty()) return@mapNotNull null
+                IceServerConfig(
+                    urls = urls,
+                    username = server.get("username")?.takeIf { it.isJsonPrimitive }?.asString,
+                    credential = server.get("credential")?.takeIf { it.isJsonPrimitive }?.asString
+                )
+            }
+            val turnAvailable = data.get("turnAvailable")?.takeIf { it.isJsonPrimitive }?.asBoolean == true &&
+                parsed.any { config -> config.urls.any { it.startsWith("turn:", true) || it.startsWith("turns:", true) } &&
+                    !config.username.isNullOrBlank() && !config.credential.isNullOrBlank() }
+            if (parsed.isEmpty()) fallback else IceFetchResult(
+                iceServers = parsed,
+                turnAvailable = turnAvailable,
+                warningMessage = if (turnAvailable) null else "خادم TURN غير متاح؛ قد لا تعمل المكالمة عبر بعض الشبكات."
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            fallback
+        }
     }
 
     override suspend fun createCall(calleeUid: String, type: CallKind): Result<String> = runCatching {
@@ -74,9 +112,16 @@ class CallSignalingRepository(
             throw IllegalStateException("تعذر الاتصال: لا يوجد اتصال بالإنترنت.")
         }
         require(calleeUid.isNotBlank() && calleeUid != uid) { "معرّف الطرف الآخر غير صالح." }
-        throw UnsupportedOperationException(
-            "بدء المكالمات الصوتية والمرئية عبر الإنترنت غير متاح حالياً لعدم توفر مسار الخادم في /api/v1؛ يمكنك الاتصال عبر جهات اتصال هاتفك."
-        )
+        val conversationId = DirectConversationId.forUsers(uid, calleeUid)
+        val payload = JsonObject().apply {
+            addProperty("conversationId", conversationId)
+            addProperty("calleeUid", calleeUid)
+            addProperty("kind", type.wireValue)
+        }
+        val response = postCallApi("/api/v1/calls/start", payload)
+        response.get("callId")?.takeIf { it.isJsonPrimitive }?.asString
+            ?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("لم يُرجع الخادم معرّف المكالمة.")
     }
 
     override suspend fun transitionState(
@@ -89,9 +134,14 @@ class CallSignalingRepository(
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
         if (fromState == toState) return@runCatching toState
         CallStateMachine.transition(fromState, toState)
-        throw UnsupportedOperationException(
-            "تحديث حالة المكالمة غير متاح حالياً لعدم توفر مسار الخادم في /api/v1."
-        )
+        require(fromState != null) { "حالة المكالمة السابقة غير معروفة." }
+        val payload = JsonObject().apply {
+            addProperty("callId", callId)
+            addProperty("fromState", fromState.wireValue)
+            addProperty("toState", toState.wireValue)
+        }
+        postCallApi("/api/v1/calls/transition", payload)
+        toState
     }
 
     override suspend fun submitOffer(callId: String, sdp: String, revision: Int): Result<Unit> = runCatching {
@@ -329,6 +379,16 @@ class CallSignalingRepository(
 
     suspend fun declineCallFromNotification(callId: String): Result<Unit> =
         transitionState(callId, CallSignalingState.RINGING, CallSignalingState.DECLINED).map { Unit }
+
+    private suspend fun postCallApi(path: String, payload: JsonObject): JsonObject {
+        val user = auth?.currentUser?.takeIf { !it.isAnonymous }
+            ?: throw IllegalStateException("يجب تسجيل الدخول بحساب فعلي لإجراء المكالمات.")
+        val client = apiClient
+            ?: throw IllegalStateException("خادم IMI غير مضبوط؛ أعد البناء مع IMI_API_BASE_URL.")
+        return client.postWithTokenRefresh(path, payload.toString()) { forceRefresh ->
+            auth.currentUser?.takeIf { it.uid == user.uid }?.getIdToken(forceRefresh)?.await()?.token
+        }
+    }
 
     private suspend fun resolveCallParticipants(db: FirebaseFirestore, callId: String): Pair<String, String>? {
         participantsByCallId[callId]?.let { return it }

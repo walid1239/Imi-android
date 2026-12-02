@@ -129,7 +129,60 @@ jobs:
 
       - name: Run unit tests and assemble debug APK
         id: android_build
-        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-api-preview.vercel.app testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-api-preview.vercel.app testDebugUnitTest assembleDebug assembleDebugAndroidTest
+
+      # Release signing is opt-in and fail-closed. No key material is committed or printed.
+      - name: Prepare private Release signing key
+        id: release_signing
+        if: steps.firebase_config.outputs.configured == 'true'
+        env:
+          IMI_KEYSTORE_BASE64: ${{ secrets.IMI_KEYSTORE_BASE64 }}
+          IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}
+          IMI_KEY_ALIAS: ${{ secrets.IMI_KEY_ALIAS }}
+          IMI_KEY_PASSWORD: ${{ secrets.IMI_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$IMI_KEYSTORE_BASE64" ] || [ -z "$IMI_KEYSTORE_PASSWORD" ] || [ -z "$IMI_KEY_ALIAS" ] || [ -z "$IMI_KEY_PASSWORD" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release APK not built: one or more IMI release-signing secrets are missing."
+            exit 0
+          fi
+          key_path="$RUNNER_TEMP/imi-release-signing.jks"
+          printf '%s' "$IMI_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          test -s "$key_path"
+          chmod 600 "$key_path"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          echo "key_path=$key_path" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble signed Release APK
+        id: release_build
+        if: steps.release_signing.outputs.configured == 'true'
+        env:
+          IMI_KEYSTORE_PATH: ${{ steps.release_signing.outputs.key_path }}
+          IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}
+          IMI_KEY_ALIAS: ${{ secrets.IMI_KEY_ALIAS }}
+          IMI_KEY_PASSWORD: ${{ secrets.IMI_KEY_PASSWORD }}
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-api-preview.vercel.app assembleRelease
+
+      - name: Verify signed Release APK and record checksums
+        if: steps.release_build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          apksigner verify --verbose --print-certs "$apk"
+          aapt dump badging "$apk" | grep -F "package: name='com.walid.chat' versionCode='2' versionName='1.0.1'"
+          sha256sum "$apk" | tee "$RUNNER_TEMP/imi-release-apk.sha256"
+          stat -c 'APK_SIZE_BYTES=%s' "$apk"
+
+      - name: Upload signed Release APK artifact
+        if: steps.release_build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMI-release-apk-signed
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload debug APK for device verification
         if: always() && steps.android_build.outcome == 'success'

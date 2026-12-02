@@ -143,25 +143,17 @@ class CallSignalingRepository(
     }
 
     override suspend fun submitOffer(callId: String, sdp: String, revision: Int): Result<Unit> = runCatching {
-        val db = requireDb()
         requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
+        require(revision > 0) { "نسخة عرض الاتصال غير صالحة." }
         require(WebRtcSecurityValidator.isValidSdp(sdp)) { "SDP غير صالح." }
-        withTimeout(WRITE_TIMEOUT_MS) {
-            db.collection("calls")
-                .document(callId)
-                .update(
-                    "offer",
-                    mapOf(
-                        "type" to "offer",
-                        "sdp" to sdp
-                    )
-                )
-                .await()
+        val payload = JsonObject().apply {
+            addProperty("callId", callId)
+            addProperty("sdp", sdp)
+            addProperty("revision", revision)
         }
+        unwrapCallApiData(postCallApi("/api/v1/calls/offer", payload))
         Unit
-    }.onFailure { err ->
-        handleFirestoreError(err, OperationType.UPDATE, "calls/$callId")
     }
 
     override suspend fun submitAnswer(

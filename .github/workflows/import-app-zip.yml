@@ -122,7 +122,10 @@ jobs:
 
           forbidden = re.compile(r"firebase-storage|firebase-functions|FirebaseStorage|FirebaseFunctions|httpsCallable", re.I)
           bad_matches = []
-          for path in files:
+          # Markdown is documentation: it may name prohibited APIs while explaining
+          # that the Android client must not use them. Scan executable/source/config files.
+          source_files = [p for p in files if p.suffix.lower() not in {".md", ".mdx"}]
+          for path in source_files:
               try:
                   data = path.read_bytes()
                   text = data.decode("utf-8", errors="ignore")

@@ -110,7 +110,7 @@ class ImiApiClient(
     }
 
     companion object {
-        const val CALLS_BACKEND_SUPPORTED = false
+        const val CALLS_BACKEND_SUPPORTED = true
         const val NOTIFICATIONS_DISPATCH_SUPPORTED = false
     }
 }
@@ -123,6 +123,9 @@ internal object ImiApiHttp {
      */
     internal val allowedPaths = setOf(
         "/api/v1/status",
+        "/api/v1/calls/start",
+        "/api/v1/calls/transition",
+        "/api/v1/calls/turn-credentials",
         "/api/v1/account/delete",
         "/api/v1/friends/requests",
         "/api/v1/friends/requests/accept",

@@ -124,6 +124,7 @@ internal object ImiApiHttp {
     internal val allowedPaths = setOf(
         "/api/v1/status",
         "/api/v1/calls/start",
+        "/api/v1/calls/offer",
         "/api/v1/calls/transition",
         "/api/v1/calls/turn-credentials",
         "/api/v1/account/delete",

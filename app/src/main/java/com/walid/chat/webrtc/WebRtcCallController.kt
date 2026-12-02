@@ -89,6 +89,9 @@ class WebRtcCallController(
     private var makingOffer = false
     private var localOfferRevision = 0
     @Volatile private var activeIceRevision = 0
+    private val localIceLock = Any()
+    private val pendingLocalIceCandidates = mutableListOf<IceCandidatePayload>()
+    private var isLocalIceRevisionPublished = false
     private var appliedRemoteOfferKey: String? = null
     private var appliedRemoteAnswerKey: String? = null
     private var localIceRestartsUsed = 0
@@ -246,7 +249,7 @@ class WebRtcCallController(
             startOutgoingRingTimeout(callId)
 
             val iceResult = signaling.getIceServers()
-            activeIceRevision = 1
+            beginLocalIceRevision(1)
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = true, kind = kind, iceServers = iceResult.iceServers)
                 ?: run {
@@ -273,6 +276,7 @@ class WebRtcCallController(
                 localOfferRevision += 1
                 val offerSdp = session.createOffer(iceRestart = false)
                 signaling.submitOffer(callId, offerSdp, localOfferRevision).getOrThrow()
+                publishLocalIceRevision(callId, localOfferRevision)
                 makingOffer = false
                 attachSignalingListeners(callId = callId, isCaller = true)
             } catch (e: CancellationException) {
@@ -328,7 +332,7 @@ class WebRtcCallController(
             currentSignalingState = CallSignalingState.CONNECTING
 
             val iceResult = signaling.getIceServers()
-            activeIceRevision = incoming.offer?.revision?.takeIf { it > 0 } ?: 1
+            beginLocalIceRevision(incoming.offer?.revision?.takeIf { it > 0 } ?: 1)
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = false, kind = incoming.type, iceServers = iceResult.iceServers)
                 ?: run {
@@ -505,8 +509,7 @@ class WebRtcCallController(
                 iceServers = iceServers,
                 isVideoCall = kind == CallKind.VIDEO,
                 onLocalIceCandidate = { payload ->
-                    val revision = activeIceRevision
-                    scope.launch { signaling.addIceCandidate(callId, payload.copy(revision = revision)) }
+                    enqueueLocalIceCandidate(callId, payload)
                 },
                 onIceConnectionChange = { iceState ->
                     handleIceStateChanged(callId = callId, isCaller = isCaller, iceState = iceState)
@@ -520,6 +523,42 @@ class WebRtcCallController(
         } catch (_: Throwable) {
             setErrorState("تعذر تهيئة الصوت أو الكاميرا للمكالمة.")
             null
+        }
+    }
+
+    private fun beginLocalIceRevision(revision: Int) {
+        synchronized(localIceLock) {
+            activeIceRevision = revision
+            isLocalIceRevisionPublished = false
+            pendingLocalIceCandidates.clear()
+        }
+    }
+
+    private fun publishLocalIceRevision(callId: String, revision: Int) {
+        val ready = synchronized(localIceLock) {
+            activeIceRevision = revision
+            isLocalIceRevisionPublished = true
+            pendingLocalIceCandidates.filter { it.revision == revision }.also {
+                pendingLocalIceCandidates.clear()
+            }
+        }
+        ready.forEach { candidate ->
+            scope.launch { signaling.addIceCandidate(callId, candidate) }
+        }
+    }
+
+    private fun enqueueLocalIceCandidate(callId: String, payload: IceCandidatePayload) {
+        val candidate = payload.copy(revision = activeIceRevision)
+        val sendImmediately = synchronized(localIceLock) {
+            if (isLocalIceRevisionPublished && candidate.revision > 0 && candidate.revision == activeIceRevision) {
+                true
+            } else {
+                if (candidate.revision > 0) pendingLocalIceCandidates.add(candidate)
+                false
+            }
+        }
+        if (sendImmediately) {
+            scope.launch { signaling.addIceCandidate(callId, candidate) }
         }
     }
 
@@ -648,7 +687,7 @@ class WebRtcCallController(
         }
 
         appliedRemoteOfferKey = offerKey
-        activeIceRevision = offer.revision
+        publishLocalIceRevision(callId, offer.revision)
         runCatching {
             if (!session.isSignalingStable() && isPolite) {
                 session.rollbackLocalDescription()
@@ -751,9 +790,10 @@ class WebRtcCallController(
             try {
                 makingOffer = true
                 localOfferRevision += 1
-                activeIceRevision = localOfferRevision
+                beginLocalIceRevision(localOfferRevision)
                 val restartOffer = session.createOffer(iceRestart = true)
                 signaling.submitOffer(callId, restartOffer, localOfferRevision).getOrThrow()
+                publishLocalIceRevision(callId, localOfferRevision)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -851,6 +891,10 @@ class WebRtcCallController(
         makingOffer = false
         localOfferRevision = 0
         activeIceRevision = 0
+        synchronized(localIceLock) {
+            isLocalIceRevisionPublished = false
+            pendingLocalIceCandidates.clear()
+        }
         appliedRemoteOfferKey = null
         appliedRemoteAnswerKey = null
         iceRestartInFlight = false

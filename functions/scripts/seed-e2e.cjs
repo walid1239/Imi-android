@@ -74,6 +74,7 @@ async function main() {
     await ensureUser('b', variant, 'تلميذ باء ' + variant);
     await ensureUser('c', variant, 'أستاذ اختبار موثّق ' + variant);
     await ensureUser('k', variant, 'أستاذ مرشح للرفض ' + variant);
+    await ensureUser('z', variant, 'أستاذ مستقل لاختبار رفض الطلب ' + variant);
     await ensureUser('d', variant, 'تلميذ دال ' + variant);
     await ensureUser('e', variant, 'تلميذ هاء ' + variant);
     await ensureUser('f', variant, 'تلميذ فاء ' + variant);
@@ -197,6 +198,13 @@ async function main() {
       uid: rejectedTeacherUid, fullName: 'أستاذ مرشح للرفض ' + variant,
       subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
       proofUrl: 'https://example.com/rejected-teacher-proof',
+      status: 'pending', submittedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    const isolatedRejectedTeacherUid = 'imi-e2e-z-' + variant;
+    await db.doc('teacherApplications/' + isolatedRejectedTeacherUid).set({
+      uid: isolatedRejectedTeacherUid, fullName: 'أستاذ مستقل لاختبار رفض الطلب ' + variant,
+      subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
+      proofUrl: 'https://example.com/isolated-rejected-teacher-proof',
       status: 'pending', submittedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
 

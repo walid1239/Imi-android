@@ -62,7 +62,31 @@ Success (201):
 }
 ```
 
-## 2. Fetch TURN credentials
+## 2. Submit or restart a WebRTC offer
+
+`POST /api/v1/calls/offer`
+
+Rate limit: 20 offer updates per authenticated user per minute (plus the platform IP limit).
+
+Request:
+
+```json
+{
+  "callId": "call-id",
+  "sdp": "v=0\\r\\n...",
+  "revision": 2
+}
+```
+
+Only the original caller may submit an offer. The server validates the call ID, SDP size and positive revision, then performs a Firestore transaction that accepts only calls in `ringing` or `accepted` and requires the revision to be strictly greater than the stored `offerRevision`. A new offer clears the previous answer and resets `answerRevision` to `-1`, so the callee must answer the current offer revision. Call lifecycle status remains server-owned. This endpoint supports initial offer submission and ICE-restart renegotiation without widening client Firestore write rules.
+
+Success:
+
+```json
+{ "ok": true, "data": { "callId": "call-id", "revision": 2 } }
+```
+
+## 3. Fetch TURN credentials
 
 `POST /api/v1/calls/turn-credentials`
 
@@ -97,7 +121,7 @@ Success:
 }
 ```
 
-## 3. Firestore call and candidate documents
+## 4. Firestore call and candidate documents
 
 `calls/{callId}` remains server-created and server-lifecycle-managed. Participants may read it. The existing participant-scoped SDP offer/answer rules remain unchanged.
 
@@ -114,7 +138,7 @@ Candidate document fields:
 
 Only call participants can read candidates. A participant can create only their own candidate while the call is `ringing` or `accepted`. Candidate update and delete are denied. The legacy `callerCandidates` and `calleeCandidates` paths remain for compatibility; new clients should use `candidates`.
 
-## 4. Provider requirements checked against official documentation
+## 5. Provider requirements checked against official documentation
 
 ### Open Relay / Metered
 

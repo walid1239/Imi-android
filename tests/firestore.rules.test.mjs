@@ -1016,13 +1016,16 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await env.withSecurityRulesDisabled(async context => {
     await (await import('firebase/firestore')).updateDoc(doc(context.firestore(), 'calls/call-1'), {
       offer: { type: 'offer', sdp: 'v=1\\r\\n' },
-      offerRevision: 1,
+      offerRevision: 2,
+      answerRevision: -1,
       iceRestartCount: 1
     });
   });
   await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=1\\r\\n' }, answerRevision: 1
+    answer: { type: 'answer', sdp: 'v=1\\r\\n' }, answerRevision: 2
   }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/stale-after-restart'), { candidate: 'candidate:stale', sdpMid: '0', sdpMLineIndex: 0, revision: 1 }));
+  await assertSucceeds(setDoc(doc(alice, 'calls/call-1/callerCandidates/current-after-restart'), { candidate: 'candidate:current', sdpMid: '0', sdpMLineIndex: 0, revision: 2 }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
     answer: { type: 'answer', sdp: 'v=2\\r\\n' }, answerRevision: 2
   }));

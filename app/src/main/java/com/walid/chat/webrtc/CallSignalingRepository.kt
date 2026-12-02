@@ -31,7 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Schema:
  * - `calls/{callId}`: callerUid, calleeUid, type (audio|video),
- *   state (ringing|connecting|connected|ended|declined|missed|failed), offer, answer, createdAt
+ *   status (ringing|accepted|ended|declined|missed|failed), kind (audio|video), offer, answer, createdAt
  * - `calls/{callId}/candidates/{candidateId}`: from, candidate, sdpMid, sdpMLineIndex
  */
 class CallSignalingRepository(
@@ -270,7 +270,7 @@ class CallSignalingRepository(
 
             val reg = db.collection("calls")
                 .whereEqualTo("calleeUid", currentUid)
-                .whereEqualTo("state", CallSignalingState.RINGING.wireValue)
+                .whereEqualTo("status", CallSignalingState.RINGING.wireValue)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(INCOMING_QUERY_LIMIT)
                 .addSnapshotListener { snap, err ->

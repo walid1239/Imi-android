@@ -253,6 +253,27 @@ class WebRtcCallingTest {
     }
 
     @Test
+    fun callsApiResponsesUnwrapServerDataEnvelope() {
+        val response = com.google.gson.JsonParser.parseString(
+            """{"ok":true,"data":{"callId":"call_123","iceServers":[{"urls":["stun:stun.l.google.com:19302"]}],"turnAvailable":false}}"""
+        ).asJsonObject
+        val data = unwrapCallApiData(response)
+
+        assertEquals("call_123", data.get("callId").asString)
+        assertEquals(1, data.getAsJsonArray("iceServers").size())
+        assertFalse(data.get("turnAvailable").asBoolean)
+    }
+
+    @Test
+    fun callsApiResponsesRejectMissingDataEnvelope() {
+        val response = com.google.gson.JsonParser.parseString(
+            """{"ok":true,"callId":"call_123"}"""
+        ).asJsonObject
+
+        assertTrue(runCatching { unwrapCallApiData(response) }.isFailure)
+    }
+
+    @Test
     fun callSignalingAllowsRealTurnRouteAndFallsBackToPublicStunWithoutAuth() = runBlocking {
         assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
         val request = com.walid.chat.data.repository.ImiApiHttp.buildRequest(

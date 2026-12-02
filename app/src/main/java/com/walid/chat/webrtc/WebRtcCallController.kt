@@ -600,7 +600,7 @@ class WebRtcCallController(
 
         candidatesJob = scope.launch {
             signaling.observeRemoteCandidates(callId).collect { candidate ->
-                if (candidate.revision == activeIceRevision && candidate.revision > 0) {
+                if (isCurrentIceCandidateRevision(candidate.revision, activeIceRevision) {
                     peerSession?.addRemoteIceCandidate(candidate)
                 }
             }

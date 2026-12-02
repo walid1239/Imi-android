@@ -22,10 +22,13 @@
 ### ب) مجموعة المرشحات الفرعية: `calls/{callId}/candidates/{candidateId}` (Trickle ICE)
 | الحقل | النوع | القيود | الوصف |
 |---|---|---|---|
-| `from` | `string` | `== request.auth.uid` وأحد طرفي المكالمة | مرسل المرشح |
+| `revision` | `int` | موجب ويساوي `calls/{callId}.offerRevision` وقت الكتابة | إصدار SDP الذي ينتمي إليه المرشح |
+| `from` | `string` | يحدد من جهة الاستقبال من خلال مسار المرسل؛ لا يُقبل كحقل موثوق من العميل | مرسل المرشح
 | `candidate` | `string` | `1..4096` حرف | نص ICE candidate |
 | `sdpMid` | `string` | `0..256` حرف | معرّف الـ Media ID |
 | `sdpMLineIndex` | `int` | `0..65535` | فهرس سطر الوسائط |
+
+كل مرشح ICE في `callerCandidates` و`calleeCandidates` و`candidates` يحمل `revision` مطابقاً لـ `offerRevision` الحالي. تُرفض المرشحات القديمة أو المستقبلية، ويُصفّى العميل المرشحات المستلمة إلى الإصدار النشط. تُصفّ المرشحات المحلية مؤقتاً حتى يثبت الخادم نشر إصدار SDP الجديد.
 
 ### ج) دورة الحياة والتنظيف وتقليل الكتابات والقيود المحلية (Spark Quota & Anti-Spam)
 - **مستمع المكالمات الواردة (التطبيق مفتوح فقط):** يُفتح **مستمع واحد فقط** على `calls` بشرط `calleeUid == uid` و`state == "ringing"` مع `orderBy("createdAt", DESCENDING)` و`limit(1)` عند تسجيل الدخول ووجود التطبيق في الواجهة (`Lifecycle.Event.ON_START`)، ويُغلق فوراً عند الانتقال للخلفية (`ON_STOP`) أو تسجيل الخروج عبر `stopListeningForIncoming()`. يتطلّب هذا الاستعلام فهرساً مركباً `(calleeUid ASC, state ASC, createdAt DESC)`.

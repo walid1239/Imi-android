@@ -165,6 +165,94 @@ export async function handleCallStart(request: Request): Promise<Response> {
   }
 }
 
+
+export async function handleCallTransition(request: Request): Promise<Response> {
+  try {
+    assertOrigin(request);
+    if (request.method !== "POST") {
+      return NextResponse.json({ error: "Method not allowed." }, { status: 405, headers: { Allow: "POST" } });
+    }
+    const app = adminApp(request);
+    await applyIpRateLimit(app, request, "callTransition", 30, 60_000);
+    const body = await readJsonObject(request);
+    const uid = await verifiedUid(request, app);
+    const db = getFirestore(app);
+    await reserveRateLimit(db, uid, "callTransition", 12, 60_000);
+
+    let input: ReturnType<typeof parseCallTransitionInput>;
+    try { input = parseCallTransitionInput(body); }
+    catch { throw new CoreError("invalid-argument", "بيانات تغيير حالة المكالمة غير صالحة."); }
+
+    const callRef = db.collection("calls").doc(input.callId);
+    const now = Timestamp.now();
+    const status = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(callRef);
+      if (!snapshot.exists) throw new CoreError("not-found", "المكالمة غير موجودة.");
+      const call = snapshot.data() ?? {};
+      const callerUid = typeof call.callerUid === "string" ? call.callerUid : "";
+      const calleeUid = typeof call.calleeUid === "string" ? call.calleeUid : "";
+      if (!callerUid || !calleeUid || callerUid === calleeUid
+        || (uid !== callerUid && uid !== calleeUid)) {
+        throw new CoreError("permission-denied", "ليست لديك صلاحية لتغيير هذه المكالمة.");
+      }
+
+      const currentStatus = typeof call.status === "string" ? call.status : call.state;
+      const targetStatus = input.targetStatus;
+      const isCallee = uid === calleeUid;
+
+      if (currentStatus === targetStatus) {
+        if (targetStatus === "declined" && !isCallee) {
+          throw new CoreError("permission-denied", "رفض المكالمة متاح للطرف المستقبِل فقط.");
+        }
+        if (targetStatus === "accepted" && input.fromState === "ringing" && !isCallee) {
+          throw new CoreError("permission-denied", "قبول المكالمة متاح للطرف المستقبِل فقط.");
+        }
+        return currentStatus;
+      }
+
+      if (currentStatus !== input.expectedStatus) {
+        throw new CoreError("failed-precondition", "تغيرت حالة المكالمة؛ حدّث الشاشة ثم حاول مجدداً.");
+      }
+
+      if (targetStatus === "accepted" || targetStatus === "declined") {
+        if (!isCallee) {
+          throw new CoreError("permission-denied", targetStatus === "accepted"
+            ? "قبول المكالمة متاح للطرف المستقبِل فقط."
+            : "رفض المكالمة متاح للطرف المستقبِل فقط.");
+        }
+        if (currentStatus !== "ringing") {
+          throw new CoreError("failed-precondition", "لم تعد المكالمة في حالة انتظار.");
+        }
+        const expiresAt = call.expiresAt;
+        if (!(expiresAt instanceof Timestamp) || expiresAt.toMillis() <= now.toMillis()) {
+          throw new CoreError("failed-precondition", "انتهت مهلة رنين المكالمة.");
+        }
+      } else if (targetStatus === "missed") {
+        if (currentStatus !== "ringing") {
+          throw new CoreError("failed-precondition", "لا يمكن تسجيل المكالمة فائتة في حالتها الحالية.");
+        }
+        const expiresAt = call.expiresAt;
+        if (!(expiresAt instanceof Timestamp) || expiresAt.toMillis() > now.toMillis()) {
+          throw new CoreError("failed-precondition", "لم تنتهِ مهلة رنين المكالمة بعد.");
+        }
+      } else if (targetStatus === "ended" || targetStatus === "failed") {
+        if (currentStatus !== "ringing" && currentStatus !== "accepted") {
+          throw new CoreError("failed-precondition", "لا يمكن إنهاء المكالمة في حالتها الحالية.");
+        }
+      } else {
+        throw new CoreError("invalid-argument", "حالة المكالمة المطلوبة غير مدعومة.");
+      }
+
+      transaction.update(callRef, { status: targetStatus, updatedAt: now });
+      return targetStatus;
+    });
+
+    return NextResponse.json({ ok: true, data: { callId: input.callId, status } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export async function handleCallTurnCredentials(request: Request): Promise<Response> {
   try {
     assertOrigin(request);

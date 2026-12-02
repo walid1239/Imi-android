@@ -68,7 +68,7 @@ export function parseCallTransitionInput(input) {
   const fromState = typeof input.fromState === "string" ? input.fromState.trim().toLowerCase() : "";
   const toState = typeof input.toState === "string" ? input.toState.trim().toLowerCase() : "";
   if (!/^[A-Za-z0-9_-]{2,128}$/.test(callId)) throw new Error("invalid-call-id");
-  if (!Object.hasOwn(CALL_TRANSITIONS, fromState) || !CALL_TRANSITIONS[fromState].has(toState)) {
+  if (!Object.prototype.hasOwnProperty.call(CALL_TRANSITIONS, fromState) || !CALL_TRANSITIONS[fromState].has(toState)) {
     throw new Error("invalid-call-transition");
   }
   return {

@@ -49,3 +49,33 @@ export function isTurnCredentialsMethodAllowed(method) {
 export function isNotificationsDispatchEnabled(value) {
   return value === "true";
 }
+
+
+const CALL_TRANSITIONS = Object.freeze({
+  ringing: new Set(["connecting", "connected", "declined", "missed", "ended", "failed"]),
+  connecting: new Set(["connected", "ended", "failed"]),
+  connected: new Set(["connecting", "ended", "failed"])
+});
+
+function serverCallStatus(state) {
+  if (state === "connecting" || state === "connected") return "accepted";
+  return state;
+}
+
+export function parseCallTransitionInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("invalid-body");
+  const callId = typeof input.callId === "string" ? input.callId.trim() : "";
+  const fromState = typeof input.fromState === "string" ? input.fromState.trim().toLowerCase() : "";
+  const toState = typeof input.toState === "string" ? input.toState.trim().toLowerCase() : "";
+  if (!/^[A-Za-z0-9_-]{2,128}$/.test(callId)) throw new Error("invalid-call-id");
+  if (!Object.hasOwn(CALL_TRANSITIONS, fromState) || !CALL_TRANSITIONS[fromState].has(toState)) {
+    throw new Error("invalid-call-transition");
+  }
+  return {
+    callId,
+    fromState,
+    toState,
+    expectedStatus: serverCallStatus(fromState),
+    targetStatus: serverCallStatus(toState)
+  };
+}

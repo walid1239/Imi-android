@@ -6,7 +6,7 @@ import { adminApp, applyIpRateLimit } from "./imi-api";
 import { assertOrigin, readJsonObject, reserveRateLimit } from "./academy-api";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 import { CoreError } from "../../../../functions/src/shared/serverCore";
-import { normalizeOpenRelayIceServers, parseStartCallInput, isTurnCredentialsMethodAllowed, isNotificationsDispatchEnabled } from "./calls-core.mjs";
+import { normalizeOpenRelayIceServers, parseStartCallInput, parseCallTransitionInput, isTurnCredentialsMethodAllowed, isNotificationsDispatchEnabled } from "./calls-core.mjs";
 
 async function verifiedUid(request: Request, app: ReturnType<typeof adminApp>): Promise<string> {
   let signInProvider: unknown;

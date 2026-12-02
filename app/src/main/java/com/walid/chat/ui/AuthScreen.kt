@@ -439,7 +439,12 @@ internal fun AuthScreen(
                                 return@OutlinedButton
                             }
                             val clientId = runCatching {
-                                context.getString(R.string.default_web_client_id)
+                                val resourceId = context.resources.getIdentifier(
+                                    "default_web_client_id",
+                                    "string",
+                                    context.packageName
+                                )
+                                if (resourceId == 0) "" else context.getString(resourceId)
                             }.getOrNull().orEmpty()
                             if (clientId.isBlank() || clientId == "preview-dummy.apps.googleusercontent.com") {
                                 isSuccessMessage = false

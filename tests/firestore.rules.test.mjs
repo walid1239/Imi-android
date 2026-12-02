@@ -984,6 +984,12 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/bad-mid'), {
     candidate: 'candidate:bad', sdpMid: { value: '0' }, sdpMLineIndex: 0, revision: 1
   }));
+  await assertSucceeds(setDoc(doc(alice, 'calls/call-1/candidates/unified-current'), {
+    senderUid: 'alice', candidate: 'candidate:unified', sdpMid: '0', sdpMLineIndex: 0, revision: 1
+  }));
+  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/unified-without-revision'), {
+    senderUid: 'alice', candidate: 'candidate:legacy', sdpMid: '0', sdpMLineIndex: 0
+  }));
   await assertSucceeds(setDoc(doc(bob, 'calls/call-1/calleeCandidates/b1'), {
     candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
   }));

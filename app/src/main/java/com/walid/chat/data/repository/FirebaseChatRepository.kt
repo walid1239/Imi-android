@@ -9,25 +9,30 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageMetadata
+import com.google.gson.Gson
+import com.walid.chat.R
+import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.OperationType
+import com.walid.chat.core.handleFirestoreError
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
+import com.walid.chat.data.model.ConversationSignals
 import com.walid.chat.data.model.PublicProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.text.DateFormat
+import java.util.Date
 
-/**
- * Firebase-backed implementation. It deliberately refuses to fall back to local
- * storage: a successful operation always reaches the configured Firebase project.
- */
 class FirebaseChatRepository(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val storage: FirebaseStorage
+    private val apiClient: ImiApiClient = ImiApiClient()
 ) : ChatRepository {
+    private val gson = Gson()
 
     override suspend fun getChats(): Result<List<Chat>> = runCatching {
         val uid = requireUid()
@@ -38,27 +43,77 @@ class FirebaseChatRepository(
             .await()
 
         snapshot.documents.map { document ->
-            val members = (document.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
-            val otherUid = members.firstOrNull { it != uid }
-            val profile = otherUid?.let { firestore.collection("publicProfiles").document(it).get().await() }
-            val lastAt = document.getTimestamp("lastMessageAt")
-            Chat(
-                id = document.id,
-                title = profile?.getString("displayName")?.takeIf { it.isNotBlank() }
-                    ?: otherUid?.take(8)?.let { "مستخدم $it" } ?: "محادثة",
-                lastMessage = document.getString("lastMessage") ?: "",
-                timestamp = lastAt?.toDate()?.toString() ?: "",
-                unreadCount = 0
-            )
+            mapChatDocument(document, uid)
         }
     }
 
-    /**
-     * Streams messages in chronological order. The listener is removed when the
-     * collector is cancelled, so leaving a chat does not leave a Firestore listener.
-     */
+    override fun observeChats(): Flow<Result<List<Chat>>> = callbackFlow {
+        var registration: ListenerRegistration? = null
+        try {
+            val uid = requireUid()
+            registration = firestore.collection("conversations")
+                .whereArrayContains("participants", uid)
+                .orderBy("lastMessageAt", Query.Direction.DESCENDING)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        handleFirestoreError(error, OperationType.LIST, "conversations")
+                        trySend(Result.failure(error))
+                    } else if (snapshot != null) {
+                        launch {
+                            val chats = snapshot.documents.map { doc ->
+                                mapChatDocument(doc, uid)
+                            }
+                            trySend(Result.success(chats))
+                        }
+                    }
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (error: Exception) {
+            trySend(Result.failure(error))
+        }
+        awaitClose { registration?.remove() }
+    }
+
+    private suspend fun mapChatDocument(document: com.google.firebase.firestore.DocumentSnapshot, uid: String): Chat {
+        val type = document.getString("type") ?: "direct"
+        val members = (document.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
+        val admins = (document.get("admins") as? List<*>)?.filterIsInstance<String>().orEmpty()
+        val otherUid = if (type == "direct") members.firstOrNull { it != uid } else null
+        val profile = otherUid?.let {
+            runCatching { firestore.collection("publicProfiles").document(it).get().await() }.getOrNull()
+        }
+        val lastAt = document.getTimestamp("lastMessageAt")
+        val lastAtMillis = lastAt?.toDate()?.time ?: 0L
+        val formattedTime = if (lastAtMillis > 0L) {
+            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastAtMillis))
+        } else {
+            ""
+        }
+        val title = when {
+            type == "group" -> document.getString("title")?.takeIf { it.isNotBlank() } ?: "مجموعة"
+            else -> profile?.getString("displayName")?.takeIf { it.isNotBlank() }
+                ?: document.getString("title")?.takeIf { it.isNotBlank() }
+                ?: otherUid?.take(8)?.let { "مستخدم $it" }
+                ?: "محادثة"
+        }
+        return Chat(
+            id = document.id,
+            title = title,
+            lastMessage = document.getString("lastMessage") ?: "",
+            timestamp = formattedTime,
+            unreadCount = 0,
+            type = type,
+            participants = members,
+            admins = admins,
+            otherUid = otherUid,
+            otherPhotoPath = profile?.getString("photoPath"),
+            lastMessageAtMillis = lastAtMillis
+        )
+    }
+
     override fun observeMessages(chatId: String): Flow<Result<List<ChatMessage>>> = callbackFlow {
-        if (chatId.isBlank()) {
+        if (!InputSanitizer.isSafeDocumentId(chatId)) {
             trySend(Result.failure(IllegalArgumentException("معرّف المحادثة غير صالح")))
             close()
             return@callbackFlow
@@ -75,87 +130,190 @@ class FirebaseChatRepository(
                 .limit(50)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
+                        handleFirestoreError(error, OperationType.LIST, "conversations/$chatId/messages")
                         trySend(Result.failure(error))
                     } else if (snapshot != null) {
                         val messages = snapshot.documents.map { document ->
                             val createdAt = document.getTimestamp("createdAt")
+                            val millis = createdAt?.toDate()?.time
+                            val timeLabel = if (millis != null) {
+                                DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
+                            } else {
+                                ""
+                            }
                             ChatMessage(
                                 id = document.id,
                                 senderUid = document.getString("senderUid") ?: "",
                                 type = document.getString("type") ?: "text",
                                 text = document.getString("text") ?: "",
-                                timestamp = createdAt?.toDate()?.toString() ?: "",
+                                timestamp = timeLabel,
                                 mediaPath = document.getString("mediaPath"),
                                 contentType = document.getString("contentType"),
                                 fileName = document.getString("fileName"),
-                                createdAt = createdAt
+                                createdAt = createdAt,
+                                status = com.walid.chat.data.model.MessageDeliveryStatus.SENT,
+                                clientMessageId = document.getString("clientMessageId"),
+                                replyToId = document.getString("replyToId"),
+                                replyToText = document.getString("replyToText"),
+                                replyToSender = document.getString("replyToSender")
                             )
                         }.reversed()
                         trySend(Result.success(messages))
                     }
                 }
+        } catch (e: CancellationException) {
+            throw e
         } catch (error: Exception) {
             trySend(Result.failure(error))
             close()
         }
-
         awaitClose { registration?.remove() }
     }
 
-    override suspend fun loadOlderMessages(
-        chatId: String,
-        before: ChatMessage
-    ): Result<List<ChatMessage>> = runCatching {
-        require(chatId.isNotBlank()) { "معرّف المحادثة غير صالح" }
-        val cursor = before.createdAt ?: error("توقيت الرسالة غير متاح لتحميل الرسائل الأقدم")
+    override fun observeConversationSignals(chatId: String, otherUid: String?): Flow<ConversationSignals> = callbackFlow {
+        if (!InputSanitizer.isSafeDocumentId(chatId) || otherUid.isNullOrBlank() || !InputSanitizer.isSafeDocumentId(otherUid)) {
+            trySend(ConversationSignals())
+            close()
+            return@callbackFlow
+        }
+        var current = ConversationSignals()
+        var typingReg: ListenerRegistration? = null
+        var deliveryReg: ListenerRegistration? = null
+        var readReg: ListenerRegistration? = null
+        var presenceReg: ListenerRegistration? = null
+
+        try {
+            requireUid()
+            val convRef = firestore.collection("conversations").document(chatId)
+            typingReg = convRef.collection("typing").document(otherUid)
+                .addSnapshotListener { snapshot, _ ->
+                    if (snapshot != null && snapshot.exists()) {
+                        val updatedMs = snapshot.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+                        val freshTyping = snapshot.getBoolean("isTyping") == true &&
+                            (updatedMs == 0L || System.currentTimeMillis() - updatedMs < 15_000L)
+                        current = current.copy(otherTyping = freshTyping)
+                        trySend(current)
+                    }
+                }
+            deliveryReg = convRef.collection("deliveryReceipts").document(otherUid)
+                .addSnapshotListener { snapshot, _ ->
+                    if (snapshot != null && snapshot.exists()) {
+                        val deliveredMs = snapshot.getTimestamp("lastDeliveredAt")?.toDate()?.time
+                        current = current.copy(otherDeliveredAtMillis = deliveredMs)
+                        trySend(current)
+                    }
+                }
+            readReg = convRef.collection("readReceipts").document(otherUid)
+                .addSnapshotListener { snapshot, _ ->
+                    if (snapshot != null && snapshot.exists()) {
+                        val readMs = snapshot.getTimestamp("lastReadAt")?.toDate()?.time
+                        current = current.copy(otherReadAtMillis = readMs)
+                        trySend(current)
+                    }
+                }
+            presenceReg = convRef.collection("presence").document(otherUid)
+                .addSnapshotListener { snapshot, _ ->
+                    if (snapshot != null && snapshot.exists()) {
+                        val online = snapshot.getBoolean("isOnline") == true
+                        val lastSeen = snapshot.getTimestamp("lastSeenAt")?.toDate()?.time
+                        current = current.copy(
+                            otherOnline = online,
+                            otherLastSeenMillis = lastSeen
+                        )
+                        trySend(current)
+                    }
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            trySend(ConversationSignals())
+        }
+
+        awaitClose {
+            typingReg?.remove()
+            deliveryReg?.remove()
+            readReg?.remove()
+            presenceReg?.remove()
+        }
+    }
+
+    override suspend fun loadOlderMessages(chatId: String, before: ChatMessage): Result<List<ChatMessage>> = runCatching {
         requireUid()
-        firestore.collection("conversations")
+        require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
+        val createdAt = before.createdAt ?: return@runCatching emptyList()
+        val snapshot = firestore.collection("conversations")
             .document(chatId)
             .collection("messages")
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
-            .startAfter(cursor, before.id)
-            .limit(50)
+            .startAfter(createdAt, before.id)
+            .limit(30)
             .get()
             .await()
-            .documents
-            .map { document ->
-                val createdAt = document.getTimestamp("createdAt")
-                ChatMessage(
-                    id = document.id,
-                    senderUid = document.getString("senderUid") ?: "",
-                    type = document.getString("type") ?: "text",
-                    text = document.getString("text") ?: "",
-                    timestamp = createdAt?.toDate()?.toString() ?: "",
-                    mediaPath = document.getString("mediaPath"),
-                    contentType = document.getString("contentType"),
-                    fileName = document.getString("fileName"),
-                    createdAt = createdAt
-                )
+
+        snapshot.documents.map { document ->
+            val ts = document.getTimestamp("createdAt")
+            val millis = ts?.toDate()?.time
+            val timeLabel = if (millis != null) {
+                DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
+            } else {
+                ""
             }
-            .reversed()
+            ChatMessage(
+                id = document.id,
+                senderUid = document.getString("senderUid") ?: "",
+                type = document.getString("type") ?: "text",
+                text = document.getString("text") ?: "",
+                timestamp = timeLabel,
+                mediaPath = document.getString("mediaPath"),
+                contentType = document.getString("contentType"),
+                fileName = document.getString("fileName"),
+                createdAt = ts,
+                status = com.walid.chat.data.model.MessageDeliveryStatus.SENT,
+                clientMessageId = document.getString("clientMessageId"),
+                replyToId = document.getString("replyToId"),
+                replyToText = document.getString("replyToText"),
+                replyToSender = document.getString("replyToSender")
+            )
+        }.reversed()
     }
 
-    override suspend fun sendMessage(chatId: String, text: String): Result<Unit> = runCatching {
-        require(chatId.isNotBlank()) { "معرّف المحادثة غير صالح" }
-        val cleanText = text.trim()
-        require(cleanText.isNotEmpty() && cleanText.length <= 1_000) {
-            "نص الرسالة فارغ أو يتجاوز 1000 حرف"
-        }
+    override suspend fun sendMessage(chatId: String, text: String): Result<Unit> =
+        sendMessageWithClientTracking(
+            chatId = chatId,
+            text = text,
+            clientMessageId = java.util.UUID.randomUUID().toString()
+        )
+
+    override suspend fun sendMessageWithClientTracking(
+        chatId: String,
+        text: String,
+        clientMessageId: String,
+        replyToId: String?,
+        replyToText: String?,
+        replyToSender: String?
+    ): Result<Unit> = runCatching {
         val uid = requireUid()
-        val conversation = firestore.collection("conversations").document(chatId)
-        val message = conversation.collection("messages").document()
+        val cleanText = text.trim()
+        require(cleanText.isNotBlank()) { "لا يمكن إرسال رسالة فارغة" }
+        require(cleanText.length <= 1000) { "الرسالة طويلة جداً (الحد الأقصى 1000 حرف)" }
+        require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
+
+        val conversationRef = firestore.collection("conversations").document(chatId)
+        val messageRef = conversationRef.collection("messages").document()
+
+        val messageData = mapOf<String, Any>(
+            "senderUid" to uid,
+            "type" to "text",
+            "text" to cleanText,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
 
         firestore.runBatch { batch ->
-            batch.set(message, mapOf(
-                "senderUid" to uid,
-                "type" to "text",
-                "text" to cleanText,
-                "createdAt" to FieldValue.serverTimestamp()
-            ))
-            batch.update(conversation, mapOf(
+            batch.set(messageRef, messageData)
+            batch.update(conversationRef, mapOf(
                 "lastMessage" to cleanText,
-                "lastMessageId" to message.id,
+                "lastMessageId" to messageRef.id,
                 "lastMessageAt" to FieldValue.serverTimestamp(),
                 "lastSenderUid" to uid
             ))
@@ -169,66 +327,135 @@ class FirebaseChatRepository(
         fileName: String,
         sizeBytes: Long,
         caption: String
-    ): Result<Unit> = runCatching {
-        require(chatId.isNotBlank()) { "معرّف المحادثة غير صالح" }
-        val cleanCaption = caption.trim()
-        require(cleanCaption.length <= 1_000) { "التعليق أطول من 1000 حرف" }
-        val type = when {
-            contentType.startsWith("image/") -> "image"
-            contentType.startsWith("audio/") -> "audio"
-            contentType.startsWith("video/") -> "video"
-            else -> error("نوع المرفق غير مدعوم")
-        }
-        val allowed = when (type) {
-            "image" -> contentType in setOf("image/jpeg", "image/png", "image/webp") && sizeBytes in 1..(10L * 1024 * 1024)
-            "audio" -> contentType in setOf("audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/webm") && sizeBytes in 1..(20L * 1024 * 1024)
-            else -> contentType in setOf("video/mp4", "video/webm") && sizeBytes in 1..(50L * 1024 * 1024)
-        }
-        require(allowed) { "نوع الملف غير مدعوم أو حجمه يتجاوز الحد المسموح" }
+    ): Result<Unit> = Result.failure(
+        UnsupportedOperationException("إرسال المرفقات والوسائط عبر التخزين السحابي غير متاح حالياً.")
+    )
 
+    override suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit> = runCatching {
         val uid = requireUid()
-        val conversation = firestore.collection("conversations").document(chatId)
-        val message = conversation.collection("messages").document()
-        val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(100).ifBlank { "attachment" }
-        val mediaPath = "conversations/$chatId/$uid/${message.id}/$safeFileName"
-        val mediaReference = storage.reference.child(mediaPath)
-        val metadata = StorageMetadata.Builder()
-            .setContentType(contentType)
-            .setCustomMetadata("ownerUid", uid)
-            .setCustomMetadata("conversationId", chatId)
-            .setCustomMetadata("messageId", message.id)
-            .build()
-
-        try {
-            mediaReference.putFile(uri, metadata).await()
-            val preview = cleanCaption.ifBlank {
-                when (type) {
-                    "image" -> "📷 صورة"
-                    "audio" -> "🎤 رسالة صوتية"
-                    else -> "🎬 فيديو"
-                }
+        if (!InputSanitizer.isSafeDocumentId(chatId)) return@runCatching
+        val presenceRef = firestore.collection("conversations")
+            .document(chatId)
+            .collection("presence")
+            .document(uid)
+        val existing = runCatching { presenceRef.get().await() }.getOrNull()
+        if (existing == null || !existing.exists()) {
+            if (!online) return@runCatching
+        } else {
+            val lastUpdatedMs = existing.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+            if (lastUpdatedMs > 0L && (System.currentTimeMillis() - lastUpdatedMs) < 31_000L) {
+                return@runCatching
             }
-            firestore.runBatch { batch ->
-                batch.set(message, mapOf(
-                    "senderUid" to uid,
-                    "type" to type,
-                    "text" to cleanCaption,
-                    "mediaPath" to mediaPath,
-                    "contentType" to contentType,
-                    "fileName" to safeFileName,
-                    "createdAt" to FieldValue.serverTimestamp()
-                ))
-                batch.update(conversation, mapOf(
-                    "lastMessage" to preview,
-                    "lastMessageId" to message.id,
-                    "lastMessageAt" to FieldValue.serverTimestamp(),
-                    "lastSenderUid" to uid
-                ))
-            }.await()
-        } catch (error: Exception) {
-            runCatching { mediaReference.delete().await() }
-            throw error
         }
+        val now = FieldValue.serverTimestamp()
+        presenceRef.set(
+            mapOf(
+                "uid" to uid,
+                "isOnline" to online,
+                "lastSeenAt" to now,
+                "updatedAt" to now
+            )
+        ).await()
+    }
+
+    override suspend fun markMessageDelivered(chatId: String, messageId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        if (!InputSanitizer.isSafeDocumentId(chatId) || !InputSanitizer.isSafeDocumentId(messageId)) return@runCatching
+        firestore.collection("conversations")
+            .document(chatId)
+            .collection("deliveryReceipts")
+            .document(uid)
+            .set(
+                mapOf(
+                    "uid" to uid,
+                    "lastDeliveredAt" to FieldValue.serverTimestamp(),
+                    "lastDeliveredMessageId" to messageId
+                )
+            ).await()
+    }
+
+    override suspend fun markConversationRead(chatId: String, messageId: String): Result<Unit> = runCatching {
+        val uid = requireUid()
+        if (!InputSanitizer.isSafeDocumentId(chatId) || !InputSanitizer.isSafeDocumentId(messageId)) return@runCatching
+        firestore.collection("conversations")
+            .document(chatId)
+            .collection("readReceipts")
+            .document(uid)
+            .set(
+                mapOf(
+                    "uid" to uid,
+                    "lastReadAt" to FieldValue.serverTimestamp(),
+                    "lastReadMessageId" to messageId
+                )
+            ).await()
+    }
+
+    override suspend fun getMediaDownloadUrl(storagePath: String): Result<String> = runCatching {
+        val clean = storagePath.trim()
+        if (clean.isBlank()) return@runCatching ""
+        if (InputSanitizer.isAllowedExternalHttpsUrl(clean)) {
+            clean
+        } else {
+            throw UnsupportedOperationException("عرض مرفقات التخزين السحابي غير متاح حالياً.")
+        }
+    }
+
+    override suspend fun setTyping(chatId: String, typing: Boolean): Result<Unit> = runCatching {
+        val uid = requireUid()
+        if (!InputSanitizer.isSafeDocumentId(chatId)) return@runCatching
+        firestore.collection("conversations")
+            .document(chatId)
+            .collection("typing")
+            .document(uid)
+            .set(
+                mapOf(
+                    "uid" to uid,
+                    "isTyping" to typing,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+    }
+
+    override suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit> = runCatching {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
+        val cleanUids = uids.map { it.trim() }.filter { InputSanitizer.isSafeDocumentId(it) }.distinct()
+        require(cleanUids.isNotEmpty()) { "اختر مشاركاً واحداً على الأقل" }
+        apiClient.postWithTokenRefresh(
+            path = "/api/v1/conversations/groups/members",
+            payloadJson = gson.toJson(
+                mapOf(
+                    "conversationId" to chatId,
+                    "participantUids" to cleanUids
+                )
+            ),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        Unit
+    }
+
+    override suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String> = runCatching {
+        val uid = requireUid()
+        val cleanTitle = title.trim()
+        require(cleanTitle.length >= 2) { "اكتب اسم المجموعة (حرفين على الأقل)" }
+        val cleanUids = participantUids
+            .map { it.trim() }
+            .filter { InputSanitizer.isSafeDocumentId(it) && it != uid }
+            .distinct()
+        require(cleanUids.size >= 2) { "اختر مشاركين اثنين على الأقل لإنشاء المجموعة." }
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/conversations/groups",
+            payloadJson = gson.toJson(
+                mapOf(
+                    "name" to cleanTitle,
+                    "participantUids" to cleanUids
+                )
+            ),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        data.get("conversationId")?.takeIf { !it.isJsonNull }?.asString
+            ?.takeIf { it.isNotBlank() }
+            ?: error("لم يُرجع الخادم معرّف المجموعة")
     }
 
     suspend fun searchPublicProfiles(query: String): Result<List<PublicProfile>> = runCatching {
@@ -257,15 +484,14 @@ class FirebaseChatRepository(
 
     suspend fun createDirectConversation(otherUid: String): Result<String> = runCatching {
         val uid = requireUid()
-        require(otherUid.isNotBlank() && otherUid != uid) { "المستخدم الآخر غير صالح" }
+        require(InputSanitizer.isSafeDocumentId(otherUid) && otherUid != uid) { "المستخدم الآخر غير صالح" }
 
-        // Server-authoritative: role restrictions, block checks and profile requirements.
-        val idToken = auth.currentUser?.getIdToken(false)?.await()?.token
-            ?: error("جلسة Firebase غير صالحة؛ أعد تسجيل الدخول.")
-        val data = ImiApiClient().post(
-            "/api/v1/conversations/direct",
-            idToken,
-            com.google.gson.Gson().toJson(mapOf("otherUid" to otherUid))
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/conversations/direct",
+            payloadJson = com.google.gson.Gson().toJson(mapOf("otherUid" to otherUid)),
+            fetchToken = { forceRefresh ->
+                auth.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(forceRefresh)?.await()?.token
+            }
         )
         val conversationId = data.get("conversationId")?.asString.orEmpty()
             .takeIf { it.isNotBlank() }
@@ -274,23 +500,30 @@ class FirebaseChatRepository(
         conversationId
     }
 
-    private fun requireUid(): String =
-        auth.currentUser?.uid ?: error("الجلسة السحابية غير متاحة؛ أعد تسجيل الدخول")
+    private suspend fun fetchIdToken(forceRefresh: Boolean): String? {
+        requireUid()
+        return auth.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(forceRefresh)?.await()?.token
+    }
+
+    private fun requireUid(): String {
+        val user = auth.currentUser ?: error("الجلسة السحابية غير متاحة؛ أعد تسجيل الدخول")
+        if (user.isAnonymous) {
+            auth.signOut()
+            error("الجلسات المجهولة مرفوضة؛ أعد تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.")
+        }
+        return user.uid
+    }
 }
 
-/**
- * The default Firebase app is supplied by google-services.json at build time.
- * This factory fails closed if that configuration is missing.
- */
 object FirebaseChatRepositoryFactory {
     fun create(context: Context): FirebaseChatRepository {
-        check(FirebaseApp.getApps(context.applicationContext).isNotEmpty()) {
+        val appContext = context.applicationContext
+        check(FirebaseApp.getApps(appContext).isNotEmpty()) {
             "Firebase غير مهيأ. أضف google-services.json لتطبيق com.walid.chat."
         }
         return FirebaseChatRepository(
             FirebaseAuth.getInstance(),
-            FirebaseFirestore.getInstance(),
-            FirebaseStorage.getInstance()
+            com.walid.chat.core.FirestoreProvider.get(appContext)
         )
     }
 }

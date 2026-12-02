@@ -1,0 +1,461 @@
+package com.walid.chat.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.padding
+import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.SafeIntentHelper
+import com.walid.chat.core.ServerErrorMapper
+import com.walid.chat.data.model.CurriculumNode
+import com.walid.chat.data.model.CurriculumPublishPreview
+import com.walid.chat.data.model.TeacherApplicationItem
+import com.walid.chat.data.repository.SocialAcademyRepository
+import com.walid.chat.ui.theme.Blue
+import com.walid.chat.ui.theme.ErrorColor
+import com.walid.chat.ui.theme.SuccessColor
+import com.walid.chat.ui.theme.SurfaceRaised
+import com.walid.chat.ui.theme.Teal
+import com.walid.chat.ui.theme.TextMuted
+import com.walid.chat.ui.theme.TextPrimary
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TeacherApplicationDialog(
+    repository: SocialAcademyRepository,
+    levels: List<CurriculumNode>,
+    subjects: List<CurriculumNode>,
+    onSuccess: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var fullName by remember { mutableStateOf("") }
+    var proofUrl by remember { mutableStateOf("") }
+    var selectedLevelIds by remember(levels) { mutableStateOf(levels.firstOrNull()?.let { setOf(it.id) } ?: emptySet()) }
+    var selectedSubjectIds by remember(subjects) { mutableStateOf(subjects.firstOrNull()?.let { setOf(it.id) } ?: emptySet()) }
+    var submitting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = { if (!submitting) onDismiss() },
+        title = { Text("طلب اعتماد أستاذ") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it.take(80) },
+                    label = { Text("الاسم الكامل (3-80 حرفاً)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("teacher_apply_name_input")
+                )
+                OutlinedTextField(
+                    value = proofUrl,
+                    onValueChange = { proofUrl = it.take(500) },
+                    label = { Text("رابط وثيقة/إثبات التأهيل (https://)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("teacher_apply_proof_input")
+                )
+                Text("المستويات الدراسية:", color = TextPrimary, fontSize = 12.sp)
+                if (levels.isEmpty()) {
+                    Text("لم تُنشر مستويات دراسية بعد.", color = TextMuted, fontSize = 12.sp)
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        levels.forEach { level ->
+                            val selected = level.id in selectedLevelIds
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedLevelIds = if (selected) selectedLevelIds - level.id else selectedLevelIds + level.id
+                                },
+                                label = { Text(level.nameAr, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                Text("المواد الدراسية:", color = TextPrimary, fontSize = 12.sp)
+                if (subjects.isEmpty()) {
+                    Text("لم تُنشر مواد دراسية بعد.", color = TextMuted, fontSize = 12.sp)
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        subjects.forEach { subject ->
+                            val selected = subject.id in selectedSubjectIds
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedSubjectIds = if (selected) selectedSubjectIds - subject.id else selectedSubjectIds + subject.id
+                                },
+                                label = { Text(subject.nameAr, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                error?.let { Text(it, color = ErrorColor, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !submitting && fullName.trim().length >= 3 && InputSanitizer.isAllowedExternalHttpsUrl(proofUrl) &&
+                    selectedLevelIds.isNotEmpty() && selectedSubjectIds.isNotEmpty(),
+                onClick = {
+                    submitting = true
+                    error = null
+                    scope.launch {
+                        repository.submitTeacherApplication(
+                            fullName = fullName,
+                            proofUrl = proofUrl,
+                            subjectIds = selectedSubjectIds.toList(),
+                            levelIds = selectedLevelIds.toList()
+                        ).onSuccess {
+                            onSuccess("تم إرسال طلب اعتماد الأستاذ وهو قيد مراجعة الإدارة.")
+                        }.onFailure { err ->
+                            error = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لإرسال الطلب.")
+                        }
+                        submitting = false
+                    }
+                },
+                modifier = Modifier.testTag("teacher_apply_submit_button")
+            ) { Text(if (submitting) "جارٍ الإرسال..." else "إرسال الطلب") }
+        },
+        dismissButton = {
+            TextButton(enabled = !submitting, onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TeacherProfileDialog(
+    repository: SocialAcademyRepository,
+    levels: List<CurriculumNode>,
+    subjects: List<CurriculumNode>,
+    onSuccess: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var bio by remember { mutableStateOf("") }
+    var selectedLevelIds by remember(levels) { mutableStateOf(levels.firstOrNull()?.let { setOf(it.id) } ?: emptySet()) }
+    var selectedSubjectIds by remember(subjects) { mutableStateOf(subjects.firstOrNull()?.let { setOf(it.id) } ?: emptySet()) }
+    var contentAgreed by remember { mutableStateOf(false) }
+    var childSafetyAgreed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("الملف المهني للأستاذ") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it.take(1200) },
+                    label = { Text("النبذة المهنية (30-1200 حرف)") },
+                    minLines = 3,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth().testTag("teacher_profile_bio_input")
+                )
+                Text("المستويات:", color = TextPrimary, fontSize = 12.sp)
+                if (levels.isEmpty()) {
+                    Text("لم تُنشر مستويات دراسية بعد.", color = TextMuted, fontSize = 12.sp)
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        levels.forEach { level ->
+                            val selected = level.id in selectedLevelIds
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedLevelIds = if (selected) selectedLevelIds - level.id else selectedLevelIds + level.id
+                                },
+                                label = { Text(level.nameAr, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                Text("المواد:", color = TextPrimary, fontSize = 12.sp)
+                if (subjects.isEmpty()) {
+                    Text("لم تُنشر مواد دراسية بعد.", color = TextMuted, fontSize = 12.sp)
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        subjects.forEach { subject ->
+                            val selected = subject.id in selectedSubjectIds
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedSubjectIds = if (selected) selectedSubjectIds - subject.id else selectedSubjectIds + subject.id
+                                },
+                                label = { Text(subject.nameAr, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { contentAgreed = !contentAgreed }
+                ) {
+                    Checkbox(checked = contentAgreed, onCheckedChange = { contentAgreed = it })
+                    Text("أوافق على اتفاقية المحتوى وحقوق الملكية", fontSize = 12.sp, color = TextPrimary)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { childSafetyAgreed = !childSafetyAgreed }
+                ) {
+                    Checkbox(checked = childSafetyAgreed, onCheckedChange = { childSafetyAgreed = it })
+                    Text("ألتزم بقواعد حماية القاصرين والمعايير التعليمية", fontSize = 12.sp, color = TextPrimary)
+                }
+                error?.let { Text(it, color = ErrorColor, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !saving && bio.trim().length >= 30 && contentAgreed && childSafetyAgreed &&
+                    selectedLevelIds.isNotEmpty() && selectedSubjectIds.isNotEmpty(),
+                onClick = {
+                    saving = true
+                    error = null
+                    scope.launch {
+                        repository.saveTeacherProfile(
+                            bio = bio,
+                            subjectIds = selectedSubjectIds.toList(),
+                            levelIds = selectedLevelIds.toList(),
+                            contentAgreement = contentAgreed,
+                            childSafetyAgreement = childSafetyAgreed
+                        ).onSuccess {
+                            onSuccess("تم حفظ ونشر ملفك المهني كأستاذ موثّق.")
+                        }.onFailure { err ->
+                            error = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لحفظ الملف المهني.")
+                        }
+                        saving = false
+                    }
+                },
+                modifier = Modifier.testTag("teacher_profile_submit_button")
+            ) { Text(if (saving) "جارٍ الحفظ..." else "حفظ ونشر") }
+        },
+        dismissButton = {
+            TextButton(enabled = !saving, onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
+}
+
+@Composable
+internal fun AdminTeacherReviewDialog(
+    repository: SocialAcademyRepository,
+    applications: List<TeacherApplicationItem>,
+    onFeedback: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf("") }
+    var busyUid by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (busyUid == null) onDismiss() },
+        title = { Text("مراجعة طلبات الأساتذة (${applications.size})") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(500) },
+                    label = { Text("ملاحظة المراجعة (اختياري)") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let { Text(it, color = ErrorColor, fontSize = 12.sp) }
+                if (applications.isEmpty()) {
+                    Text("لا توجد طلبات معلّقة حالياً.", color = TextMuted, fontSize = 13.sp)
+                } else {
+                    applications.forEach { app ->
+                        Surface(color = SurfaceRaised, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(app.fullName.ifBlank { app.uid }, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("UID: ${app.uid}", color = TextMuted, fontSize = 11.sp)
+                                if (InputSanitizer.isAllowedExternalHttpsUrl(app.proofUrl)) {
+                                    TextButton(onClick = {
+                                        if (!SafeIntentHelper.openExternalHttpsUrl(context, app.proofUrl)) {
+                                            error = "تعذر فتح رابط وثيقة الإثبات على هذا الجهاز."
+                                        }
+                                    }) {
+                                        Text("فتح وثيقة الإثبات", color = Blue, fontSize = 12.sp)
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(
+                                        enabled = busyUid == null,
+                                        onClick = {
+                                            busyUid = app.uid
+                                            error = null
+                                            scope.launch {
+                                                repository.reviewTeacherApplication(app.uid, approved = true, note = note)
+                                                    .onSuccess { onFeedback("تم اعتماد ${app.fullName} كأستاذ موثّق.") }
+                                                    .onFailure { error = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً.") }
+                                                busyUid = null
+                                            }
+                                        }
+                                    ) { Text("اعتماد", color = SuccessColor) }
+                                    TextButton(
+                                        enabled = busyUid == null,
+                                        onClick = {
+                                            busyUid = app.uid
+                                            error = null
+                                            scope.launch {
+                                                repository.reviewTeacherApplication(app.uid, approved = false, note = note)
+                                                    .onSuccess { onFeedback("تم رفض طلب ${app.fullName}.") }
+                                                    .onFailure { error = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً.") }
+                                                busyUid = null
+                                            }
+                                        }
+                                    ) { Text("رفض", color = ErrorColor) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = busyUid == null, onClick = onDismiss) { Text("إغلاق") }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AdminCurriculumPublishDialog(
+    repository: SocialAcademyRepository,
+    levels: List<CurriculumNode>,
+    onPublished: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var selectedScopeId by remember(levels) { mutableStateOf(levels.firstOrNull()?.id.orEmpty()) }
+    var confirmation by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf<CurriculumPublishPreview?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("نشر عقد المناهج للمشرف") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (levels.isEmpty()) {
+                    Text("لا توجد مستويات دراسية محمّلة.", color = TextMuted, fontSize = 13.sp)
+                } else {
+                    Text("اختر المستوى الدراسي المستهدف:", color = TextPrimary, fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        levels.forEach { level ->
+                            val suffix = if (level.status == "hidden") " (مسودة)" else ""
+                            FilterChip(
+                                selected = selectedScopeId == level.id,
+                                onClick = {
+                                    selectedScopeId = level.id
+                                    preview = null
+                                },
+                                label = { Text("${level.nameAr}$suffix", fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        enabled = !busy && selectedScopeId.isNotBlank(),
+                        onClick = {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                repository.publishCurriculum(selectedScopeId, dryRun = true)
+                                    .onSuccess { preview = it }
+                                    .onFailure { error = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً لمعاينة النشر.") }
+                                busy = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("معاينة النطاق (Dry Run)") }
+
+                    preview?.let { p ->
+                        Text(
+                            text = "عدد العقد المهيأة للنشر: ${p.count}" +
+                                if (p.byType.isNotEmpty()) " (${p.byType.entries.joinToString { "${it.key}:${it.value}" }})" else "",
+                            color = Teal,
+                            fontSize = 12.sp
+                        )
+                    }
+                    OutlinedTextField(
+                        value = confirmation,
+                        onValueChange = { confirmation = it.take(16) },
+                        label = { Text("اكتب PUBLISH للتأكيد") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                error?.let { Text(it, color = ErrorColor, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && selectedScopeId.isNotBlank() && confirmation.trim() == "PUBLISH",
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        repository.publishCurriculum(selectedScopeId, dryRun = false, confirmation = confirmation)
+                            .onSuccess { res -> onPublished("تم نشر ${res.count} عقدة في ${res.scopeId}.") }
+                            .onFailure { error = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً لنشر المناهج.") }
+                        busy = false
+                    }
+                }
+            ) { Text("نشر الآن") }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
+}

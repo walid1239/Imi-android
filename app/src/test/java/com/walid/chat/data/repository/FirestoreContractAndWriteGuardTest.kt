@@ -1,0 +1,181 @@
+package com.walid.chat.data.repository
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.walid.chat.data.model.LiveSessionStatus
+import com.walid.chat.data.model.ReactionType
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class FirestoreContractAndWriteGuardTest {
+
+    private var app: FirebaseApp? = null
+    private lateinit var auth: FirebaseAuth
+    private lateinit var firestore: FirebaseFirestore
+    private lateinit var socialRepo: SocialAcademyRepository
+    private lateinit var chatRepo: FirebaseChatRepository
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val testAppName = "imi-guard-test"
+        val firebaseApp = FirebaseApp.getApps(context).firstOrNull { it.name == testAppName }
+            ?: FirebaseApp.initializeApp(
+                context,
+                FirebaseOptions.Builder()
+                    .setProjectId("demo-imi-guard")
+                    .setApplicationId("1:1234567890:android:abcdef123456")
+                    .setApiKey("AIzaSyDummyKeyForRobolectricTestOnly")
+                    .build(),
+                testAppName
+            )
+        app = firebaseApp
+        auth = FirebaseAuth.getInstance(firebaseApp)
+        auth.signOut()
+        firestore = FirebaseFirestore.getInstance(firebaseApp)
+        socialRepo = SocialAcademyRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
+        chatRepo = FirebaseChatRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { app?.delete() }
+        app = null
+    }
+
+    @Test
+    fun storageUploadOperationsArePermanentlyDisabledAcrossSocialAndChat() = runBlocking {
+        val avatarResult = socialRepo.uploadAvatar(Uri.parse("content://media/external/images/1"))
+        assertTrue(avatarResult.isFailure)
+        assertTrue(avatarResult.exceptionOrNull() is UnsupportedOperationException)
+
+        val reelResult = socialRepo.uploadAndSubmitReel(
+            videoUri = Uri.parse("content://media/external/video/1"),
+            contentType = "video/mp4",
+            caption = "درس تعليمي"
+        )
+        assertTrue(reelResult.isFailure)
+        assertTrue(reelResult.exceptionOrNull() is UnsupportedOperationException)
+
+        val storagePathResult = socialRepo.getStorageDownloadUrl("users/u1/avatars/avatar.jpg")
+        assertTrue(storagePathResult.isFailure)
+        assertTrue(storagePathResult.exceptionOrNull() is UnsupportedOperationException)
+
+        val httpsUrlResult = socialRepo.getStorageDownloadUrl("https://cdn.example.com/avatar.jpg")
+        assertTrue(httpsUrlResult.isSuccess)
+        assertEquals("https://cdn.example.com/avatar.jpg", httpsUrlResult.getOrNull())
+
+        val chatMediaResult = chatRepo.sendMediaMessage(
+            chatId = "conv_1",
+            uri = Uri.parse("content://media/external/images/2"),
+            contentType = "image/jpeg",
+            fileName = "photo.jpg",
+            sizeBytes = 1024L
+        )
+        assertTrue(chatMediaResult.isFailure)
+        assertTrue(chatMediaResult.exceptionOrNull() is UnsupportedOperationException)
+
+        val chatPathDownload = chatRepo.getMediaDownloadUrl("conversations/c1/u1/photo.jpg")
+        assertTrue(chatPathDownload.isFailure)
+        assertTrue(chatPathDownload.exceptionOrNull() is UnsupportedOperationException)
+    }
+
+    @Test
+    fun unsupportedAcademyLiveVideoAndReactionMutationsFailCleanlyWithoutDirectWritesOrInventedRoutes() = runBlocking {
+        val liveRepo = ApiBackedLiveSessionsRepository(socialRepo)
+        val videosRepo = ApiBackedTeacherVideosRepository(socialRepo)
+        val reactionsRepo = ApiBackedReactionsRepository()
+
+        val createLive = liveRepo.createLiveSession(
+            title = "بث تجريبي",
+            levelId = "high",
+            subjectId = "math",
+            subjectName = "الرياضيات",
+            streamUrl = "https://youtube.com/live/abcdefghijk",
+            startsAtMillis = null
+        )
+        assertTrue(createLive.isFailure)
+        assertTrue(createLive.exceptionOrNull() is UnsupportedOperationException)
+
+        val updateLive = liveRepo.updateLiveSessionStatus(
+            sessionId = "live_1",
+            currentStatus = LiveSessionStatus.SCHEDULED,
+            nextStatus = LiveSessionStatus.LIVE
+        )
+        assertTrue(updateLive.isFailure)
+        assertTrue(updateLive.exceptionOrNull() is UnsupportedOperationException)
+
+        val decideVideo = videosRepo.decidePostLiveVideo(videoId = "vid_1", saveToPage = true)
+        assertTrue(decideVideo.isFailure)
+        assertTrue(decideVideo.exceptionOrNull() is UnsupportedOperationException)
+
+        val publishVideo = videosRepo.publishRecordedVideo(
+            title = "درس الفيزياء",
+            description = "شرح مختصر",
+            sourceUrl = "https://cdn.imi.academy/video.mp4",
+            levelId = "high",
+            subjectId = "physics"
+        )
+        assertTrue(publishVideo.isFailure)
+        assertTrue(publishVideo.exceptionOrNull() is UnsupportedOperationException)
+
+        val reactionRead = reactionsRepo.observeReactions("vid_1", "u1").first()
+        assertTrue(reactionRead.isSuccess)
+        assertEquals("vid_1", reactionRead.getOrNull()?.targetId)
+
+        val toggleReaction = reactionsRepo.toggleReaction(
+            targetId = "vid_1",
+            targetType = "video",
+            currentUserReaction = null,
+            selectedReaction = ReactionType.LIKE
+        )
+        assertTrue(toggleReaction.isFailure)
+        assertTrue(toggleReaction.exceptionOrNull() is UnsupportedOperationException)
+    }
+
+    @Test
+    fun serverManagedSocialAndTeacherMutationsFailFastWhenSignedOutInsteadOfWritingFirestore() = runBlocking {
+        assertTrue(socialRepo.publishTextStatus("حالة جديدة").isFailure)
+        assertTrue(socialRepo.sendFriendRequest("target_uid").isFailure)
+        assertTrue(socialRepo.acceptFriendRequest("req_1").isFailure)
+        assertTrue(socialRepo.rejectFriendRequest("req_1").isFailure)
+        assertTrue(socialRepo.removeFriend("friend_1").isFailure)
+        assertTrue(socialRepo.blockUser("target_uid").isFailure)
+        assertTrue(socialRepo.unblockUser("target_uid").isFailure)
+        assertTrue(socialRepo.submitTeacherApplication("الأستاذ طارق", "https://example.com/cv", listOf("math"), listOf("high")).isFailure)
+        assertTrue(socialRepo.saveTeacherProfile("أستاذ رياضيات بخبرة تزيد عن عشر سنوات في التعليم الثانوي.", listOf("math"), listOf("high"), true, true).isFailure)
+        assertTrue(socialRepo.reviewTeacherApplication("target_uid", approved = true).isFailure)
+        assertTrue(socialRepo.publishCurriculum("high", dryRun = true).isFailure)
+        assertTrue(socialRepo.reviewReel("reel_1", approved = true).isFailure)
+        assertTrue(chatRepo.createDirectConversation("other_uid").isFailure)
+        assertTrue(chatRepo.createGroupConversation("مجموعة", listOf("u2", "u3")).isFailure)
+        assertTrue(chatRepo.addGroupParticipants("group_1", listOf("u4")).isFailure)
+        assertFalse(ImiApiClient.CALLS_BACKEND_SUPPORTED)
+        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+    }
+
+    @Test
+    fun academyUrlHelperUsesPureHttpsChecksWithoutStorageUrls() {
+        assertTrue(AcademyUrlHelper.isPlayableInAppMediaUrl("https://cdn.example.com/lessons/lesson1.mp4"))
+        assertTrue(AcademyUrlHelper.isPlayableInAppMediaUrl("https://cdn.example.com/live/stream.m3u8"))
+        assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("https://youtube.com/live/abc123"))
+        assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("http://cdn.example.com/lesson1.mp4"))
+        assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("https://cdn.example.com/page.html"))
+    }
+}

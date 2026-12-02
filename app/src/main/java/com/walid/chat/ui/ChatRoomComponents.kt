@@ -1,0 +1,573 @@
+package com.walid.chat.ui
+
+import android.net.Uri
+import android.view.ViewGroup
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.SharedLocationPayload
+import com.walid.chat.data.model.ChatMessage
+import com.walid.chat.data.model.FriendItem
+import com.walid.chat.data.model.MessageDeliveryStatus
+import com.walid.chat.ui.theme.Blue
+import com.walid.chat.ui.theme.DividerColor
+import com.walid.chat.ui.theme.ErrorColor
+import com.walid.chat.ui.theme.Surface as ImiSurface
+import com.walid.chat.ui.theme.SurfaceRaised
+import com.walid.chat.ui.theme.Teal
+import com.walid.chat.ui.theme.TextMuted
+import com.walid.chat.ui.theme.TextPrimary
+import java.util.Locale
+
+@Composable
+internal fun ChatDateDivider(label: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = ImiSurface,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, DividerColor),
+            shadowElevation = 1.dp
+        ) {
+            Text(
+                text = label,
+                color = TextMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ChatMessageBubble(
+    msg: ChatMessage,
+    isMine: Boolean,
+    isConsecutive: Boolean,
+    isRead: Boolean,
+    isDelivered: Boolean,
+    downloadedUrl: String?,
+    locationPayload: SharedLocationPayload?,
+    isPlayingAudio: Boolean,
+    onLongClick: () -> Unit,
+    onToggleAudio: (String) -> Unit,
+    onPlayVideo: (title: String, url: String) -> Unit,
+    onOpenLocation: (String) -> Unit,
+    onRetryFailed: () -> Unit
+) {
+    val bubbleColor = if (isMine) Teal else ImiSurface
+    val bubbleTextColor = if (isMine) Color.White else TextPrimary
+    val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.8f) else TextMuted
+    val bubbleShape = if (isMine) {
+        if (isConsecutive) {
+            RoundedCornerShape(16.dp)
+        } else {
+            RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+        }
+    } else {
+        if (isConsecutive) {
+            RoundedCornerShape(16.dp)
+        } else {
+            RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = if (isConsecutive) 1.dp else 5.dp),
+        horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
+    ) {
+        Surface(
+            color = bubbleColor,
+            shape = bubbleShape,
+            border = if (isMine) null else BorderStroke(1.dp, DividerColor),
+            tonalElevation = if (isMine) 0.dp else 1.dp,
+            modifier = Modifier
+                .widthIn(max = 290.dp)
+                .combinedClickable(
+                    onClick = { /* normal tap */ },
+                    onLongClick = onLongClick
+                )
+                .testTag("chat_bubble_${msg.clientMessageId ?: msg.id}")
+        ) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (!msg.replyToText.isNullOrBlank()) {
+                    Surface(
+                        color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp)
+                                    .height(28.dp)
+                                    .background(if (isMine) Color.White else Teal)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Column {
+                                Text(
+                                    text = msg.replyToSender ?: "رسالة سابقة",
+                                    color = if (isMine) Color.White else Teal,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = msg.replyToText,
+                                    color = bubbleTextColor.copy(alpha = 0.85f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (msg.type == "image" && downloadedUrl != null) {
+                    AsyncImage(
+                        model = downloadedUrl,
+                        contentDescription = "صورة مرسلة",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                } else if (msg.type == "audio" && downloadedUrl != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onToggleAudio(downloadedUrl) }) {
+                            Icon(
+                                imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                contentDescription = "تشغيل رسالة صوتية",
+                                tint = bubbleTextColor
+                            )
+                        }
+                        Text("رسالة صوتية", color = bubbleTextColor, fontSize = 13.sp)
+                    }
+                } else if (msg.type == "video") {
+                    if (downloadedUrl != null) {
+                        TextButton(
+                            onClick = { onPlayVideo(msg.fileName ?: "فيديو مرفق", downloadedUrl) }
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = "تشغيل الفيديو", tint = bubbleTextColor)
+                            Spacer(Modifier.size(4.dp))
+                            Text("تشغيل: ${msg.fileName ?: "فيديو مرفق"}", color = bubbleTextColor, fontSize = 13.sp)
+                        }
+                    } else {
+                        Text("🎬 ${msg.fileName ?: "فيديو مرفق"} (جارٍ التجهيز...)", color = bubbleTextColor, fontSize = 13.sp)
+                    }
+                }
+
+                if (locationPayload != null) {
+                    LocationBubbleCard(
+                        location = locationPayload,
+                        isMine = isMine,
+                        onOpenMaps = { onOpenLocation(locationPayload.mapsUrl) }
+                    )
+                } else if (msg.text.isNotBlank()) {
+                    Text(msg.text, color = bubbleTextColor, fontSize = 14.sp)
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (msg.timestamp.isNotBlank()) {
+                        Text(msg.timestamp, color = bubbleMutedColor, fontSize = 10.sp)
+                    }
+                    if (isMine) {
+                        when (msg.status) {
+                            MessageDeliveryStatus.FAILED -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier
+                                        .clickable(onClick = onRetryFailed)
+                                        .testTag("chat_retry_button_${msg.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ErrorOutline,
+                                        contentDescription = "فشل الإرسال",
+                                        tint = ErrorColor,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = "إعادة المحاولة",
+                                        color = ErrorColor,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            MessageDeliveryStatus.SENDING -> {
+                                Icon(
+                                    imageVector = Icons.Filled.Schedule,
+                                    contentDescription = "قيد الإرسال",
+                                    tint = Color.White.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                            else -> {
+                                Icon(
+                                    imageVector = if (isDelivered || isRead) Icons.Filled.DoneAll else Icons.Filled.Done,
+                                    contentDescription = if (isRead) "مقروءة" else if (isDelivered) "وصلت" else "أُرسلت",
+                                    tint = when {
+                                        isRead -> Color(0xFFA7F3D0)
+                                        isDelivered -> Color.White
+                                        else -> Color.White.copy(alpha = 0.65f)
+                                    },
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatMessageActionsDialog(
+    msg: ChatMessage,
+    onReply: () -> Unit,
+    onCopy: () -> Unit,
+    onDeleteForMe: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ImiSurface,
+        title = { Text("خيارات الرسالة", fontWeight = FontWeight.Bold, color = TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onReply, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = Teal)
+                        Text("رد على الرسالة", color = TextPrimary)
+                    }
+                }
+
+                if (msg.text.isNotBlank()) {
+                    TextButton(onClick = onCopy, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = Blue)
+                            Text("نسخ النص", color = TextPrimary)
+                        }
+                    }
+                }
+
+                TextButton(onClick = onDeleteForMe, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = ErrorColor)
+                        Text("حذف لدي", color = ErrorColor)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إغلاق", color = TextMuted)
+            }
+        }
+    )
+}
+
+@Composable
+internal fun ChatAddMemberDialog(
+    candidates: List<FriendItem>,
+    onAddMember: (FriendItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("إضافة عضو للمجموعة") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (candidates.isEmpty()) {
+                    Text("جميع أصدقائك المؤكدين موجودون بالفعل في المجموعة.", color = TextMuted, fontSize = 13.sp)
+                } else {
+                    candidates.forEach { friend ->
+                        TextButton(onClick = { onAddMember(friend) }) {
+                            Text("إضافة ${friend.profile.displayName}", color = Blue)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+    )
+}
+
+@Composable
+internal fun LocationBubbleCard(
+    location: SharedLocationPayload,
+    isMine: Boolean,
+    onOpenMaps: () -> Unit
+) {
+    Surface(
+        color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenMaps)
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                color = Blue,
+                shape = CircleShape,
+                shadowElevation = 2.dp,
+                modifier = Modifier.size(42.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = location.label,
+                    color = if (isMine) Color.White else TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Text(
+                    text = String.format(Locale.US, "%.4f, %.4f", location.latitude, location.longitude),
+                    color = if (isMine) Color.White.copy(alpha = 0.8f) else TextMuted,
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = "اضغط لفتح الموقع في الخرائط",
+                    color = if (isMine) Color(0xFFA7F3D0) else Blue,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatCallOptionsDialog(
+    contactTitle: String,
+    mode: String,
+    onStartWebRtcCall: (() -> Unit)? = null,
+    onDialPhone: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var phoneInput by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ImiSurface,
+        title = {
+            Text(
+                text = if (mode == "video") "مكالمة فيديو مع $contactTitle" else "مكالمة صوتية مع $contactTitle",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (onStartWebRtcCall != null) {
+                    Button(
+                        onClick = onStartWebRtcCall,
+                        colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("chat_start_webrtc_call_button")
+                    ) {
+                        Icon(
+                            imageVector = if (mode == "video") Icons.Filled.Videocam else Icons.Filled.Call,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = if (mode == "video") "بدء مكالمة فيديو آمنة (WebRTC)" else "بدء مكالمة صوتية آمنة (WebRTC)",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    HorizontalDivider(color = DividerColor.copy(alpha = 0.6f))
+                } else {
+                    Text(
+                        text = "مكالمات WebRTC المباشرة متاحة داخل المحادثات الثنائية فقط. يمكنك الاتصال هاتفياً:",
+                        color = TextMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+                Text(
+                    text = "أو اتصل هاتفياً بشكل مباشر إذا كان لديك رقم $contactTitle:",
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                )
+                OutlinedTextField(
+                    value = phoneInput,
+                    onValueChange = { phoneInput = it.filter { ch -> ch.isDigit() || ch == '+' }.take(18) },
+                    label = { Text("رقم الهاتف للاتصال المباشر") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = phoneInput.trim().length >= 6,
+                onClick = { onDialPhone(phoneInput.trim()) },
+                colors = ButtonDefaults.buttonColors(containerColor = Teal)
+            ) {
+                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("اتصال بالهاتف", color = Color.White)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+    )
+}
+
+@Composable
+internal fun ChatVideoPlayerDialog(
+    title: String,
+    videoUrl: String,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val player = remember(videoUrl) {
+        ExoPlayer.Builder(context).build().apply {
+            if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
+                setMediaItem(MediaItem.fromUri(Uri.parse(videoUrl)))
+                prepare()
+                playWhenReady = true
+            }
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, maxLines = 1) },
+        text = {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        this.player = player
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            520
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+    )
+}

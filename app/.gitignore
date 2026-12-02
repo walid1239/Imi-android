@@ -1,0 +1,12 @@
+/build
+build/
+google-services.json
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.env*
+service-account*.json
+

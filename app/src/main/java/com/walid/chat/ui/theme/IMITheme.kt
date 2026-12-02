@@ -1,34 +1,135 @@
 package com.walid.chat.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-val Background = Color(0xFF07090F)
-val Surface = Color(0xFF111626)
-val SurfaceRaised = Color(0xFF18213A)
-val Blue = Color(0xFF3D6BFF)
+data class ImiPalette(
+    val background: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val textPrimary: Color,
+    val textMuted: Color,
+    val dividerColor: Color,
+    val isDark: Boolean
+)
+
+private val LightImiPalette = ImiPalette(
+    background = Color(0xFFFFFFFF),
+    surface = Color(0xFFF8FAFC),
+    surfaceRaised = Color(0xFFF1F5F9),
+    textPrimary = Color(0xFF0F172A),
+    textMuted = Color(0xFF475569),
+    dividerColor = Color(0xFFE2E8F0),
+    isDark = false
+)
+
+private val DarkImiPalette = ImiPalette(
+    background = Color(0xFF07090F),
+    surface = Color(0xFF111626),
+    surfaceRaised = Color(0xFF18213A),
+    textPrimary = Color(0xFFF5F7FF),
+    textMuted = Color(0xFF9AA5BD),
+    dividerColor = Color(0xFF252E45),
+    isDark = true
+)
+
+private val LocalImiPalette = staticCompositionLocalOf { LightImiPalette }
+
+val Blue = Color(0xFF2563EB)
 val Purple = Color(0xFF6C3DFF)
-val TextPrimary = Color(0xFFF5F7FF)
-val TextMuted = Color(0xFF9AA5BD)
-val DividerColor = Color(0xFF252E45)
+val Teal = Color(0xFF14B8A6)
+val ErrorColor = Color(0xFFEF4444)
+val SuccessColor = Color(0xFF10B981)
 
-private val DarkColors = darkColorScheme(
+val Background: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.background
+
+val Surface: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.surface
+
+val SurfaceRaised: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.surfaceRaised
+
+val TextPrimary: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.textPrimary
+
+val TextMuted: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.textMuted
+
+val DividerColor: Color
+    @Composable @ReadOnlyComposable get() = LocalImiPalette.current.dividerColor
+
+private val LightColors = lightColorScheme(
     primary = Blue,
     secondary = Purple,
-    background = Background,
-    surface = Surface,
+    tertiary = Teal,
+    background = Color(0xFFFFFFFF),
+    surface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFFF1F5F9),
     onPrimary = Color.White,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary
+    onSecondary = Color.White,
+    onBackground = Color(0xFF0F172A),
+    onSurface = Color(0xFF0F172A),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFE2E8F0),
+    error = ErrorColor
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF3D6BFF),
+    secondary = Purple,
+    tertiary = Teal,
+    background = Color(0xFF07090F),
+    surface = Color(0xFF111626),
+    surfaceVariant = Color(0xFF18213A),
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onBackground = Color(0xFFF5F7FF),
+    onSurface = Color(0xFFF5F7FF),
+    onSurfaceVariant = Color(0xFF9AA5BD),
+    outline = Color(0xFF252E45),
+    error = Color(0xFFFF6B6B)
+)
+
+private val ImiTypography = Typography(
+    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp),
+    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 21.sp),
+    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp)
+)
+
+private val ImiShapes = Shapes(
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp)
 )
 
 @Composable
-fun IMITheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = DarkColors,
-        typography = MaterialTheme.typography,
-        content = content
-    )
+fun IMITheme(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val palette = if (darkTheme) DarkImiPalette else LightImiPalette
+    val colors = if (darkTheme) DarkColors else LightColors
+    CompositionLocalProvider(LocalImiPalette provides palette) {
+        MaterialTheme(
+            colorScheme = colors,
+            typography = ImiTypography,
+            shapes = ImiShapes,
+            content = content
+        )
+    }
 }

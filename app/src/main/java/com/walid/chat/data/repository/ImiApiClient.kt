@@ -1,5 +1,8 @@
 package com.walid.chat.data.repository
 
+import android.os.SystemClock
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.walid.chat.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -8,9 +11,15 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import java.io.IOException
+
+class ImiApiException(
+    message: String,
+    val statusCode: Int? = null,
+    val isUnauthorized: Boolean = false,
+    val isServerUnavailable: Boolean = false,
+    cause: Throwable? = null
+) : IOException(message, cause)
 
 /** Bearer-authenticated client for the IMI server API. */
 class ImiApiClient(
@@ -19,24 +28,128 @@ class ImiApiClient(
 ) {
     private val baseUrl = baseUrl.trim().trimEnd('/')
 
+    fun isConfigured(): Boolean = baseUrl.isNotBlank()
+
     suspend fun post(path: String, idToken: String, payloadJson: String): JsonObject =
         withContext(Dispatchers.IO) {
             val request = ImiApiHttp.buildRequest(baseUrl, path, idToken, payloadJson)
-            httpClient.newCall(request).execute().use { response ->
-                ImiApiHttp.parseResponse(response.code, response.body?.string().orEmpty())
+            try {
+                httpClient.newCall(request).execute().use { response ->
+                    ImiApiHttp.parseResponse(response.code, response.body?.string().orEmpty())
+                }
+            } catch (error: ImiApiException) {
+                throw error
+            } catch (error: IOException) {
+                throw ImiApiException(
+                    message = "الخادم غير متاح حالياً؛ تحقق من اتصال الشبكة أو عنوان الخادم.",
+                    isServerUnavailable = true,
+                    cause = error
+                )
             }
         }
+
+    suspend fun postWithTokenRefresh(
+        path: String,
+        payloadJson: String,
+        fetchToken: suspend (forceRefresh: Boolean) -> String?
+    ): JsonObject {
+        val initialToken = fetchToken(false)?.takeIf { it.isNotBlank() }
+            ?: fetchToken(true)?.takeIf { it.isNotBlank() }
+            ?: throw ImiApiException(
+                message = "انتهت جلسة الدخول؛ أعد تسجيل الدخول ثم حاول مجدداً.",
+                statusCode = 401,
+                isUnauthorized = true
+            )
+
+        return try {
+            post(path, initialToken, payloadJson)
+        } catch (error: ImiApiException) {
+            if (!error.isUnauthorized) throw error
+            val refreshedToken = fetchToken(true)?.takeIf { it.isNotBlank() }
+                ?: throw error
+            post(path, refreshedToken, payloadJson)
+        }
+    }
+
+    /**
+     * Reads authoritative server epoch time from the HTTP `Date` response header
+     * without trusting the device's wall clock. Redirects (e.g. HTTP 302 captive
+     * portals) are rejected so callers fall back safely to Firestore snapshot time.
+     */
+    suspend fun fetchServerTimeMillis(): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanBase = baseUrl.trim().trimEnd('/')
+            val targetUrl = if (cleanBase.isNotBlank()) {
+                val root = cleanBase.toHttpUrlOrNull()
+                    ?: throw IllegalStateException("عنوان خادم IMI غير مضبوط.")
+                require(root.isHttps) { "يجب أن يستخدم خادم IMI اتصال HTTPS." }
+                root.newBuilder().addPathSegments("api/v1/status").build()
+            } else {
+                "https://firestore.googleapis.com/".toHttpUrlOrNull()!!
+            }
+            val request = Request.Builder()
+                .url(targetUrl)
+                .head()
+                .build()
+            val noRedirectClient = httpClient.newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build()
+            val t0 = SystemClock.elapsedRealtime()
+            noRedirectClient.newCall(request).execute().use { response ->
+                val t1 = SystemClock.elapsedRealtime()
+                if (response.isRedirect || response.code in 300..399) {
+                    throw IllegalStateException("ترويسة Date مرفوضة بسبب إعادة توجيه HTTP ${response.code}.")
+                }
+                val dateHeader = response.headers.getDate("Date")
+                    ?: throw IllegalStateException("لا توجد ترويسة Date من الخادم.")
+                val halfRtt = ((t1 - t0).coerceAtLeast(0L)) / 2L
+                dateHeader.time + halfRtt
+            }
+        }
+    }
+
+    companion object {
+        const val CALLS_BACKEND_SUPPORTED = false
+        const val NOTIFICATIONS_DISPATCH_SUPPORTED = false
+    }
 }
 
 internal object ImiApiHttp {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    /**
+     * Strict allowlist matching only real, non-Storage POST routes present in `web/src/app/api/v1/`.
+     */
+    internal val allowedPaths = setOf(
+        "/api/v1/status",
+        "/api/v1/account/delete",
+        "/api/v1/friends/requests",
+        "/api/v1/friends/requests/accept",
+        "/api/v1/friends/requests/reject",
+        "/api/v1/friends/remove",
+        "/api/v1/users/block",
+        "/api/v1/users/unblock",
+        "/api/v1/conversations/direct",
+        "/api/v1/conversations/groups",
+        "/api/v1/conversations/groups/members",
+        "/api/v1/reels/review",
+        "/api/v1/teachers/applications",
+        "/api/v1/teachers/profile",
+        "/api/v1/admin/teachers/review",
+        "/api/v1/admin/curriculum/publish"
+    )
+
     fun buildRequest(baseUrl: String, path: String, idToken: String, payloadJson: String): Request {
         require(idToken.isNotBlank()) { "جلسة Firebase غير صالحة؛ أعد تسجيل الدخول." }
-        require(path == "/api/v1/status" || path == "/api/v1/conversations/direct") {
+        require(path in allowedPaths) {
             "مسار API غير مسموح لهذا العميل."
         }
-        val root = baseUrl.toHttpUrlOrNull()
+        val cleanBase = baseUrl.trim().trimEnd('/')
+        if (cleanBase.isBlank()) {
+            throw IllegalStateException("الخادم غير متاح: عنوان خادم IMI غير مضبوط. أعد البناء مع IMI_API_BASE_URL.")
+        }
+        val root = cleanBase.toHttpUrlOrNull()
             ?: throw IllegalStateException("عنوان خادم IMI غير مضبوط. أعد البناء مع IMI_API_BASE_URL.")
         require(root.isHttps) { "يجب أن يستخدم خادم IMI اتصال HTTPS." }
         require(root.encodedPath == "/" && root.encodedQuery == null && root.encodedFragment == null
@@ -56,7 +169,17 @@ internal object ImiApiHttp {
         val json = try {
             JsonParser.parseString(responseBody).asJsonObject
         } catch (_: Exception) {
-            throw IOException("تعذر فهم استجابة خادم IMI (HTTP $statusCode).")
+            val isServerDown = statusCode >= 500 || statusCode == 404
+            throw ImiApiException(
+                message = if (isServerDown) {
+                    "الخادم غير متاح حالياً (HTTP $statusCode)."
+                } else {
+                    "تعذر فهم استجابة خادم IMI (HTTP $statusCode)."
+                },
+                statusCode = statusCode,
+                isUnauthorized = statusCode == 401,
+                isServerUnavailable = isServerDown
+            )
         }
         if (statusCode !in 200..299 || !(json.get("ok")?.asBoolean == true)) {
             val serverMessage = json.get("error")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
@@ -64,16 +187,24 @@ internal object ImiApiHttp {
                 Regex("[\\u0600-\\u06FF]").containsMatchIn(serverMessage) -> serverMessage
                 statusCode == 401 -> "انتهت جلسة الدخول؛ أعد تسجيل الدخول ثم حاول مجدداً."
                 statusCode == 403 -> "ليست لديك صلاحية لتنفيذ هذا الإجراء."
-                statusCode == 404 -> "الخدمة المطلوبة غير متاحة على خادم IMI."
+                statusCode == 404 -> "الخادم غير متاح أو الخدمة المطلوبة غير موجودة."
                 statusCode == 409 -> "تعذر إتمام الطلب بسبب تعارض في البيانات."
                 statusCode == 413 -> "حجم الطلب أكبر من الحد المسموح."
                 statusCode == 429 -> "أرسلت طلبات كثيرة؛ انتظر قليلاً ثم حاول."
-                statusCode >= 500 -> "خادم IMI يواجه مشكلة مؤقتة؛ حاول لاحقاً."
+                statusCode >= 500 -> "الخادم غير متاح حالياً بسبب مشكلة مؤقتة؛ حاول لاحقاً."
                 else -> "رفض خادم IMI الطلب (HTTP $statusCode)."
             }
-            throw IOException(message)
+            throw ImiApiException(
+                message = message,
+                statusCode = statusCode,
+                isUnauthorized = statusCode == 401,
+                isServerUnavailable = statusCode >= 500 || statusCode == 404
+            )
         }
         return json.getAsJsonObject("data")
-            ?: throw IOException("استجابة خادم IMI لا تحتوي على بيانات صالحة.")
+            ?: throw ImiApiException(
+                message = "استجابة خادم IMI لا تحتوي على بيانات صالحة.",
+                statusCode = statusCode
+            )
     }
 }

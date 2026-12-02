@@ -1,0 +1,39 @@
+package com.walid.chat.core
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PhoneContactsHelperTest {
+
+    @Test
+    fun normalizesAndPersistsPhoneNumberOncePerUid() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val uid = "uid_phone_test_1"
+        assertFalse(PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, uid))
+
+        PhoneDirectoryPreferences.savePhone(context, uid, "+212 612-345-678")
+        assertTrue(PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, uid))
+        assertEquals("+212612345678", PhoneDirectoryPreferences.getPhone(context, uid))
+        assertTrue(PhoneDirectoryPreferences.phonesMatch("+212612345678", "0612345678"))
+    }
+
+    @Test
+    fun formatsAndParsesWhatsAppLocationMessage() {
+        val formatted = LocationShareHelper.formatLocationMessage(33.57310, -7.58980)
+        val parsed = LocationShareHelper.parseLocationMessage(formatted)
+        assertNotNull(parsed)
+        assertEquals(33.57310, parsed!!.latitude, 0.0001)
+        assertEquals(-7.58980, parsed.longitude, 0.0001)
+        assertEquals("https://maps.google.com/?q=33.57310,-7.58980", parsed.mapsUrl)
+    }
+}

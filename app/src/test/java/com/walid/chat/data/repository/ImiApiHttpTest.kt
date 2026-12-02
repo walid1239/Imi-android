@@ -74,6 +74,58 @@ class ImiApiHttpTest {
         assertError("انتظر قليلاً", 429, """{"ok":false,"error":"انتظر قليلاً قبل نشر حالة أخرى."}""")
     }
 
+    @Test
+    fun allowsOnlyRealServerBackedPathsAndRejectsInventedRoutes() {
+        val realExistingPaths = setOf(
+            "/api/v1/status",
+            "/api/v1/account/delete",
+            "/api/v1/friends/requests",
+            "/api/v1/friends/requests/accept",
+            "/api/v1/friends/requests/reject",
+            "/api/v1/friends/remove",
+            "/api/v1/users/block",
+            "/api/v1/users/unblock",
+            "/api/v1/conversations/direct",
+            "/api/v1/conversations/groups",
+            "/api/v1/conversations/groups/members",
+            "/api/v1/reels/review",
+            "/api/v1/teachers/applications",
+            "/api/v1/teachers/profile",
+            "/api/v1/admin/teachers/review",
+            "/api/v1/admin/curriculum/publish"
+        )
+        assertEquals(realExistingPaths, ImiApiHttp.allowedPaths)
+
+        realExistingPaths.forEach { path ->
+            val req = ImiApiHttp.buildRequest("https://imi.example.test", path, "tok", "{}")
+            assertEquals("https://imi.example.test$path", req.url.toString())
+        }
+
+        val inventedOrStoragePaths = listOf(
+            "/api/v1/calls/start",
+            "/api/v1/calls/turn-credentials",
+            "/api/v1/calls/state",
+            "/api/v1/academy/teachers/profile",
+            "/api/v1/academy/live-sessions",
+            "/api/v1/academy/live-sessions/status",
+            "/api/v1/academy/videos",
+            "/api/v1/academy/videos/decision",
+            "/api/v1/academy/reactions",
+            "/api/v1/notifications/token",
+            "/api/v1/notifications/push",
+            "/api/v1/reels/prepare",
+            "/api/v1/reels/submit"
+        )
+        inventedOrStoragePaths.forEach { path ->
+            try {
+                ImiApiHttp.buildRequest("https://imi.example.test", path, "tok", "{}")
+                fail("Expected non-existent/invented path $path to be rejected")
+            } catch (error: IllegalArgumentException) {
+                assertTrue(error.message!!.contains("مسار API"))
+            }
+        }
+    }
+
     private fun assertError(expected: String, status: Int, body: String) {
         try {
             ImiApiHttp.parseResponse(status, body)

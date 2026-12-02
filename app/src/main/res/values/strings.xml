@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IMI</string>
+    <string name="nav_chats">الرئيسية</string>
+    <string name="nav_status">الحالات</string>
+    <string name="nav_reels">Reels</string>
+    <string name="nav_academy">الأكاديمية</string>
+    <string name="nav_calls">المكالمات</string>
+    <string name="nav_profile">حسابي</string>
+    <string name="offline_banner">لا يوجد اتصال بالإنترنت — ستُستأنف المزامنة تلقائياً عند عودة الشبكة</string>
+    <string name="auth_title">IMI</string>
+    <string name="auth_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="theme_settings_title">الوضع الليلي والمظهر</string>
+    <string name="theme_light_label">نهاري (فاتح)</string>
+    <string name="theme_dark_label">الوضع الليلي</string>
+    <string name="theme_system_label">حسب النظام</string>
+</resources>

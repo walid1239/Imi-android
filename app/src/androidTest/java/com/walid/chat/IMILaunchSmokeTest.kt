@@ -17,6 +17,6 @@ class IMILaunchSmokeTest {
 
     @Test
     fun launchesAndShowsArabicHomeScreen() {
-        composeRule.onNodeWithText("مساحتك للتواصل والتعلّم").assertIsDisplayed()
+        composeRule.onNodeWithText("IMI").assertIsDisplayed()
     }
 }

@@ -3,6 +3,7 @@ package com.walid.chat.data.repository
 import android.net.Uri
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
+import com.walid.chat.data.model.ConversationSignals
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -11,9 +12,19 @@ import kotlinx.coroutines.flow.Flow
  */
 interface ChatRepository {
     suspend fun getChats(): Result<List<Chat>>
+    fun observeChats(): Flow<Result<List<Chat>>>
     fun observeMessages(chatId: String): Flow<Result<List<ChatMessage>>>
+    fun observeConversationSignals(chatId: String, otherUid: String?): Flow<ConversationSignals>
     suspend fun loadOlderMessages(chatId: String, before: ChatMessage): Result<List<ChatMessage>>
     suspend fun sendMessage(chatId: String, text: String): Result<Unit>
+    suspend fun sendMessageWithClientTracking(
+        chatId: String,
+        text: String,
+        clientMessageId: String,
+        replyToId: String? = null,
+        replyToText: String? = null,
+        replyToSender: String? = null
+    ): Result<Unit>
     suspend fun sendMediaMessage(
         chatId: String,
         uri: Uri,
@@ -22,4 +33,11 @@ interface ChatRepository {
         sizeBytes: Long,
         caption: String = ""
     ): Result<Unit>
+    suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit>
+    suspend fun markMessageDelivered(chatId: String, messageId: String): Result<Unit>
+    suspend fun markConversationRead(chatId: String, messageId: String): Result<Unit>
+    suspend fun getMediaDownloadUrl(storagePath: String): Result<String>
+    suspend fun setTyping(chatId: String, typing: Boolean): Result<Unit>
+    suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit>
+    suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String>
 }

@@ -1,10 +1,5 @@
 package com.walid.chat.ui
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,11 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,14 +25,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.storage.FirebaseStorage
+import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.SafeIntentHelper
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.PublicProfile
 import com.walid.chat.data.repository.FirebaseChatRepository
 import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 private val CloudBg = Color(0xFF07090F)
 private val CloudSurface = Color(0xFF171E2D)
@@ -65,42 +60,6 @@ internal fun FirebaseChatsScreen() {
     var searching by remember { mutableStateOf(false) }
     var creatingChatUid by remember { mutableStateOf<String?>(null) }
     var searchError by remember { mutableStateOf<String?>(null) }
-
-    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val chatId = selectedChat?.id
-        val repo = repository
-        if (uri != null && chatId != null && repo != null && !sending) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            var fileName = "attachment"
-            var sizeBytes = -1L
-            context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (nameIndex >= 0) fileName = cursor.getString(nameIndex) ?: fileName
-                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) sizeBytes = cursor.getLong(sizeIndex)
-                }
-            }
-            val contentType = context.contentResolver.getType(uri).orEmpty()
-            sending = true
-            errorText = null
-            scope.launch {
-                repo.sendMediaMessage(chatId, uri, contentType, fileName, sizeBytes).fold(
-                    onSuccess = { errorText = null },
-                    onFailure = { errorText = it.localizedMessage ?: "تعذر إرسال المرفق" }
-                )
-                sending = false
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         try {
@@ -228,7 +187,7 @@ internal fun FirebaseChatsScreen() {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { selectedChat = null; errorText = null }) {
-                    Icon(Icons.Filled.ArrowForward, "رجوع", tint = CloudText)
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, "رجوع", tint = CloudText)
                 }
                 Text(selectedChat?.title ?: "محادثة", color = CloudText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
@@ -264,28 +223,19 @@ internal fun FirebaseChatsScreen() {
                                     Text("مرفق: ${item.type}", color = CloudText)
                                 }
                                 if (item.mediaPath != null) {
-                                    var downloadUrl by remember(item.id) { mutableStateOf<String?>(null) }
-                                    var mediaLoadFailed by remember(item.id) { mutableStateOf(false) }
-                                    LaunchedEffect(item.mediaPath) {
-                                        try {
-                                            downloadUrl = FirebaseStorage.getInstance().reference
-                                                .child(item.mediaPath)
-                                                .downloadUrl
-                                                .await()
-                                                .toString()
-                                        } catch (_: Exception) {
-                                            mediaLoadFailed = true
-                                        }
-                                    }
-                                    if (downloadUrl != null) {
+                                    val directUrl = item.mediaPath.trim()
+                                        .takeIf { InputSanitizer.isAllowedExternalHttpsUrl(it) }
+                                    if (directUrl != null) {
                                         TextButton(onClick = {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                                            if (!SafeIntentHelper.openExternalHttpsUrl(context, directUrl)) {
+                                                errorText = "تعذر فتح رابط المرفق على هذا الجهاز."
+                                            }
                                         }) {
                                             Text("فتح ${item.fileName ?: "المرفق"}", color = CloudText)
                                         }
                                     } else {
                                         Text(
-                                            if (mediaLoadFailed) "تعذر تحميل المرفق" else "جارٍ تجهيز المرفق…",
+                                            "عرض المرفق غير متاح حالياً",
                                             color = CloudMuted,
                                             fontSize = 11.sp
                                         )
@@ -302,14 +252,8 @@ internal fun FirebaseChatsScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     enabled = selectedChat != null && !sending,
-                    onClick = {
-                        mediaPicker.launch(arrayOf(
-                            "image/jpeg", "image/png", "image/webp",
-                            "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/webm",
-                            "video/mp4", "video/webm"
-                        ))
-                    }
-                ) { Icon(Icons.Filled.AttachFile, "إرفاق صورة أو صوت أو فيديو", tint = CloudBlue) }
+                    onClick = { errorText = "إرسال المرفقات غير متاح حالياً." }
+                ) { Icon(Icons.Filled.AttachFile, "إرفاق ملف غير متاح حالياً", tint = CloudBlue) }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it.take(1000) },
@@ -333,7 +277,7 @@ internal fun FirebaseChatsScreen() {
                             sending = false
                         }
                     }
-                ) { Icon(Icons.Filled.Send, "إرسال", tint = CloudBlue) }
+                ) { Icon(Icons.AutoMirrored.Filled.Send, "إرسال", tint = CloudBlue) }
             }
         }
         if (showSearch) {

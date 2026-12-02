@@ -84,6 +84,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:rate-limit
       - run: npm run test:academy
+      - run: npm run test:calls
       - run: npm run test:academy-contract-docs
       - run: npm run build
       - run: npm run test:health

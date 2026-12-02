@@ -90,6 +90,15 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all {
+                // Robolectric downloads android-all-instrumented at test runtime,
+                // outside Gradle's repository resolution. Use Google's Maven Central
+                // mirror so CI is not dependent on repo1.maven.org availability.
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2"
+                )
+            }
         }
     }
 }

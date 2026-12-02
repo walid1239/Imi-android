@@ -640,7 +640,7 @@ class WebRtcCallController(
 
         candidatesJob = scope.launch {
             signaling.observeRemoteCandidates(callId).collect { candidate ->
-                if (isCurrentIceCandidateRevision(candidate.revision, activeIceRevision) {
+                if (isCurrentIceCandidateRevision(candidate.revision, activeIceRevision)) {
                     peerSession?.addRemoteIceCandidate(candidate)
                 }
             }
@@ -676,6 +676,8 @@ class WebRtcCallController(
         doc: CallSessionDocument
     ) {
         val offer = doc.offer ?: return
+        if (offer.revision <= 0 || offer.revision < activeIceRevision) return
+        if (offer.revision != activeIceRevision) beginLocalIceRevision(offer.revision)
         val myUid = signaling.currentUid()
         if (!myUid.isNullOrBlank() && offer.from == myUid) return
         val offerKey = "${offer.from}:${offer.revision}:${offer.sdp.hashCode()}"
@@ -686,8 +688,6 @@ class WebRtcCallController(
             return
         }
 
-        appliedRemoteOfferKey = offerKey
-        publishLocalIceRevision(callId, offer.revision)
         runCatching {
             if (!session.isSignalingStable() && isPolite) {
                 session.rollbackLocalDescription()
@@ -704,6 +704,8 @@ class WebRtcCallController(
             if (shouldAdvanceToConnecting) {
                 currentSignalingState = CallSignalingState.CONNECTING
             }
+            appliedRemoteOfferKey = offerKey
+            publishLocalIceRevision(callId, offer.revision)
         }.onFailure {
             setErrorState("تعذر الاتصال بسبب الشبكة")
         }
@@ -711,6 +713,7 @@ class WebRtcCallController(
 
     private suspend fun handleRemoteAnswerIfReady(session: PeerMediaSession, doc: CallSessionDocument) {
         val answer = doc.answer ?: return
+        if (answer.revision <= 0 || answer.revision != activeIceRevision) return
         val myUid = signaling.currentUid()
         if (!myUid.isNullOrBlank() && answer.from == myUid) return
         val answerKey = "${answer.from}:${answer.revision}:${answer.sdp.hashCode()}"

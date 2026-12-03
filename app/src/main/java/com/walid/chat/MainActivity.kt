@@ -86,14 +86,14 @@ class MainActivity : ComponentActivity() {
                     }
                     SessionCheckResult.EmailVerificationRequired -> {
                         signedInUid = null
-                        pushSyncTriggered = false
+                        pushSyncTriggeredForUid = null
                         if (isInitialCheck) {
                             authNotice = FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE
                         }
                     }
                     SessionCheckResult.SignedOut -> {
                         signedInUid = null
-                        pushSyncTriggered = false
+                        pushSyncTriggeredForUid = null
                     }
                 }
             }

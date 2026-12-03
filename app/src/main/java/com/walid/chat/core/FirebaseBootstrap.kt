@@ -118,7 +118,7 @@ object FirebaseBootstrap {
                         PushTokenPreferences.markRegistered(appContext, false)
                         syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
                     } else {
-                        revokeTokenBeforeAccountSwitch(appContext, FirebaseApp.getInstance(), activeUid)
+                        revokeTokenBeforeAccountSwitch(appContext, activeUid)
                     }
                 }
                 return

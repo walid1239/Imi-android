@@ -29,6 +29,7 @@ import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.SessionCheckResult
 import com.walid.chat.core.ThemePreferences
 import com.walid.chat.core.UserProfileCachePreferences
+import com.walid.chat.core.OutboxSyncWorker
 import com.walid.chat.ui.AuthScreen
 import com.walid.chat.ui.IMIApp
 import com.walid.chat.ui.theme.IMITheme
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         if (pushSyncTriggeredForUid != result.uid) {
                             pushSyncTriggeredForUid = result.uid
                             FirebaseBootstrap.syncPushTokenIfSignedIn(applicationContext)
+                            OutboxSyncWorker.enqueueSync(applicationContext)
                         }
                     }
                     SessionCheckResult.AnonymousRejected -> {

@@ -16,6 +16,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val expectedUid = intent.getStringExtra(ImiNotificationHelper.EXTRA_ACCOUNT_UID)
+        val activeUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+        if (!isNotificationActionForActiveAccount(expectedUid, activeUid)) return
 
         if (action == ImiNotificationHelper.ACTION_DECLINE_CALL) {
             val callId = intent.getStringExtra(ImiNotificationHelper.EXTRA_CALL_ID) ?: return

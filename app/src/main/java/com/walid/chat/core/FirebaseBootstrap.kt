@@ -86,9 +86,14 @@ object FirebaseBootstrap {
 
     fun syncPushTokenIfSignedIn(context: Context) {
         val appContext = context.applicationContext ?: context
+        val activeUid = runCatching {
+            val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: return
+            (SessionGuard.evaluate(FirebaseAuth.getInstance(app).currentUser) as? SessionCheckResult.Valid)?.uid
+        }.getOrNull() ?: return
         val cachedToken = PushTokenPreferences.getToken(appContext)
         if (!cachedToken.isNullOrBlank()) {
-            if (!PushTokenPreferences.isRegistered(appContext)) {
+            if (!PushTokenPreferences.isRegisteredFor(appContext, activeUid)) {
                 syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
             }
             return
@@ -140,7 +145,7 @@ object FirebaseBootstrap {
                 docRef.set(FcmTokenDocumentContract.buildCreateFields(cleanToken, now))
             }
             task.addOnSuccessListener {
-                PushTokenPreferences.markRegistered(appContext, true)
+                PushTokenPreferences.markRegistered(appContext, true, uid)
             }.addOnFailureListener { err ->
                 Log.w(TAG, "FCM Firestore token sync failed: ${err.message}")
             }

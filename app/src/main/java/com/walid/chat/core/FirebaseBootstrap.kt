@@ -132,7 +132,7 @@ object FirebaseBootstrap {
     private fun revokeTokenBeforeAccountSwitch(context: Context, activeUid: String) {
         FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { deletion ->
             val currentUid = runCatching {
-                (SessionGuard.evaluate(FirebaseAuth.getInstance(app).currentUser) as? SessionCheckResult.Valid)?.uid
+                (SessionGuard.evaluate(FirebaseAuth.getInstance(FirebaseApp.getInstance()).currentUser) as? SessionCheckResult.Valid)?.uid
             }.getOrNull()
             if (currentUid != activeUid) return@addOnCompleteListener
             if (deletion.isSuccessful) {

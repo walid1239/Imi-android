@@ -491,7 +491,17 @@ async function sendChatPush(
       continue;
     }
 
-    const notificationRef = db.collection("users").doc(recipientUid).collection("notifications").doc();
+    // Deterministic per-recipient ID makes repeated push requests idempotent.
+    const notificationId = createHash("sha256")
+      .update(`${chatId}:${messageId}:${recipientUid}`)
+      .digest("hex");
+    const notificationRef = db.collection("users").doc(recipientUid)
+      .collection("notifications").doc(`message_${notificationId}`);
+    const existingNotification = await notificationRef.get();
+    if (existingNotification.exists) {
+      skippedCount += 1;
+      continue;
+    }
     const tokenDocs = tokenSnapshot.docs.filter(doc => {
       const token = doc.get("token");
       return typeof token === "string" && token.length > 20 && token === doc.id;

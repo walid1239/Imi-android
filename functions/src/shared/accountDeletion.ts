@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 interface DocumentReferenceLike {
   path: string;
   delete(): Promise<unknown>;
+  collection(name: string): CollectionLike;
 }
 interface DocumentSnapshotLike {
   id: string;
@@ -107,6 +108,7 @@ export async function cleanupAccountData(
   const directConversations: DocumentReferenceLike[] = [];
   const emptyGroups: DocumentReferenceLike[] = [];
   const groupUpdates: Array<{ ref: DocumentReferenceLike; participants: string[]; admins: string[]; ownerUid: string | null }> = [];
+  const retainedGroupUserRefs: DocumentReferenceLike[] = [];
 
   for (const conversation of conversations.docs) {
     const participants = conversation.get("participants");
@@ -123,6 +125,9 @@ export async function cleanupAccountData(
         emptyGroups.push(conversation.ref);
         storagePrefixes.add(`conversations/${id}/`);
       } else {
+        for (const subcollection of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
+          retainedGroupUserRefs.push(conversation.ref.collection(subcollection).doc(uid));
+        }
         groupUpdates.push({
           ref: conversation.ref,
           participants: remaining,
@@ -176,6 +181,8 @@ export async function cleanupAccountData(
     db.doc(`teacherApplications/${uid}`).delete(),
     db.doc(`teacherProfiles/${uid}`).delete(),
     db.doc(`reportRateLimits/${uid}`).delete(),
+    db.doc(`statusRateLimits/${uid}`).delete(),
+    ...retainedGroupUserRefs.map(ref => ref.delete()),
   ]);
 
   const rateLimitRefs = RATE_LIMIT_OPERATIONS.map(operation => {

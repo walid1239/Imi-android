@@ -126,7 +126,7 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
 
   await cleanupAccountData(harness.db, harness.bucket, "teacher_123");
   assert.equal(harness.state.storageObjectsDeleted, 1);
-  assert.equal(harness.state.recursiveDeleteCalls, 6);
+  assert.equal(harness.state.recursiveDeleteCalls, 7);
   assert.ok(harness.state.documentDeleteCalls > 0);
   for (const name of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
     assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));

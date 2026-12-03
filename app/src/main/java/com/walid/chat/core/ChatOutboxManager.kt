@@ -142,6 +142,12 @@ class ChatOutboxManager(context: Context) {
         saveAll(emptyList())
     }
 
+    @Synchronized
+    fun clearForUid(uid: String) {
+        if (uid.isBlank()) return
+        saveAll(loadAll().filterNot { it.senderUid == uid })
+    }
+
     private fun updateStatus(clientMessageId: String, status: MessageDeliveryStatus) {
         val current = loadAll().toMutableList()
         val index = current.indexOfFirst { it.clientMessageId == clientMessageId }

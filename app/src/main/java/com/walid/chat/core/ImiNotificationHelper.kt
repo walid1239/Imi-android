@@ -13,6 +13,7 @@ object ImiNotificationHelper {
     const val EXTRA_CHAT_ID = "imi_extra_chat_id"
     const val EXTRA_MESSAGE_ID = "imi_extra_message_id"
     const val EXTRA_CALL_ID = "imi_extra_call_id"
+    const val EXTRA_ACCOUNT_UID = "imi_extra_account_uid"
     const val KEY_TEXT_REPLY = "imi_key_text_reply"
 
     const val ACTION_DIRECT_REPLY = "com.walid.chat.action.DIRECT_REPLY"
@@ -67,3 +68,7 @@ object ImiNotificationHelper {
         nm.cancel(callNotificationId(callId, callId))
     }
 }
+
+
+internal fun isNotificationActionForActiveAccount(expectedUid: String?, activeUid: String?): Boolean =
+    !expectedUid.isNullOrBlank() && expectedUid == activeUid

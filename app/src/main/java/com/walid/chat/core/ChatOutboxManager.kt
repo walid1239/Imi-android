@@ -180,3 +180,10 @@ class ChatOutboxManager(context: Context) {
         }
     }
 }
+
+
+internal fun visibleOutboxItemsForAccount(
+    items: List<OutboxMessageItem>,
+    chatId: String,
+    uid: String
+): List<OutboxMessageItem> = items.filter { it.chatId == chatId && it.senderUid == uid }

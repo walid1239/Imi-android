@@ -193,14 +193,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Live Firebase Android smoke tests are intentionally skipped in CI.
-      # Never create test accounts or write test data to the real Firebase project.
-      - name: Skip live-Firebase Android smoke test
-        if: steps.firebase_config.outputs.configured == 'true'
-        run: echo "Skipped device launch to prevent anonymous Auth writes to the real Firebase project."
-
+      # The instrumentation suite only launches MainActivity and asserts the Arabic UI.
+      # It does not create Auth accounts or write to the configured Firebase project.
       - name: Run IMI on Android emulator
-        if: steps.firebase_config.outputs.configured != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'

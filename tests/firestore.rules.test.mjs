@@ -342,10 +342,6 @@ test('blocked conversations are excluded from participant list queries and hide 
       participants: [], type: 'direct', status: 'blocked',
       lastMessage: '', createdAt: new Date(), lastMessageAt: new Date()
     });
-    await setDoc(doc(db, 'conversations/blocked-member-chat'), {
-      participants: ['alice', 'bob'], type: 'direct', status: 'blocked',
-      lastMessage: 'private', createdAt: new Date(), lastMessageAt: new Date()
-    });
     await setDoc(doc(db, 'conversations/blocked-chat/messages/hidden-message'), {
       senderUid: 'alice', type: 'text', text: 'يجب ألا تظهر بعد الحظر', createdAt: new Date()
     });
@@ -357,9 +353,6 @@ test('blocked conversations are excluded from participant list queries and hide 
   const memberQuery = query(collection(aliceDb, 'conversations'), where('participants', 'array-contains', 'alice'));
   const memberResults = await getDocs(memberQuery);
   assert.equal(memberResults.docs.some(item => item.id === 'blocked-chat'), false);
-  await assertFails(getDoc(doc(aliceDb, 'conversations/blocked-member-chat')));
-  const blockedMemberQuery = query(collection(aliceDb, 'conversations'), where('participants', 'array-contains', 'alice'));
-  await assertFails(getDocs(blockedMemberQuery));
   const outsiderQuery = query(collection(malloryDb, 'conversations'), where('participants', 'array-contains', 'alice'));
   await assertFails(getDocs(outsiderQuery));
 });

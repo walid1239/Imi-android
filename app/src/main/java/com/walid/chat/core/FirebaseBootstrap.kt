@@ -105,7 +105,7 @@ object FirebaseBootstrap {
                         .document(cachedToken)
                 }.getOrNull()
                 if (oldTokenRef == null) {
-                    revokeTokenBeforeAccountSwitch(appContext, FirebaseApp.getInstance(), activeUid)
+                    revokeTokenBeforeAccountSwitch(appContext, activeUid)
                     return
                 }
                 oldTokenRef.delete().addOnCompleteListener { deletion ->
@@ -149,8 +149,8 @@ object FirebaseBootstrap {
         }
     }
 
-    private fun revokeTokenBeforeAccountSwitch(context: Context, app: FirebaseApp, activeUid: String) {
-        FirebaseMessaging.getInstance(app).deleteToken().addOnCompleteListener { deletion ->
+    private fun revokeTokenBeforeAccountSwitch(context: Context, activeUid: String) {
+        FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { deletion ->
             val currentUid = runCatching {
                 (SessionGuard.evaluate(FirebaseAuth.getInstance(app).currentUser) as? SessionCheckResult.Valid)?.uid
             }.getOrNull()

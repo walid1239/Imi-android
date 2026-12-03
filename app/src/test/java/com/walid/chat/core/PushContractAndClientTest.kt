@@ -18,8 +18,8 @@ import org.robolectric.annotation.Config
 class PushContractAndClientTest {
 
     @Test
-    fun chatPushEndpointIsAllowlistedAndSupportedByTheServerContract() {
-        assertTrue(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+    fun chatPushEndpointIsAllowlistedButDispatchWaitsForPreviewDeployment() {
+        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
         val request = ImiApiHttp.buildRequest(
             "https://imi-api-preview.vercel.app",
             "/api/v1/notifications/push",

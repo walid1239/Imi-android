@@ -76,6 +76,9 @@ import com.walid.chat.core.ImiStrings
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PhoneDirectoryPreferences
 import com.walid.chat.core.ServerErrorMapper
+import com.walid.chat.core.ChatOutboxManager
+import com.walid.chat.core.PushTokenPreferences
+import com.walid.chat.core.UserProfileCachePreferences
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
@@ -523,7 +526,12 @@ internal fun ProfileNotificationsScreen(
                         deleteError = null
                         scope.launch {
                             repository.deleteMyAccount(context, deleteConfirmText)
-                                .onSuccess { showDeleteDialog = false }
+                                .onSuccess {
+                                    ChatOutboxManager.getInstance(context).clearForUid(uid)
+                                    UserProfileCachePreferences.clear(context, uid)
+                                    PushTokenPreferences.markRegistered(context, false)
+                                    showDeleteDialog = false
+                                }
                                 .onFailure { err ->
                                     deleteError = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لتنفيذ حذف الحساب.")
                                 }

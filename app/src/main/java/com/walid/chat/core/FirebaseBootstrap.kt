@@ -95,6 +95,34 @@ object FirebaseBootstrap {
         }.getOrNull() ?: return
         val cachedToken = PushTokenPreferences.getToken(appContext)
         if (!cachedToken.isNullOrBlank()) {
+            val previousUid = PushTokenPreferences.getRegisteredUid(appContext)
+            if (shouldUnregisterPushTokenForAccountSwitch(previousUid, activeUid)) {
+                val oldTokenRef = runCatching {
+                    FirestoreProvider.get(appContext)
+                        .collection("users")
+                        .document(previousUid!!)
+                        .collection("fcmTokens")
+                        .document(cachedToken)
+                }.getOrNull()
+                if (oldTokenRef == null) {
+                    revokeTokenBeforeAccountSwitch(appContext, FirebaseApp.getInstance(), activeUid)
+                    return
+                }
+                oldTokenRef.delete().addOnCompleteListener { deletion ->
+                    val currentUid = runCatching {
+                        (SessionGuard.evaluate(FirebaseAuth.getInstance(FirebaseApp.getInstance()).currentUser)
+                            as? SessionCheckResult.Valid)?.uid
+                    }.getOrNull()
+                    if (currentUid != activeUid) return@addOnCompleteListener
+                    if (deletion.isSuccessful) {
+                        PushTokenPreferences.markRegistered(appContext, false)
+                        syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
+                    } else {
+                        revokeTokenBeforeAccountSwitch(appContext, FirebaseApp.getInstance(), activeUid)
+                    }
+                }
+                return
+            }
             if (!PushTokenPreferences.isRegisteredFor(appContext, activeUid)) {
                 syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
             }
@@ -118,6 +146,22 @@ object FirebaseBootstrap {
                     }
                     Log.w(TAG, "Skipping FCM token sync: ${error.message}")
                 }
+        }
+    }
+
+    private fun revokeTokenBeforeAccountSwitch(context: Context, app: FirebaseApp, activeUid: String) {
+        FirebaseMessaging.getInstance(app).deleteToken().addOnCompleteListener { deletion ->
+            val currentUid = runCatching {
+                (SessionGuard.evaluate(FirebaseAuth.getInstance(app).currentUser) as? SessionCheckResult.Valid)?.uid
+            }.getOrNull()
+            if (currentUid != activeUid) return@addOnCompleteListener
+            if (deletion.isSuccessful) {
+                PushTokenPreferences.clearToken(context)
+                syncPushTokenIfSignedIn(context)
+            } else {
+                // Fail closed: do not attach the old token to the new account.
+                Log.w(TAG, "Unable to revoke previous account FCM token during account switch.")
+            }
         }
     }
 
@@ -182,3 +226,7 @@ internal object FcmTokenDocumentContract {
         mapOf("updatedAt" to serverTimeValue)
 }
 
+
+
+internal fun shouldUnregisterPushTokenForAccountSwitch(registeredUid: String?, activeUid: String): Boolean =
+    !registeredUid.isNullOrBlank() && registeredUid != activeUid

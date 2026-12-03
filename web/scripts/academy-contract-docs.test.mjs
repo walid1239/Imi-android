@@ -44,11 +44,14 @@ test("detailed live contract documents canonical reaction IDs and TURN exception
   assert.ok(liveContract.includes("Admin publishes"));
 });
 
-test("push contract records the disabled and pending delivery response shapes", () => {
+test("push contract documents the opt-in FCM gate and per-recipient chat delivery", () => {
   assert.ok(liveContract.includes('pushDispatch="disabled"'));
   assert.ok(liveContract.includes('delivery.status="disabled"'));
   assert.ok(liveContract.includes('delivery.status="pending"'));
-  assert.ok(apiContract.includes('pushDispatch="disabled"'));
+  assert.ok(apiContract.includes("NOTIFICATIONS_DISPATCH_ENABLED=true"));
+  assert.ok(apiContract.includes("deterministic in-app notification per recipient/message"));
+  assert.ok(apiContract.includes("data-only FCM"));
+  assert.ok(apiContract.includes("no_tokens"));
 });
 
 test("reaction document ID implementation is SHA-256 of contentId:uid", () => {

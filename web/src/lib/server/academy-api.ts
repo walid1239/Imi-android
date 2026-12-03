@@ -497,24 +497,29 @@ async function sendChatPush(
       .digest("hex");
     const notificationRef = db.collection("users").doc(recipientUid)
       .collection("notifications").doc(`message_${notificationId}`);
-    const existingNotification = await notificationRef.get();
-    if (existingNotification.exists) {
-      skippedCount += 1;
-      continue;
-    }
     const tokenDocs = tokenSnapshot.docs.filter(doc => {
       const token = doc.get("token");
       return typeof token === "string" && token.length > 20 && token === doc.id;
     });
-    await notificationRef.create({
-      type: "message",
-      title: senderName,
-      body: preview,
-      data: { chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp },
-      createdAt: FieldValue.serverTimestamp(),
-      readAt: null,
-      delivery: { sent: 0, failed: 0, status: !dispatchEnabled ? "disabled" : tokenDocs.length ? "pending" : "no_tokens" }
+    // Transactional create prevents concurrent retries from dispatching the same push twice.
+    const created = await db.runTransaction(async transaction => {
+      const existingNotification = await transaction.get(notificationRef);
+      if (existingNotification.exists) return false;
+      transaction.create(notificationRef, {
+        type: "message",
+        title: senderName,
+        body: preview,
+        data: { chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp },
+        createdAt: FieldValue.serverTimestamp(),
+        readAt: null,
+        delivery: { sent: 0, failed: 0, status: !dispatchEnabled ? "disabled" : tokenDocs.length ? "pending" : "no_tokens" }
+      });
+      return true;
     });
+    if (!created) {
+      skippedCount += 1;
+      continue;
+    }
 
     if (!dispatchEnabled || tokenDocs.length === 0) continue;
 

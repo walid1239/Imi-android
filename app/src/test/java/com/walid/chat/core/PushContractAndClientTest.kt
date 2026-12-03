@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.walid.chat.data.repository.ImiApiClient
 import com.walid.chat.data.repository.ImiApiHttp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -18,16 +17,15 @@ import org.robolectric.annotation.Config
 class PushContractAndClientTest {
 
     @Test
-    fun notificationsDispatchIsDisabledBecauseServerHasNoNotificationEndpoints() {
-        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
-        listOf("/api/v1/notifications/token", "/api/v1/notifications/push").forEach { path ->
-            try {
-                ImiApiHttp.buildRequest("https://imi-api-preview.vercel.app", path, "jwt", "{}")
-                fail("Expected non-existent path $path to be rejected")
-            } catch (_: IllegalArgumentException) {
-                // Expected rejection
-            }
-        }
+    fun chatPushEndpointIsAllowlistedAndSupportedByTheServerContract() {
+        assertTrue(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+        val request = ImiApiHttp.buildRequest(
+            "https://imi-api-preview.vercel.app",
+            "/api/v1/notifications/push",
+            "jwt",
+            """{"chatId":"chat_123","messageId":"msg_123"}"""
+        )
+        assertEquals("https://imi-api-preview.vercel.app/api/v1/notifications/push", request.url.toString())
     }
 
     @Test

@@ -7,6 +7,7 @@ object PushTokenPreferences {
     private const val PREFS_NAME = "imi_push_token_prefs"
     private const val KEY_FCM_TOKEN = "fcm_token"
     private const val KEY_TOKEN_REGISTERED = "fcm_token_registered"
+    private const val KEY_REGISTERED_UID = "fcm_token_registered_uid"
     private const val KEY_BLOCKED_UNTIL = "fcm_blocked_until"
     private const val BLOCK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
 
@@ -20,6 +21,9 @@ object PushTokenPreferences {
         getPrefs(context).edit()
             .putString(KEY_FCM_TOKEN, token)
             .putBoolean(KEY_TOKEN_REGISTERED, !isNew && isRegistered(context))
+            .apply {
+                if (isNew) remove(KEY_REGISTERED_UID)
+            }
             .remove(KEY_BLOCKED_UNTIL)
             .apply()
     }
@@ -28,11 +32,22 @@ object PushTokenPreferences {
         return getPrefs(context).getString(KEY_FCM_TOKEN, null)
     }
 
-    fun markRegistered(context: Context, registered: Boolean = true) {
-        getPrefs(context).edit()
-            .putBoolean(KEY_TOKEN_REGISTERED, registered)
-            .apply()
+    fun markRegistered(context: Context, registered: Boolean = true, uid: String? = null) {
+        getPrefs(context).edit().apply {
+            putBoolean(KEY_TOKEN_REGISTERED, registered)
+            if (registered && !uid.isNullOrBlank()) {
+                putString(KEY_REGISTERED_UID, uid)
+            } else {
+                remove(KEY_REGISTERED_UID)
+            }
+        }.apply()
     }
+
+    fun getRegisteredUid(context: Context): String? =
+        getPrefs(context).getString(KEY_REGISTERED_UID, null)
+
+    fun isRegisteredFor(context: Context, uid: String): Boolean =
+        isRegistered(context) && getRegisteredUid(context) == uid
 
     fun isRegistered(context: Context): Boolean {
         return getPrefs(context).getBoolean(KEY_TOKEN_REGISTERED, false)

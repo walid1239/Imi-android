@@ -197,6 +197,7 @@ jobs:
       # It does not create Auth accounts or write to the configured Firebase project.
       # Keep the UI-only emulator smoke test enabled with and without Firebase configuration.
       - name: Run IMI on Android emulator
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'

@@ -21,4 +21,12 @@ class OutboxSyncWorkerTest {
         assertFalse(canSendOutboxItemForUid(item("uid-a"), "uid-b"))
         assertFalse(canSendOutboxItemForUid(item("uid-a"), ""))
     }
+
+    @Test
+    fun chatUiShowsOnlyTheActiveAccountsPendingMessages() {
+        val items = listOf(item("uid-a"), item("uid-b"))
+        val visible = visibleOutboxItemsForAccount(items, "chat-test", "uid-b")
+        assertTrue(visible.all { it.senderUid == "uid-b" })
+        assertFalse(visible.any { it.senderUid == "uid-a" })
+    }
 }

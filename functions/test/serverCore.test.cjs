@@ -172,11 +172,11 @@ test("unblockUser only restores direct chat when reverse block is absent", async
 test("unblockUser restores direct membership after the reverse block is removed", async () => {
   const store = makeStore({
     "users/a/blockedUsers/b": {},
-    "conversations/a__b": { participants: [], status: "blocked" },
+    [`conversations/${directConversationId("a", "b")}`]: { participants: [], status: "blocked" },
   });
   await unblockUser(store, "a", { targetUid: "b" });
-  assert.deepEqual(store.docs.get("conversations/a__b").participants, ["a", "b"]);
-  assert.equal(store.docs.get("conversations/a__b").status, "active");
+  assert.deepEqual(store.docs.get("conversations/" + directConversationId("a", "b")).participants, ["a", "b"]);
+  assert.equal(store.docs.get("conversations/" + directConversationId("a", "b")).status, "active");
 });
 test("createGroupConversation requires mutual friendship and creates admin membership", async () => {
   const store = makeStore({

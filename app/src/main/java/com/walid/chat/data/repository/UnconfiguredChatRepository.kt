@@ -44,7 +44,8 @@ class UnconfiguredChatRepository : ChatRepository {
         clientMessageId: String,
         replyToId: String?,
         replyToText: String?,
-        replyToSender: String?
+        replyToSender: String?,
+        expectedSenderUid: String?
     ): Result<Unit> = Result.failure(IllegalStateException("إرسال الرسائل غير مفعّل قبل ربط Firebase"))
 
     override suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit> =

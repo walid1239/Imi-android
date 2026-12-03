@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(AppThemeMode.LIGHT)
     private var appLanguage by mutableStateOf(AppLanguage.ARABIC)
     private var authListener: FirebaseAuth.AuthStateListener? = null
-    private var pushSyncTriggered = false
+    private var pushSyncTriggeredForUid: String? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -74,14 +74,14 @@ class MainActivity : ComponentActivity() {
                     is SessionCheckResult.Valid -> {
                         signedInUid = result.uid
                         authNotice = null
-                        if (!pushSyncTriggered) {
-                            pushSyncTriggered = true
+                        if (pushSyncTriggeredForUid != result.uid) {
+                            pushSyncTriggeredForUid = result.uid
                             FirebaseBootstrap.syncPushTokenIfSignedIn(applicationContext)
                         }
                     }
                     SessionCheckResult.AnonymousRejected -> {
                         signedInUid = null
-                        pushSyncTriggered = false
+                        pushSyncTriggeredForUid = null
                         authNotice = FirebaseBootstrap.ANONYMOUS_REJECTED_NOTICE
                     }
                     SessionCheckResult.EmailVerificationRequired -> {

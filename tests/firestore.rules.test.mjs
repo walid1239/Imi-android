@@ -335,6 +335,7 @@ test('conversation members can list only conversations containing their UID', as
   await assertFails(getDocs(unauthorizedQuery));
 });
 
+// Regression guard: Firestore list reads must apply the same blocked-state predicate as get reads.
 test('blocked conversations are excluded from participant list queries and hide messages', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();

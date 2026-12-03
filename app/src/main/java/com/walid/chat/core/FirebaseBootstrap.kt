@@ -97,30 +97,10 @@ object FirebaseBootstrap {
         if (!cachedToken.isNullOrBlank()) {
             val previousUid = PushTokenPreferences.getRegisteredUid(appContext)
             if (shouldUnregisterPushTokenForAccountSwitch(previousUid, activeUid)) {
-                val oldTokenRef = runCatching {
-                    FirestoreProvider.get(appContext)
-                        .collection("users")
-                        .document(previousUid!!)
-                        .collection("fcmTokens")
-                        .document(cachedToken)
-                }.getOrNull()
-                if (oldTokenRef == null) {
-                    revokeTokenBeforeAccountSwitch(appContext, activeUid)
-                    return
-                }
-                oldTokenRef.delete().addOnCompleteListener { deletion ->
-                    val currentUid = runCatching {
-                        (SessionGuard.evaluate(FirebaseAuth.getInstance(FirebaseApp.getInstance()).currentUser)
-                            as? SessionCheckResult.Valid)?.uid
-                    }.getOrNull()
-                    if (currentUid != activeUid) return@addOnCompleteListener
-                    if (deletion.isSuccessful) {
-                        PushTokenPreferences.markRegistered(appContext, false)
-                        syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
-                    } else {
-                        revokeTokenBeforeAccountSwitch(appContext, activeUid)
-                    }
-                }
+                // The new account cannot delete a token document owned by the previous UID.
+                // Revoke the device token first; the old account's stale document is pruned
+                // by the server when FCM reports UNREGISTERED.
+                revokeTokenBeforeAccountSwitch(appContext, activeUid)
                 return
             }
             if (!PushTokenPreferences.isRegisteredFor(appContext, activeUid)) {

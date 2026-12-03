@@ -8,7 +8,7 @@
 - تطبيق Android يحتوي على العميل ومستقبل الإشعارات `ImiMessagingService` وقنوات الإشعار (`imi_messages`, `imi_calls`, `imi_academy`) وميزة الرد المباشر السريع من الإشعار دون فتح التطبيق (`RemoteInput`).
 - تطبيق Android يرسل توكن الجهاز (`fcm_token`) للخادم عند التوليد أو التجديد.
 - إرسال الإشعار الفعلي عبر FCM يمر حصرياً عبر Next.js Route Handler في `web/src/app/api/v1/notifications/push/route.ts` على Vercel باستخدام Firebase Admin SDK. لا تستخدم Cloud Functions ولا تُضمّن مفاتيح السيرفر أو Service Account في تطبيق Android أو المستودع.
-- في جهة العميل (`app/src/main/java/com/walid/chat/data/repository/ImiApiClient.kt`)، `NOTIFICATIONS_DISPATCH_SUPPORTED = true` يعني أن مسار API موجود ومسموح للعميل. أما الإرسال الفعلي فيبقى محمياً بمتغير الخادم `NOTIFICATIONS_DISPATCH_ENABLED=true`؛ إذا لم يُضبط، تُحفظ الإشعارات داخل صندوق المستخدم دون إرسال FCM. لا تفعّل المتغير قبل التحقق من Firebase Admin credentials ونتائج اختبار Preview.
+- في جهة العميل (`app/src/main/java/com/walid/chat/data/repository/ImiApiClient.kt`)، `NOTIFICATIONS_DISPATCH_SUPPORTED = false` حالياً، لأن النطاق `imi-api-preview.vercel.app` ما زال يشير إلى نشر قديم لا يحتوي مسار إشعارات المحادثات. يبقى تفعيل العميل مؤجلاً حتى نشر نسخة Preview الجديدة والتحقق من المسار. بعد ذلك يبقى إرسال FCM محمياً بمتغير الخادم `NOTIFICATIONS_DISPATCH_ENABLED=true`؛ وإذا لم يُضبط، تُحفظ الإشعارات داخل صندوق المستخدم دون إرسال FCM.
 
 ---
 

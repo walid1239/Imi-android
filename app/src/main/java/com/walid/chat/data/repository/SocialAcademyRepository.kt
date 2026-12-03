@@ -8,6 +8,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.exceptions.ClearCredentialException
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -19,6 +20,7 @@ import com.google.gson.Gson
 import com.walid.chat.R
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.OperationType
+import com.walid.chat.core.PushTokenPreferences
 import com.walid.chat.core.UserProfileCachePreferences
 import com.walid.chat.core.handleFirestoreError
 import com.walid.chat.core.isOfflineFirestoreException
@@ -67,6 +69,22 @@ class SocialAcademyRepository(
 
     suspend fun signOut(context: Context) {
         withContext(NonCancellable) {
+            val uid = auth.currentUser?.uid
+            val token = PushTokenPreferences.getToken(context)
+            if (!uid.isNullOrBlank() && !token.isNullOrBlank()) {
+                val removedFromAccount = runCatching {
+                    firestore.collection("users").document(uid)
+                        .collection("fcmTokens").document(token).delete().await()
+                }.isSuccess
+                if (!removedFromAccount) {
+                    val revoked = runCatching {
+                        FirebaseMessaging.getInstance().deleteToken().await()
+                    }.isSuccess
+                    if (revoked) PushTokenPreferences.clearToken(context)
+                    else Log.w("Auth", "Unable to unregister the device push token before sign-out.")
+                }
+            }
+            PushTokenPreferences.markRegistered(context, false)
             try {
                 CredentialManager.create(context.applicationContext)
                     .clearCredentialState(ClearCredentialStateRequest())

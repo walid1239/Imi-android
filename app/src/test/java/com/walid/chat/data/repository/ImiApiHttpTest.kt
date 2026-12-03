@@ -14,6 +14,7 @@ class ImiApiHttpTest {
         val request: Request = ImiApiHttp.buildRequest(
             "https://imi.example.test/",
             "/api/v1/status",
+            "/api/v1/notifications/push",
             "firebase-id-token",
             """{"text":"مرحبا"}"""
         )
@@ -114,7 +115,6 @@ class ImiApiHttpTest {
             "/api/v1/academy/videos/decision",
             "/api/v1/academy/reactions",
             "/api/v1/notifications/token",
-            "/api/v1/notifications/push",
             "/api/v1/reels/prepare",
             "/api/v1/reels/submit"
         )

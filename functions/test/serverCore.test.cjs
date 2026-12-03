@@ -143,6 +143,7 @@ test("removeFriend deletes reciprocal edges and marks accepted requests removed"
   assert.equal(store.docs.get("friendRequests/a__b").status, "removed");
 });
 
+// Blocked direct chats leave the participant index so list queries cannot reveal their metadata.
 test("blockUser removes friendship, closes direct chat and active calls", async () => {
   const store = makeStore({
     "publicProfiles/b": {},

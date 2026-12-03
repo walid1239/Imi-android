@@ -27,4 +27,17 @@ class PushTokenPreferencesTest {
         assertFalse(PushTokenPreferences.isRegisteredFor(context, "uid-a"))
         assertFalse(PushTokenPreferences.isRegisteredFor(context, "uid-b"))
     }
+
+    @Test
+    fun clearTokenRemovesCachedRegistrationAndUid() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        PushTokenPreferences.saveToken(context, "fcm-token-abcdefghijklmnopqrstuvwxyz0123456789")
+        PushTokenPreferences.markRegistered(context, true, "uid-a")
+
+        PushTokenPreferences.clearToken(context)
+
+        assertTrue(PushTokenPreferences.getToken(context) == null)
+        assertFalse(PushTokenPreferences.isRegistered(context))
+        assertTrue(PushTokenPreferences.getRegisteredUid(context) == null)
+    }
 }

@@ -335,7 +335,7 @@ class FirebaseChatRepository(
     }
 
     private suspend fun dispatchChatPush(uid: String, chatId: String, messageId: String) {
-        if (!apiClient.isConfigured()) return
+        if (!ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED || !apiClient.isConfigured()) return
         if (auth.currentUser?.uid != uid) return
         try {
             apiClient.postWithTokenRefresh(

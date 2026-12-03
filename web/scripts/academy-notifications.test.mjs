@@ -39,7 +39,8 @@ test("chat push endpoint authenticates the sender, checks blocks, and sends data
   assert.match(handler, /blockedUsers.*doc\(recipientUid\)/s);
   assert.match(handler, /sendEachForMulticast/);
   assert.match(handler, /createHash\("sha256"\)[\s\S]*update\(\`\$\{chatId\}:\$\{messageId\}:\$\{recipientUid\}\`\)/);
-  assert.match(handler, /db\.runTransaction\(async transaction/);\n  assert.match(handler, /if \(!created\)/);
+  assert.match(handler, /db\.runTransaction\(async transaction/);
+  assert.match(handler, /if \(!created\)/);
   assert.match(handler, /data: \{ chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp \}/);
   assert.doesNotMatch(handler, /notification: \{ title: senderName/);
   assert.match(route, /sendChatPush/);

@@ -517,9 +517,9 @@ async function sendChatPush(
         const batch = tokens.slice(offset, offset + 500);
         const result = await getMessaging(app).sendEachForMulticast({
           tokens: batch.map(item => item.token),
-          notification: { title: senderName, body: preview },
+          // Data-only delivery lets ImiMessagingService build a PRIVATE lock-screen notification.
           data: { chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp },
-          android: { priority: "high", notification: { channelId: "imi_messages" } }
+          android: { priority: "high" }
         });
         recipientSent += result.successCount;
         recipientFailed += result.failureCount;

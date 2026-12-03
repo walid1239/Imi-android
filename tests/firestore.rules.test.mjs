@@ -335,6 +335,7 @@ test('conversation members can list only conversations containing their UID', as
   await assertFails(getDocs(unauthorizedQuery));
 });
 
+// Blocked direct conversations are removed from the participant index by the trusted server workflow.
 test('blocked conversations are excluded from participant list queries and hide messages', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();

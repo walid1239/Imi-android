@@ -356,6 +356,7 @@ service cloud.firestore {
       // block, profile and deterministic-ID policy consistently for Web and Android.
       allow create: if false;
       allow get: if canReadConversationData(resource.data);
+      // Blocked direct chats are removed from participants by the trusted block workflow.
       allow list: if signedIn() && request.auth.uid in resource.data.participants;
       allow update: if signedIn()
         && request.auth.uid in resource.data.participants

@@ -30,11 +30,11 @@ class OutboxSyncWorker(
             FirebaseChatRepositoryFactory.create(applicationContext)
         }.getOrNull() ?: return Result.retry()
 
-        val activeUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
-            ?: return Result.retry()
         var hasFailures = false
 
         for (item in pending) {
+            val activeUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+                ?: return Result.retry()
             // Never send a queued message under a different account after an account switch.
             // Keep the original item so its owner can retry after signing back in.
             if (!canSendOutboxItemForUid(item, activeUid)) continue
@@ -52,7 +52,8 @@ class OutboxSyncWorker(
                 clientMessageId = item.clientMessageId,
                 replyToId = item.replyToId,
                 replyToText = item.replyToText,
-                replyToSender = item.replyToSender
+                replyToSender = item.replyToSender,
+                expectedSenderUid = item.senderUid
             )
 
             if (sendResult.isSuccess) {

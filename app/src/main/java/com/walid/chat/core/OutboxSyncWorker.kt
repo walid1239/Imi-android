@@ -37,7 +37,7 @@ class OutboxSyncWorker(
         for (item in pending) {
             // Never send a queued message under a different account after an account switch.
             // Keep the original item so its owner can retry after signing back in.
-            if (item.senderUid != activeUid) continue
+            if (!canSendOutboxItemForUid(item, activeUid)) continue
 
             if (item.status == MessageDeliveryStatus.FAILED && item.retryCount >= MAX_RETRIES) {
                 // Keep failed item visible in UI for manual user retry, skip automatic loop
@@ -96,3 +96,7 @@ class OutboxSyncWorker(
         }
     }
 }
+
+
+internal fun canSendOutboxItemForUid(item: OutboxMessageItem, activeUid: String): Boolean =
+    activeUid.isNotBlank() && item.senderUid == activeUid

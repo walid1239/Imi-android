@@ -356,8 +356,7 @@ service cloud.firestore {
       // block, profile and deterministic-ID policy consistently for Web and Android.
       allow create: if false;
       allow get: if canReadConversationData(resource.data);
-      allow list: if signedIn()
-        && request.auth.uid in resource.data.participants;
+      allow list: if canReadConversationData(resource.data);
       allow update: if signedIn()
         && request.auth.uid in resource.data.participants
         && request.resource.data.participants == resource.data.participants

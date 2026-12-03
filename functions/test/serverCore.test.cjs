@@ -143,6 +143,7 @@ test("removeFriend deletes reciprocal edges and marks accepted requests removed"
   assert.equal(store.docs.get("friendRequests/a__b").status, "removed");
 });
 
+// Regression: direct conversations must be reattached only after the reverse block is gone.
 test("blockUser removes friendship, closes direct chat and active calls", async () => {
   const store = makeStore({
     "publicProfiles/b": {},

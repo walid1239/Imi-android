@@ -365,7 +365,7 @@ test('conversation preview updates must reference a message created in the same 
 
   const validBatch = writeBatch(aliceDb);
   validBatch.set(message, {
-    senderUid: 'alice', type: 'text', text: 'رسالة أصلية', createdAt: serverTimestamp()
+    senderUid: 'alice', type: 'text', text: 'رسالة أصلية', clientMessageId: message.id, createdAt: serverTimestamp()
   });
   validBatch.update(conversation, {
     lastMessage: 'رسالة أصلية', lastMessageAt: serverTimestamp(),
@@ -390,6 +390,14 @@ test('conversation preview updates must reference a message created in the same 
     lastSenderUid: 'alice', lastMessageId: mismatchMessage.id
   });
   await assertFails(mismatchBatch.commit());
+
+  const badClientIdBatch = writeBatch(aliceDb);
+  const badClientIdMessage = doc(aliceDb, 'conversations/chat-1/messages/client-id-mismatch');
+  badClientIdBatch.set(badClientIdMessage, {
+    senderUid: 'alice', type: 'text', text: 'معرّف غير مطابق',
+    clientMessageId: 'different-document-id', createdAt: serverTimestamp()
+  });
+  await assertFails(badClientIdBatch.commit());
 });
 
 test('media message previews must match the real image, audio, or video message', async () => {

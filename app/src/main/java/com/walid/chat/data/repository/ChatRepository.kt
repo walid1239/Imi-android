@@ -23,7 +23,8 @@ interface ChatRepository {
         clientMessageId: String,
         replyToId: String? = null,
         replyToText: String? = null,
-        replyToSender: String? = null
+        replyToSender: String? = null,
+        expectedSenderUid: String? = null
     ): Result<Unit>
     suspend fun sendMediaMessage(
         chatId: String,

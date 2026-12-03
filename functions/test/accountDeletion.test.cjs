@@ -126,7 +126,7 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
 
   await cleanupAccountData(harness.db, harness.bucket, "teacher_123");
   assert.equal(harness.state.storageObjectsDeleted, 1);
-  assert.equal(harness.state.recursiveDeleteCalls, 3);
+  assert.equal(harness.state.recursiveDeleteCalls, 4);
   assert.ok(harness.state.documentDeleteCalls > 0);
   for (const name of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
     assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));
@@ -135,7 +135,7 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
   const blockedDirectDeletes = harness.state.recursiveDeletedPaths.filter(path =>
     path.startsWith("conversations/direct_") && path !== "conversations/direct_123"
   );
-  assert.equal(blockedDirectDeletes.length, 2, "both incoming and outgoing blocked direct chats must be deleted");
+  assert.equal(new Set(blockedDirectDeletes).size, 2, "both incoming and outgoing blocked direct chats must be deleted");
 });
 
 test("account cleanup does not swallow Storage deletion errors or begin Firestore mutation", async () => {

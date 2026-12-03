@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { directConversationId } from "../conversationLogic";
 
 interface DocumentReferenceLike {
   path: string;
@@ -84,7 +85,7 @@ export async function cleanupAccountData(
 
   const [conversations, callerCalls, calleeCalls, teacherContent, outgoingRequests,
     incomingRequests, reports, reels, statuses, liveSessions, claimsOutbox,
-    friendRefs, blockedRefs, application, teacherProfile, publicProfile] = await Promise.all([
+    friendRefs, blockedRefs, outgoingBlockedRefs, application, teacherProfile, publicProfile] = await Promise.all([
     db.collection("conversations").where("participants", "array-contains", uid).get(),
     db.collection("calls").where("callerUid", "==", uid).get(),
     db.collection("calls").where("calleeUid", "==", uid).get(),
@@ -98,10 +99,30 @@ export async function cleanupAccountData(
     db.collection("teacherClaimsOutbox").where("targetUid", "==", uid).get(),
     db.collectionGroup("friends").where("uid", "==", uid).get(),
     db.collectionGroup("blockedUsers").where("uid", "==", uid).get(),
+    db.doc(`users/${uid}`).collection("blockedUsers").get(),
     db.doc(`teacherApplications/${uid}`).get(),
     db.doc(`teacherProfiles/${uid}`).get(),
     db.doc(`publicProfiles/${uid}`).get(),
   ]);
+
+  // Blocked direct chats have participants: [] and are absent from the normal
+  // participant query. Reconstruct their deterministic IDs from both directions
+  // of the block relationship so account deletion cannot leave orphaned chats.
+  const blockedPeerUids = new Set<string>();
+  for (const item of outgoingBlockedRefs.docs) {
+    if (/^[A-Za-z0-9_-]{2,128}$/.test(item.id) && item.id !== uid) blockedPeerUids.add(item.id);
+  }
+  for (const item of blockedRefs.docs) {
+    const segments = item.ref.path.split("/");
+    const blockerUid = segments.length === 4 && segments[0] === "users"
+      && segments[2] === "blockedUsers" && segments[3] === uid ? segments[1] : "";
+    if (/^[A-Za-z0-9_-]{2,128}$/.test(blockerUid) && blockerUid !== uid) blockedPeerUids.add(blockerUid);
+  }
+  const blockedDirectRefs = await Promise.all([...blockedPeerUids].map(async peerUid => {
+    const ref = db.doc(`conversations/${directConversationId(uid, peerUid)}`);
+    const snapshot = await ref.get();
+    return snapshot.exists ? ref : null;
+  }));
 
   const storagePrefixes = new Set<string>([
     `users/${uid}/`, `teacher-verification/${uid}/`, `teachers/${uid}/`,
@@ -112,6 +133,11 @@ export async function cleanupAccountData(
   const emptyGroups: DocumentReferenceLike[] = [];
   const groupUpdates: Array<{ ref: DocumentReferenceLike; participants: string[]; admins: string[]; ownerUid: string | null }> = [];
   const retainedGroupUserRefs: DocumentReferenceLike[] = [];
+  for (const ref of blockedDirectRefs) {
+    if (!ref) continue;
+    directConversations.push(ref);
+    storagePrefixes.add(`${ref.path}/`);
+  }
 
   for (const conversation of conversations.docs) {
     const participants = conversation.get("participants");

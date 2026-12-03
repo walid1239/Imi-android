@@ -329,6 +329,30 @@ class FirebaseChatRepository(
                 "lastSenderUid" to uid
             ))
         }.await()
+
+        // Fire-and-forget semantics: a push outage must never turn a stored message into a failed send.
+        dispatchChatPush(uid, chatId, cleanClientMessageId)
+    }
+
+    private suspend fun dispatchChatPush(uid: String, chatId: String, messageId: String) {
+        if (!apiClient.isConfigured()) return
+        if (auth.currentUser?.uid != uid) return
+        try {
+            apiClient.postWithTokenRefresh(
+                path = "/api/v1/notifications/push",
+                payloadJson = gson.toJson(mapOf("chatId" to chatId, "messageId" to messageId))
+            ) { forceRefresh ->
+                auth.currentUser
+                    ?.takeIf { it.uid == uid }
+                    ?.getIdToken(forceRefresh)
+                    ?.await()
+                    ?.token
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // The message is already persisted; push delivery can fail independently.
+        }
     }
 
     override suspend fun sendMediaMessage(

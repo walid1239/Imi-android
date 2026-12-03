@@ -30,6 +30,7 @@ object SessionGuard {
 }
 
 
+// Keep provider policy pure so Gmail restrictions are covered by unit tests.
 internal fun evaluateProviderSession(
     uid: String?,
     isAnonymous: Boolean,

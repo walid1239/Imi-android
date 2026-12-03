@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.firebase.auth.FirebaseAuth
 import com.walid.chat.data.model.MessageDeliveryStatus
 import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
 import java.util.concurrent.TimeUnit
@@ -29,9 +30,15 @@ class OutboxSyncWorker(
             FirebaseChatRepositoryFactory.create(applicationContext)
         }.getOrNull() ?: return Result.retry()
 
+        val activeUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            ?: return Result.retry()
         var hasFailures = false
 
         for (item in pending) {
+            // Never send a queued message under a different account after an account switch.
+            // Keep the original item so its owner can retry after signing back in.
+            if (item.senderUid != activeUid) continue
+
             if (item.status == MessageDeliveryStatus.FAILED && item.retryCount >= MAX_RETRIES) {
                 // Keep failed item visible in UI for manual user retry, skip automatic loop
                 continue

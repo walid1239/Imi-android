@@ -434,6 +434,132 @@ async function setTeacherContentReaction(
 }
 
 
+async function sendChatPush(
+  app: ReturnType<typeof adminApp>,
+  uid: string,
+  body: Record<string, unknown>
+): Promise<Response> {
+  const chatId = typeof body.chatId === "string" ? body.chatId.trim() : "";
+  const messageId = typeof body.messageId === "string" ? body.messageId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{2,128}$/.test(chatId) || !/^[A-Za-z0-9_-]{2,128}$/.test(messageId)) {
+    throw new CoreError("invalid-argument", "معرّف المحادثة أو الرسالة غير صالح.");
+  }
+
+  const db = getFirestore(app);
+  await reserveRateLimit(db, uid, "chatPush", 30, 60_000);
+  const conversationRef = db.collection("conversations").doc(chatId);
+  const messageRef = conversationRef.collection("messages").doc(messageId);
+  const [conversation, message, senderProfile] = await Promise.all([
+    conversationRef.get(),
+    messageRef.get(),
+    db.collection("users").doc(uid).get()
+  ]);
+  if (!conversation.exists || !message.exists) throw new CoreError("not-found", "المحادثة أو الرسالة غير موجودة.");
+  const participants = conversation.get("participants");
+  if (!Array.isArray(participants) || !participants.includes(uid)) {
+    throw new CoreError("permission-denied", "لست عضواً في هذه المحادثة.");
+  }
+  if (conversation.get("status") === "blocked" || message.get("senderUid") !== uid) {
+    throw new CoreError("permission-denied", "لا يمكن إرسال إشعار لهذه الرسالة.");
+  }
+
+  const uniqueRecipients = [...new Set(participants.filter((value): value is string =>
+    typeof value === "string" && value !== uid && /^[A-Za-z0-9_-]{2,128}$/.test(value)
+  ))].slice(0, 100);
+  const senderName = String(senderProfile.get("displayName") ?? "IMI").trim().slice(0, 60) || "IMI";
+  const messageType = String(message.get("type") ?? "text");
+  const rawText = typeof message.get("text") === "string" ? String(message.get("text")).trim() : "";
+  const preview = (rawText || (messageType === "image" ? "أرسل صورة" :
+    messageType === "audio" ? "أرسل رسالة صوتية" :
+    messageType === "video" ? "أرسل مقطع فيديو" : "أرسل رسالة جديدة")).slice(0, 120);
+  const createdAt = message.get("createdAt");
+  const timestamp = String(createdAt && typeof createdAt.toMillis === "function" ? createdAt.toMillis() : Date.now());
+  const dispatchEnabled = isNotificationsDispatchEnabled(process.env.NOTIFICATIONS_DISPATCH_ENABLED);
+  let sentCount = 0;
+  let failedCount = 0;
+  let skippedCount = 0;
+
+  for (const recipientUid of uniqueRecipients) {
+    const recipientBlockedSender = db.collection("users").doc(recipientUid).collection("blockedUsers").doc(uid);
+    const senderBlockedRecipient = db.collection("users").doc(uid).collection("blockedUsers").doc(recipientUid);
+    const [blockedA, blockedB, tokenSnapshot] = await Promise.all([
+      recipientBlockedSender.get(),
+      senderBlockedRecipient.get(),
+      db.collection("users").doc(recipientUid).collection("fcmTokens").get()
+    ]);
+    if (blockedA.exists || blockedB.exists) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const notificationRef = db.collection("users").doc(recipientUid).collection("notifications").doc();
+    const tokenDocs = tokenSnapshot.docs.filter(doc => {
+      const token = doc.get("token");
+      return typeof token === "string" && token.length > 20 && token === doc.id;
+    });
+    await notificationRef.create({
+      type: "message",
+      title: senderName,
+      body: preview,
+      data: { chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp },
+      createdAt: FieldValue.serverTimestamp(),
+      readAt: null,
+      delivery: { sent: 0, failed: 0, status: !dispatchEnabled ? "disabled" : tokenDocs.length ? "pending" : "no_tokens" }
+    });
+
+    if (!dispatchEnabled || tokenDocs.length === 0) continue;
+
+    const invalidTokenIds: string[] = [];
+    let recipientSent = 0;
+    let recipientFailed = 0;
+    const tokens = tokenDocs.map(doc => ({ id: doc.id, token: String(doc.get("token")) }));
+    try {
+      for (let offset = 0; offset < tokens.length; offset += 500) {
+        const batch = tokens.slice(offset, offset + 500);
+        const result = await getMessaging(app).sendEachForMulticast({
+          tokens: batch.map(item => item.token),
+          notification: { title: senderName, body: preview },
+          data: { chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp },
+          android: { priority: "high", notification: { channelId: "imi_messages" } }
+        });
+        recipientSent += result.successCount;
+        recipientFailed += result.failureCount;
+        result.responses.forEach((response, index) => {
+          const code = response.error?.code ?? "";
+          if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") {
+            invalidTokenIds.push(batch[index].id);
+          }
+        });
+      }
+    } catch {
+      recipientFailed = Math.max(recipientFailed, tokens.length - recipientSent);
+    }
+    for (let offset = 0; offset < invalidTokenIds.length; offset += 450) {
+      const cleanup = db.batch();
+      for (const tokenId of invalidTokenIds.slice(offset, offset + 450)) {
+        cleanup.delete(db.collection("users").doc(recipientUid).collection("fcmTokens").doc(tokenId));
+      }
+      await cleanup.commit();
+    }
+    sentCount += recipientSent;
+    failedCount += recipientFailed;
+    await notificationRef.update({
+      delivery: {
+        sent: recipientSent,
+        failed: recipientFailed,
+        status: recipientFailed === 0 ? "sent" : recipientSent > 0 ? "partial" : "failed"
+      },
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    data: { chatId, messageId, sentCount, failedCount, skippedCount, dispatch: dispatchEnabled ? "enabled" : "disabled" }
+  });
+}
+
+
 async function sendAcademyPush(
   app: ReturnType<typeof adminApp>,
   uid: string,

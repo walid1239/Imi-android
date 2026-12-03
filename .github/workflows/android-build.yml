@@ -208,7 +208,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           emulator-boot-timeout: 900
-          script: gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            # MainActivity requests POST_NOTIFICATIONS before Compose content is installed.
+            # Grant it in the emulator so the system permission UI cannot cover the app during the UI smoke test.
+            adb shell pm grant com.walid.chat android.permission.POST_NOTIFICATIONS || true
+            gradle --no-daemon connectedDebugAndroidTest
 
   publish-preview:
     name: Publish preview APK

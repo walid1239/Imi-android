@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                     is SessionCheckResult.Valid -> {
                         signedInUid = result.uid
                         authNotice = null
+                        // Track the UID, not a process-wide boolean, so account switches re-register FCM.
                         if (pushSyncTriggeredForUid != result.uid) {
                             pushSyncTriggeredForUid = result.uid
                             FirebaseBootstrap.syncPushTokenIfSignedIn(applicationContext)

@@ -38,6 +38,8 @@ test("chat push endpoint authenticates the sender, checks blocks, and sends data
   assert.match(handler, /blockedUsers.*doc\(uid\)/s);
   assert.match(handler, /blockedUsers.*doc\(recipientUid\)/s);
   assert.match(handler, /sendEachForMulticast/);
+  assert.match(handler, /createHash\("sha256"\)[\s\S]*update\(\`\$\{chatId\}:\$\{messageId\}:\$\{recipientUid\}\`\)/);
+  assert.match(handler, /existingNotification\.exists/);
   assert.match(handler, /data: \{ chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp \}/);
   assert.doesNotMatch(handler, /notification: \{ title: senderName/);
   assert.match(route, /sendChatPush/);

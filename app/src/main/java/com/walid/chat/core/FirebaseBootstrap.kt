@@ -26,6 +26,7 @@ object FirebaseBootstrap {
         "تم إنهاء الجلسة المجهولة القديمة؛ يرجى تسجيل الدخول بحساب Google أو بريد Gmail."
     const val EMAIL_VERIFICATION_REQUIRED_NOTICE =
         "يرجى تأكيد بريد Gmail أولاً عبر رابط التفعيل المرسل إلى بريدك ثم إعادة تسجيل الدخول."
+    const val INVALID_EMAIL_DOMAIN_NOTICE = "يُسمح فقط بتسجيل الدخول ببريد Gmail أو Google المرتبط ببريد Gmail."
 
     fun initialize(
         context: Context,
@@ -77,6 +78,7 @@ object FirebaseBootstrap {
     ): SessionCheckResult {
         val result = SessionGuard.evaluate(auth.currentUser)
         if (result is SessionCheckResult.AnonymousRejected ||
+            result is SessionCheckResult.InvalidEmailDomain ||
             (signOutUnverified && result is SessionCheckResult.EmailVerificationRequired)
         ) {
             runCatching { auth.signOut() }

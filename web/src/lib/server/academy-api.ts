@@ -446,7 +446,6 @@ async function sendChatPush(
   }
 
   const db = getFirestore(app);
-  await reserveRateLimit(db, uid, "chatPush", 30, 60_000);
   const conversationRef = db.collection("conversations").doc(chatId);
   const messageRef = conversationRef.collection("messages").doc(messageId);
   const [conversation, message, senderProfile] = await Promise.all([
@@ -648,7 +647,7 @@ async function sendAcademyPush(
   });
 }
 
-export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo" | "setTeacherContentReaction" | "sendAcademyPush"): Promise<Response> {
+export async function handleAcademyPost(request: Request, operation: "createLiveSession" | "changeLiveSessionStatus" | "createTeacherVideo" | "decideTeacherVideo" | "setTeacherContentReaction" | "sendAcademyPush" | "sendChatPush"): Promise<Response> {
   try {
     assertOrigin(request);
     if (request.method !== "POST") return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
@@ -664,7 +663,8 @@ export async function handleAcademyPost(request: Request, operation: "createLive
       createTeacherVideo: { count: 5, windowMs: 60 * 60_000 },
       decideTeacherVideo: { count: 60, windowMs: 60_000 },
       setTeacherContentReaction: { count: 30, windowMs: 60_000 },
-      sendAcademyPush: { count: 10, windowMs: 60_000 }
+      sendAcademyPush: { count: 10, windowMs: 60_000 },
+      sendChatPush: { count: 30, windowMs: 60_000 }
     };
     await reserveRateLimit(getFirestore(app), uid, operation, policies[operation].count, policies[operation].windowMs);
     if (operation === "createLiveSession") return await createLiveSession(app, uid, body);
@@ -673,6 +673,7 @@ export async function handleAcademyPost(request: Request, operation: "createLive
     if (operation === "decideTeacherVideo") return await decideTeacherVideo(app, uid, body);
     if (operation === "setTeacherContentReaction") return await setTeacherContentReaction(app, uid, body);
     if (operation === "sendAcademyPush") return await sendAcademyPush(app, uid, body);
+    if (operation === "sendChatPush") return await sendChatPush(app, uid, body);
     throw new CoreError("failed-precondition", "Unsupported Academy operation.");
   } catch (error) {
     if (error instanceof Error && error.message === "ORIGIN_REJECTED") {

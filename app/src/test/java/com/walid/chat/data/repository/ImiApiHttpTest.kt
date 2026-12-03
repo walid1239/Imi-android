@@ -14,8 +14,6 @@ class ImiApiHttpTest {
         val request: Request = ImiApiHttp.buildRequest(
             "https://imi.example.test/",
             "/api/v1/status",
-            "/api/v1/notifications/push",
-            "/api/v1/notifications/push",
             "firebase-id-token",
             """{"text":"مرحبا"}"""
         )
@@ -80,6 +78,7 @@ class ImiApiHttpTest {
     fun allowsOnlyRealServerBackedPathsAndRejectsInventedRoutes() {
         val realExistingPaths = setOf(
             "/api/v1/status",
+            "/api/v1/notifications/push",
             "/api/v1/calls/start",
             "/api/v1/calls/offer",
             "/api/v1/calls/transition",

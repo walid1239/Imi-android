@@ -28,6 +28,7 @@ import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.SessionCheckResult
 import com.walid.chat.core.ThemePreferences
+import com.walid.chat.core.UserProfileCachePreferences
 import com.walid.chat.ui.AuthScreen
 import com.walid.chat.ui.IMIApp
 import com.walid.chat.ui.theme.IMITheme
@@ -72,6 +73,9 @@ class MainActivity : ComponentActivity() {
             fun syncSession(current: FirebaseAuth, isInitialCheck: Boolean) {
                 when (val result = FirebaseBootstrap.evaluateSession(current, signOutUnverified = isInitialCheck)) {
                     is SessionCheckResult.Valid -> {
+                        signedInUid?.takeIf { it != result.uid }?.let { previousUid ->
+                            UserProfileCachePreferences.clear(applicationContext, previousUid)
+                        }
                         signedInUid = result.uid
                         authNotice = null
                         if (pushSyncTriggeredForUid != result.uid) {
@@ -97,6 +101,9 @@ class MainActivity : ComponentActivity() {
                         authNotice = FirebaseBootstrap.INVALID_EMAIL_DOMAIN_NOTICE
                     }
                     SessionCheckResult.SignedOut -> {
+                        signedInUid?.let { previousUid ->
+                            UserProfileCachePreferences.clear(applicationContext, previousUid)
+                        }
                         signedInUid = null
                         pushSyncTriggeredForUid = null
                     }

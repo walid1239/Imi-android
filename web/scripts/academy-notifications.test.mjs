@@ -25,3 +25,20 @@ test("Academy push persists the in-app notification but gates FCM dispatch", () 
   assert.ok(guard >= 0 && dispatch > guard);
   assert.match(source.slice(guard, dispatch), /pushDispatch: "disabled"/);
 });
+
+
+test("chat push endpoint authenticates the sender, checks blocks, and sends data-only FCM", () => {
+  const source = readFileSync(new URL("../src/lib/server/academy-api.ts", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../src/app/api/v1/notifications/push/route.ts", import.meta.url), "utf8");
+  const start = source.indexOf("async function sendChatPush(");
+  const end = source.indexOf("async function sendAcademyPush(", start);
+  const handler = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /message\.get\("senderUid"\) !== uid/);
+  assert.match(handler, /blockedUsers.*doc\(uid\)/s);
+  assert.match(handler, /blockedUsers.*doc\(recipientUid\)/s);
+  assert.match(handler, /sendEachForMulticast/);
+  assert.match(handler, /data: \{ chatId, messageId, senderUid: uid, senderName, text: preview, type: "message", timestamp \}/);
+  assert.doesNotMatch(handler, /notification: \{ title: senderName/);
+  assert.match(route, /sendChatPush/);
+});

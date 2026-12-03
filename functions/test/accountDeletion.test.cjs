@@ -8,6 +8,7 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
     storageObjectsDeleted: 0,
     recursiveDeleteCalls: 0,
     documentDeleteCalls: 0,
+    deletedPaths: [],
     batchCommits: 0,
     failStorage,
     failFirstRecursiveDelete,
@@ -20,7 +21,10 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
         async get() {
           return { id: path.split("/").at(-1), exists: false, ref: this, get: () => undefined };
         },
-        async delete() { state.documentDeleteCalls += 1; },
+        async delete() { state.documentDeleteCalls += 1; state.deletedPaths.push(path); },
+        collection(name) {
+          return { doc(id) { return ref(`${path}/${name}/${id}`); } };
+        },
       });
     }
     return refs.get(path);
@@ -35,10 +39,21 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
       return undefined;
     },
   };
+  const groupConversation = {
+    id: "group_123",
+    ref: ref("conversations/group_123"),
+    get(field) {
+      if (field === "participants") return ["teacher_123", "student_123"];
+      if (field === "type") return "group";
+      if (field === "admins") return ["teacher_123"];
+      if (field === "ownerUid") return "teacher_123";
+      return undefined;
+    },
+  };
   const emptySnapshot = { docs: [] };
   const queryFor = name => ({
     where() { return this; },
-    async get() { return name === "conversations" ? { docs: [conversation] } : emptySnapshot; },
+    async get() { return name === "conversations" ? { docs: [conversation, groupConversation] } : emptySnapshot; },
     doc(id) { return ref(`${name}/${id}`); },
   });
 
@@ -96,6 +111,10 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
   assert.equal(harness.state.storageObjectsDeleted, 1);
   assert.equal(harness.state.recursiveDeleteCalls, 3);
   assert.ok(harness.state.documentDeleteCalls > 0);
+  for (const name of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
+    assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));
+  }
+  assert.ok(harness.state.deletedPaths.includes("statusRateLimits/teacher_123"));
 });
 
 test("account cleanup does not swallow Storage deletion errors or begin Firestore mutation", async () => {

@@ -32,6 +32,14 @@ object PushTokenPreferences {
         return getPrefs(context).getString(KEY_FCM_TOKEN, null)
     }
 
+    fun clearToken(context: Context) {
+        getPrefs(context).edit()
+            .remove(KEY_FCM_TOKEN)
+            .remove(KEY_TOKEN_REGISTERED)
+            .remove(KEY_REGISTERED_UID)
+            .apply()
+    }
+
     fun markRegistered(context: Context, registered: Boolean = true, uid: String? = null) {
         getPrefs(context).edit().apply {
             putBoolean(KEY_TOKEN_REGISTERED, registered)

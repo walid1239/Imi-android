@@ -91,6 +91,11 @@ class MainActivity : ComponentActivity() {
                             authNotice = FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE
                         }
                     }
+                    SessionCheckResult.InvalidEmailDomain -> {
+                        signedInUid = null
+                        pushSyncTriggeredForUid = null
+                        authNotice = FirebaseBootstrap.INVALID_EMAIL_DOMAIN_NOTICE
+                    }
                     SessionCheckResult.SignedOut -> {
                         signedInUid = null
                         pushSyncTriggeredForUid = null

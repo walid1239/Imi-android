@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { cleanupAccountData } = require("../lib/shared/accountDeletion.js");
 
 function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } = {}) {
@@ -132,6 +133,8 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
     assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));
   }
   assert.ok(harness.state.deletedPaths.includes("statusRateLimits/teacher_123"));
+  const chatPushRateLimitId = createHash("sha256").update("sendChatPush:teacher_123").digest("hex");
+  assert.ok(harness.state.deletedPaths.includes(`apiRateLimits/${chatPushRateLimitId}`));
   const blockedDirectDeletes = harness.state.recursiveDeletedPaths.filter(path =>
     path.startsWith("conversations/direct_") && path !== "conversations/direct_123"
   );

@@ -247,7 +247,7 @@ export async function createOrGetDirectConversation(
       return;
     }
     tx.create(`conversations/${conversationId}`, {
-      participants, createdBy: uid,
+      participants, status: "active", createdBy: uid,
       createdAt: store.serverTimestamp(), lastMessage: "",
       lastMessageAt: store.serverTimestamp(),
     });
@@ -280,7 +280,9 @@ export async function blockUser(store: StorePort, uidValue: unknown, input: { ta
     tx.set(paths[0], { uid: targetUid, blockedAt: store.serverTimestamp() });
     tx.delete(paths[1]); tx.delete(paths[2]); tx.delete(forward); tx.delete(reverse);
     const direct = byPath.get(directPath)!;
-    if (direct.exists) tx.update(directPath, { status: "blocked", lastMessage: "", updatedAt: store.serverTimestamp() });
+    if (direct.exists) tx.update(directPath, {
+      status: "blocked", participants: [], lastMessage: "", updatedAt: store.serverTimestamp(),
+    });
   });
 
   const [outgoingCalls, incomingCalls] = await Promise.all([
@@ -317,7 +319,9 @@ export async function unblockUser(store: StorePort, uidValue: unknown, input: { 
     const [own, reverse, direct] = await Promise.all([tx.get(ownPath), tx.get(reversePath), tx.get(directPath)]);
     if (own.exists) tx.delete(ownPath);
     if (!reverse.exists && direct.exists && direct.data.status === "blocked") {
-      tx.update(directPath, { status: "active", updatedAt: store.serverTimestamp() });
+      tx.update(directPath, {
+        status: "active", participants: [uid, targetUid].sort(), updatedAt: store.serverTimestamp(),
+      });
     }
   });
   return { status: "unblocked" as const };
@@ -361,7 +365,7 @@ export async function createGroupConversation(
     }
     const now = store.serverTimestamp();
     tx.create(`conversations/${conversationId}`, {
-      type: "group", name, ownerUid: uid, admins: [uid], participants,
+      type: "group", name, ownerUid: uid, admins: [uid], participants, status: "active",
       createdBy: uid, createdAt: now, updatedAt: now, lastMessage: "", lastMessageAt: now,
     });
   });

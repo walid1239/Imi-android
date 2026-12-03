@@ -91,7 +91,7 @@ class FirebaseChatRepository(
             ""
         }
         val title = when {
-            type == "group" -> document.getString("title")?.takeIf { it.isNotBlank() } ?: "مجموعة"
+            type == "group" -> (document.getString("name") ?: document.getString("title"))?.takeIf { it.isNotBlank() } ?: "مجموعة"
             else -> profile?.getString("displayName")?.takeIf { it.isNotBlank() }
                 ?: document.getString("title")?.takeIf { it.isNotBlank() }
                 ?: otherUid?.take(8)?.let { "مستخدم $it" }
@@ -299,13 +299,24 @@ class FirebaseChatRepository(
         require(cleanText.length <= 1000) { "الرسالة طويلة جداً (الحد الأقصى 1000 حرف)" }
         require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
 
+        val cleanClientMessageId = clientMessageId.trim()
+        require(InputSanitizer.isSafeDocumentId(cleanClientMessageId)) { "معرّف الرسالة غير صالح" }
         val conversationRef = firestore.collection("conversations").document(chatId)
-        val messageRef = conversationRef.collection("messages").document()
+        val messageRef = conversationRef.collection("messages").document(cleanClientMessageId)
+        val existingMessage = messageRef.get().await()
+        if (existingMessage.exists()) {
+            require(existingMessage.getString("senderUid") == uid &&
+                existingMessage.getString("text") == cleanText &&
+                existingMessage.getString("clientMessageId") == cleanClientMessageId
+            ) { "معرّف الرسالة مستخدم مسبقاً لمحتوى مختلف" }
+            return@runCatching
+        }
 
         val messageData = mapOf<String, Any>(
             "senderUid" to uid,
             "type" to "text",
             "text" to cleanText,
+            "clientMessageId" to cleanClientMessageId,
             "createdAt" to FieldValue.serverTimestamp()
         )
 

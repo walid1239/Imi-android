@@ -18,6 +18,12 @@ test("lab/ai-studio is allowed to build Preview", () => {
   assert.match(result.stdout, /Allowed IMI Preview source branch: lab\/ai-studio/);
 });
 
+test("readiness audit branch is allowed to build Preview", () => {
+  const result = run("lab/imi-readiness-final-v13");
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Allowed IMI Preview source branch: lab\/imi-readiness-final-v13/);
+});
+
 test("non-allowlisted branch is skipped", () => {
   const result = run("experiment/not-allowed");
   assert.equal(result.status, 0);

@@ -105,6 +105,7 @@ internal fun ChatRoomScreen(
 
         val serverClientIds = serverCombined.mapNotNull { it.clientMessageId }.toSet()
 
+        // Do not render a queued item from another signed-in UID on a shared device.
         val pendingFromOutbox = visibleOutboxItemsForAccount(outboxItems, chat.id, currentUid)
             .filter { it.clientMessageId !in serverClientIds && it.clientMessageId !in hiddenMessageIds }
             .map { it.toChatMessage() }

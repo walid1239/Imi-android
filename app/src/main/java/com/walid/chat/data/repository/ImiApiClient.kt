@@ -111,7 +111,7 @@ class ImiApiClient(
 
     companion object {
         const val CALLS_BACKEND_SUPPORTED = true
-        const val NOTIFICATIONS_DISPATCH_SUPPORTED = true
+        const val NOTIFICATIONS_DISPATCH_SUPPORTED = false
     }
 }
 

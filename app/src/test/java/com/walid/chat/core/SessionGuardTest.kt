@@ -27,6 +27,22 @@ class SessionGuardTest {
     }
 
     @Test
+    fun googleProviderStillMustUseGmailDomain() {
+        assertEquals(
+            SessionCheckResult.InvalidEmailDomain,
+            evaluateProviderSession("uid-1", false, listOf("google.com"), "user@yahoo.com", true)
+        )
+        assertEquals(
+            SessionCheckResult.Valid("uid-1"),
+            evaluateProviderSession("uid-1", false, listOf("google.com"), "user@gmail.com", true)
+        )
+        assertEquals(
+            SessionCheckResult.EmailVerificationRequired,
+            evaluateProviderSession("uid-1", false, listOf("password"), "user@gmail.com", false)
+        )
+    }
+
+    @Test
     fun acceptsOnlyGmailDomains() {
         assertTrue(InputSanitizer.isGmailAddress("Walid.User@Gmail.com "))
         assertTrue(InputSanitizer.isGmailAddress("user@googlemail.com"))

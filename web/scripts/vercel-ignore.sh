@@ -8,7 +8,7 @@ if [ "${VERCEL_ENV:-preview}" = "production" ]; then
 fi
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
-  feature/imi-teacher-admin-preview|lab/ai-studio|main)
+  feature/imi-teacher-admin-preview|lab/ai-studio|lab/imi-readiness-final-v13|main)
     echo "Allowed IMI Preview source branch: ${VERCEL_GIT_COMMIT_REF}"
     exit 1
     ;;

@@ -30,6 +30,7 @@ object SessionGuard {
 }
 
 
+// Provider validation is shared by Google and password sessions and covered by unit tests.
 internal fun evaluateProviderSession(
     uid: String?,
     isAnonymous: Boolean,

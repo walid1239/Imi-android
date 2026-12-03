@@ -471,8 +471,9 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isConversationMember(conversationId);
         allow create: if isConversationMember(conversationId)
-          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'type', 'createdAt', 'mediaPath', 'contentType', 'fileName'])
+          && request.resource.data.keys().hasOnly(['senderUid', 'text', 'type', 'createdAt', 'mediaPath', 'contentType', 'fileName', 'clientMessageId'])
           && request.resource.data.senderUid == request.auth.uid
+          && (!('clientMessageId' in request.resource.data) || request.resource.data.clientMessageId == messageId)
           && request.resource.data.type in ['text', 'image', 'audio', 'video']
           && request.resource.data.createdAt == request.time
           && (

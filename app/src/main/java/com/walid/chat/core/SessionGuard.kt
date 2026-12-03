@@ -7,6 +7,7 @@ sealed class SessionCheckResult {
     data object SignedOut : SessionCheckResult()
     data object AnonymousRejected : SessionCheckResult()
     data object EmailVerificationRequired : SessionCheckResult()
+    data object InvalidEmailDomain : SessionCheckResult()
 }
 
 object SessionGuard {
@@ -17,15 +18,28 @@ object SessionGuard {
     }
 
     fun evaluate(user: FirebaseUser?): SessionCheckResult {
-        val base = evaluate(uid = user?.uid, isAnonymous = user?.isAnonymous == true)
-        if (base !is SessionCheckResult.Valid || user == null) return base
-        val isGoogleProvider = user.providerData.any { it.providerId == "google.com" }
-        if (isGoogleProvider) return base
-        val email = user.email.orEmpty()
-        return if (user.isEmailVerified && InputSanitizer.isGmailAddress(email)) {
-            base
-        } else {
-            SessionCheckResult.EmailVerificationRequired
-        }
+        if (user == null) return SessionCheckResult.SignedOut
+        return evaluateProviderSession(
+            uid = user.uid,
+            isAnonymous = user.isAnonymous,
+            providerIds = user.providerData.map { it.providerId },
+            email = user.email,
+            emailVerified = user.isEmailVerified
+        )
     }
+}
+
+
+internal fun evaluateProviderSession(
+    uid: String?,
+    isAnonymous: Boolean,
+    providerIds: List<String>,
+    email: String?,
+    emailVerified: Boolean
+): SessionCheckResult {
+    val base = SessionGuard.evaluate(uid, isAnonymous)
+    if (base !is SessionCheckResult.Valid) return base
+    if (!InputSanitizer.isGmailAddress(email.orEmpty())) return SessionCheckResult.InvalidEmailDomain
+    if (providerIds.contains("google.com")) return base
+    return if (emailVerified) base else SessionCheckResult.EmailVerificationRequired
 }

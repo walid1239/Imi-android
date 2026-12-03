@@ -99,14 +99,14 @@ internal fun ChatRoomScreen(
     val serverMessages = messagesState.getOrDefault(emptyList())
     var olderMessages by remember(chat.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
 
-    val allMessages = remember(serverMessages, olderMessages, outboxItems, hiddenMessageIds, chat.id) {
+    val allMessages = remember(serverMessages, olderMessages, outboxItems, hiddenMessageIds, chat.id, currentUid) {
         val serverCombined = (olderMessages + serverMessages)
             .filter { it.id !in hiddenMessageIds && (it.clientMessageId == null || it.clientMessageId !in hiddenMessageIds) }
 
         val serverClientIds = serverCombined.mapNotNull { it.clientMessageId }.toSet()
 
-        val pendingFromOutbox = outboxItems
-            .filter { it.chatId == chat.id && it.clientMessageId !in serverClientIds && it.clientMessageId !in hiddenMessageIds }
+        val pendingFromOutbox = visibleOutboxItemsForAccount(outboxItems, chat.id, currentUid)
+            .filter { it.clientMessageId !in serverClientIds && it.clientMessageId !in hiddenMessageIds }
             .map { it.toChatMessage() }
 
         (serverCombined + pendingFromOutbox).distinctBy { it.clientMessageId ?: it.id }

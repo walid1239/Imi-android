@@ -195,6 +195,7 @@ jobs:
 
       # The instrumentation suite only launches MainActivity and asserts the Arabic UI.
       # It does not create Auth accounts or write to the configured Firebase project.
+      # Keep the UI-only emulator smoke test enabled with and without Firebase configuration.
       - name: Run IMI on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:

@@ -80,7 +80,7 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
     doc(path) { return ref(path); },
     batch() {
       return {
-        delete() {},
+        delete(documentRef) { state.deletedPaths.push(documentRef.path); },
         update() {},
         async commit() { state.batchCommits += 1; },
       };

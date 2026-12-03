@@ -9,6 +9,7 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
     recursiveDeleteCalls: 0,
     documentDeleteCalls: 0,
     deletedPaths: [],
+    recursiveDeletedPaths: [],
     batchCommits: 0,
     failStorage,
     failFirstRecursiveDelete,
@@ -19,11 +20,11 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
       refs.set(path, {
         path,
         async get() {
-          return { id: path.split("/").at(-1), exists: false, ref: this, get: () => undefined };
+          return { id: path.split("/").at(-1), exists: path.startsWith("conversations/direct_") && path !== "conversations/direct_123", ref: this, get: () => undefined };
         },
         async delete() { state.documentDeleteCalls += 1; state.deletedPaths.push(path); },
         collection(name) {
-          return { doc(id) { return ref(`${path}/${name}/${id}`); } };
+          return queryFor(`${path}/${name}`);
         },
       });
     }
@@ -50,16 +51,31 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
       return undefined;
     },
   };
+  const incomingBlockedRef = {
+    id: "teacher_123",
+    ref: ref("users/other_user/blockedUsers/teacher_123"),
+    get: () => undefined,
+  };
+  const outgoingBlockedRef = {
+    id: "blocked_target",
+    ref: ref("users/teacher_123/blockedUsers/blocked_target"),
+    get: () => undefined,
+  };
   const emptySnapshot = { docs: [] };
   const queryFor = name => ({
     where() { return this; },
-    async get() { return name === "conversations" ? { docs: [conversation, groupConversation] } : emptySnapshot; },
-    doc(id) { return ref(`${name}/${id}`); },
+    async get() {
+      if (name === "conversations") return { docs: [conversation, groupConversation] };
+      if (name === "collectionGroup/blockedUsers") return { docs: [incomingBlockedRef] };
+      if (name === "users/teacher_123/blockedUsers") return { docs: [outgoingBlockedRef] };
+      return emptySnapshot;
+    },
+    doc(id) { return ref(name + "/" + id); },
   });
 
   const db = {
     collection(name) { return queryFor(name); },
-    collectionGroup() { return queryFor("collectionGroup"); },
+    collectionGroup(name) { return queryFor("collectionGroup/" + name); },
     doc(path) { return ref(path); },
     batch() {
       return {
@@ -70,6 +86,7 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
     },
     async recursiveDelete(documentRef) {
       state.recursiveDeleteCalls += 1;
+      state.recursiveDeletedPaths.push(documentRef.path);
       if (state.failFirstRecursiveDelete) {
         state.failFirstRecursiveDelete = false;
         throw new Error("simulated Firestore interruption");
@@ -115,6 +132,10 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
     assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));
   }
   assert.ok(harness.state.deletedPaths.includes("statusRateLimits/teacher_123"));
+  const blockedDirectDeletes = harness.state.recursiveDeletedPaths.filter(path =>
+    path.startsWith("conversations/direct_") && path !== "conversations/direct_123"
+  );
+  assert.equal(blockedDirectDeletes.length, 2, "both incoming and outgoing blocked direct chats must be deleted");
 });
 
 test("account cleanup does not swallow Storage deletion errors or begin Firestore mutation", async () => {

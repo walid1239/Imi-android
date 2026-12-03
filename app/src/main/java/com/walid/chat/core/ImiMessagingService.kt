@@ -7,6 +7,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.walid.chat.MainActivity
@@ -91,6 +92,7 @@ class ImiMessagingService : FirebaseMessagingService() {
             action = ImiNotificationHelper.ACTION_DIRECT_REPLY
             putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
             putExtra(ImiNotificationHelper.EXTRA_MESSAGE_ID, messageId)
+            putExtra(ImiNotificationHelper.EXTRA_ACCOUNT_UID, FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
         }
         val replyPendingIntent = PendingIntent.getBroadcast(
             applicationContext,
@@ -152,6 +154,7 @@ class ImiMessagingService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
             putExtra(ImiNotificationHelper.EXTRA_CALL_ID, callId)
+            putExtra(ImiNotificationHelper.EXTRA_ACCOUNT_UID, FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
         }
         val answerPendingIntent = PendingIntent.getActivity(
             applicationContext,

@@ -98,5 +98,6 @@ class OutboxSyncWorker(
 }
 
 
+// Pure ownership guard shared with unit tests; mismatched-account items stay queued for their owner.
 internal fun canSendOutboxItemForUid(item: OutboxMessageItem, activeUid: String): Boolean =
     activeUid.isNotBlank() && item.senderUid == activeUid

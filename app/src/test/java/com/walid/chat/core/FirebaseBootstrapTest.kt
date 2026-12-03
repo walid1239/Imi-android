@@ -43,6 +43,14 @@ class FirebaseBootstrapTest {
     }
 
     @Test
+    fun pushTokenMustBeDetachedBeforeRegisteringAnotherAccount() {
+        assertEquals(true, shouldUnregisterPushTokenForAccountSwitch("uid-a", "uid-b"))
+        assertEquals(false, shouldUnregisterPushTokenForAccountSwitch("uid-a", "uid-a"))
+        assertEquals(false, shouldUnregisterPushTokenForAccountSwitch(null, "uid-b"))
+        assertEquals(false, shouldUnregisterPushTokenForAccountSwitch("", "uid-b"))
+    }
+
+    @Test
     fun evaluateSessionReturnsSignedOutWhenUserIsNull() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val testAppName = "imi-bootstrap-test"

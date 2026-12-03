@@ -43,6 +43,9 @@ const RATE_LIMIT_OPERATIONS = [
   "acceptFriendRequest", "rejectFriendRequest", "removeFriend", "blockUser",
   "unblockUser", "createGroupConversation", "addGroupParticipants",
   "prepareReel", "submitReel", "reviewReel", "submitTeacherApplication", "reviewTeacherApplication", "deleteMyAccount",
+  "callStart", "callTransition", "callTurnCredentials", "callOffer",
+  "createLiveSession", "changeLiveSessionStatus", "createTeacherVideo", "decideTeacherVideo",
+  "setTeacherContentReaction", "sendAcademyPush",
 ] as const;
 
 function addStoragePath(paths: Set<string>, value: unknown, uid: string): void {

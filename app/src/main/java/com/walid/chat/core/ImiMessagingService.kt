@@ -112,6 +112,7 @@ class ImiMessagingService : FirebaseMessagingService() {
             action = ImiNotificationHelper.ACTION_MARK_READ
             putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
             putExtra(ImiNotificationHelper.EXTRA_MESSAGE_ID, messageId)
+            putExtra(ImiNotificationHelper.EXTRA_ACCOUNT_UID, FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
         }
         val markReadPendingIntent = PendingIntent.getBroadcast(
             applicationContext,
@@ -166,6 +167,7 @@ class ImiMessagingService : FirebaseMessagingService() {
         val declineIntent = Intent(applicationContext, NotificationActionReceiver::class.java).apply {
             action = ImiNotificationHelper.ACTION_DECLINE_CALL
             putExtra(ImiNotificationHelper.EXTRA_CALL_ID, callId)
+            putExtra(ImiNotificationHelper.EXTRA_ACCOUNT_UID, FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
         }
         val declinePendingIntent = PendingIntent.getBroadcast(
             applicationContext,

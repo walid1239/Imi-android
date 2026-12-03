@@ -291,9 +291,13 @@ class FirebaseChatRepository(
         clientMessageId: String,
         replyToId: String?,
         replyToText: String?,
-        replyToSender: String?
+        replyToSender: String?,
+        expectedSenderUid: String?
     ): Result<Unit> = runCatching {
         val uid = requireUid()
+        require(expectedSenderUid.isNullOrBlank() || expectedSenderUid == uid) {
+            "تغير الحساب أثناء مزامنة الرسالة؛ أعد المحاولة من الحساب الأصلي."
+        }
         val cleanText = text.trim()
         require(cleanText.isNotBlank()) { "لا يمكن إرسال رسالة فارغة" }
         require(cleanText.length <= 1000) { "الرسالة طويلة جداً (الحد الأقصى 1000 حرف)" }

@@ -15,6 +15,7 @@ class ImiApiHttpTest {
             "https://imi.example.test/",
             "/api/v1/status",
             "/api/v1/notifications/push",
+            "/api/v1/notifications/push",
             "firebase-id-token",
             """{"text":"مرحبا"}"""
         )

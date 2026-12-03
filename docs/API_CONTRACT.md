@@ -198,15 +198,21 @@ Success data: `{ "contentId": "<id>", "reaction": "like" | "save" | "none", "lik
 
 #### POST /api/v1/notifications/push
 
-Admin-only creation of an in-app academy notification, with optional FCM dispatch controlled by `NOTIFICATIONS_DISPATCH_ENABLED`.
+Supports two authenticated request shapes. FCM delivery is opt-in and remains disabled unless the server environment sets `NOTIFICATIONS_DISPATCH_ENABLED=true`.
 
-Request fields:
-- targetUid: required, 2–128 characters matching `[A-Za-z0-9_-]`; the target Firebase Auth user must exist.
-- title: required, 1–80 characters.
-- body: required, 1–240 characters.
-- data: optional object, maximum 10 entries. Keys must start with an ASCII letter and contain only letters, digits, or underscores (maximum 64 characters); reserved FCM keys/prefixes are rejected. Values must be strings of at most 500 characters.
+**Chat message push**
+- Request fields: `chatId` and `messageId`, each 2–128 characters matching `[A-Za-z0-9_-]`.
+- The bearer UID must be a current conversation participant and the recorded sender of the specified message.
+- Recipients are the other current participants, excluding either direction of a block relationship.
+- The server creates one deterministic in-app notification per recipient/message and sends a data-only FCM payload through Firebase Admin. Repeated requests for the same recipient/message do not create duplicate notifications.
+- Rate limit: 30 requests per minute per sender. Data payload fields are `chatId`, `messageId`, `senderUid`, `senderName`, `text`, `type="message"`, and `timestamp`.
 
-Success data always includes `notificationId`, `targetUid`, `sent`, and `failed`. When dispatch is disabled, it additionally includes `pushDispatch="disabled"`; the stored notification's `delivery` is `{ "sent": 0, "failed": 0, "status": "disabled" }`. If dispatch is enabled but the target has no registered FCM tokens, the response reports `sent=0` and `failed=0` and omits `pushDispatch`; the stored delivery status remains `pending`. When tokens are dispatched, `sent` and `failed` report the FCM result counts.
+**Admin academy push**
+- Admin-only creation of an in-app academy notification.
+- Request fields: `targetUid` (2–128 characters matching `[A-Za-z0-9_-]`; the Firebase Auth user must exist), `title` (1–80 characters), `body` (1–240 characters), and optional `data` (maximum 10 string-valued entries; keys must start with an ASCII letter, contain only letters, digits, or underscores, and avoid reserved FCM keys/prefixes).
+- Rate limit: 10 requests per minute per admin.
+
+When dispatch is disabled, stored delivery status is `disabled`; when dispatch is enabled but no valid FCM tokens exist, the delivery status is `no_tokens`. When tokens are dispatched, the response reports sent and failed counts. Invalid or unregistered FCM tokens are deleted from the recipient's token subcollection.
 
 ### Reels
 

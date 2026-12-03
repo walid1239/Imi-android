@@ -98,5 +98,6 @@ class OutboxSyncWorker(
 }
 
 
+// Pure account ownership guard: mismatched-account messages remain queued for their owner.
 internal fun canSendOutboxItemForUid(item: OutboxMessageItem, activeUid: String): Boolean =
     activeUid.isNotBlank() && item.senderUid == activeUid

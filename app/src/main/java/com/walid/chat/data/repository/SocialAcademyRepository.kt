@@ -71,20 +71,23 @@ class SocialAcademyRepository(
         withContext(NonCancellable) {
             val uid = auth.currentUser?.uid
             val token = PushTokenPreferences.getToken(context)
-            if (!uid.isNullOrBlank() && !token.isNullOrBlank()) {
+            if (uid.isNullOrBlank() || token.isNullOrBlank()) {
+                if (token.isNullOrBlank()) PushTokenPreferences.markRegistered(context, false)
+            } else {
                 val removedFromAccount = runCatching {
                     firestore.collection("users").document(uid)
                         .collection("fcmTokens").document(token).delete().await()
                 }.isSuccess
-                if (!removedFromAccount) {
+                if (removedFromAccount) {
+                    PushTokenPreferences.markRegistered(context, false)
+                } else {
                     val revoked = runCatching {
                         FirebaseMessaging.getInstance().deleteToken().await()
                     }.isSuccess
                     if (revoked) PushTokenPreferences.clearToken(context)
-                    else Log.w("Auth", "Unable to unregister the device push token before sign-out.")
+                    else Log.w("Auth", "Unable to unregister the device push token before sign-out; preserving its previous UID for safe cleanup on the next sign-in.")
                 }
             }
-            PushTokenPreferences.markRegistered(context, false)
             try {
                 CredentialManager.create(context.applicationContext)
                     .clearCredentialState(ClearCredentialStateRequest())

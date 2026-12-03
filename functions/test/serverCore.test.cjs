@@ -155,6 +155,7 @@ test("blockUser removes friendship, closes direct chat and active calls", async 
   assert.equal(store.docs.has("users/a/blockedUsers/b"), true);
   assert.equal(store.docs.has("users/a/friends/b"), false);
   assert.equal(store.docs.get("conversations/" + directConversationId("a", "b")).status, "blocked");
+  assert.deepEqual(store.docs.get("conversations/" + directConversationId("a", "b")).participants, []);
   assert.equal(store.docs.get("calls/call-1").status, "ended");
   assert.equal(store.docs.get("calls/call-1").endReason, "blocked");
 });
@@ -166,6 +167,16 @@ test("unblockUser only restores direct chat when reverse block is absent", async
   await unblockUser(store, "a", { targetUid: "b" });
   assert.equal(store.docs.has("users/a/blockedUsers/b"), false);
   assert.equal(store.docs.get("conversations/a__b").status, "blocked");
+  assert.deepEqual(store.docs.get("conversations/a__b").participants ?? [], []);
+});
+test("unblockUser restores direct membership after the reverse block is removed", async () => {
+  const store = makeStore({
+    "users/a/blockedUsers/b": {},
+    "conversations/a__b": { participants: [], status: "blocked" },
+  });
+  await unblockUser(store, "a", { targetUid: "b" });
+  assert.deepEqual(store.docs.get("conversations/a__b").participants, ["a", "b"]);
+  assert.equal(store.docs.get("conversations/a__b").status, "active");
 });
 test("createGroupConversation requires mutual friendship and creates admin membership", async () => {
   const store = makeStore({

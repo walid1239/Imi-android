@@ -21,11 +21,13 @@ import {
 } from "../../../../functions/src/shared/serverCore";
 import { authenticateBearer, publicErrorMessage } from "../../../../functions/src/shared/serverAuth";
 
-type Operation = "submitTeacherApplication" | "reviewTeacherApplication" | "saveTeacherProfile" | "publishCurriculum" | "createStatus" | "sendFriendRequest" | "createOrGetDirectConversation" | "acceptFriendRequest" | "rejectFriendRequest" | "removeFriend" | "blockUser" | "unblockUser" | "createGroupConversation" | "addGroupParticipants" | "prepareReel" | "submitReel" | "reviewReel" | "deleteMyAccount";
+type Operation = "submitTeacherApplication" | "reviewTeacherApplication" | "saveTeacherProfile" | "publishCurriculum" | "createStatus" | "sendFriendRequest" | "createOrGetDirectConversation" | "acceptFriendRequest" | "rejectFriendRequest" | "removeFriend" | "blockUser" | "unblockUser" | "createGroupConversation" | "addGroupParticipants" | "saveUserProfile" | "matchContacts" | "prepareReel" | "submitReel" | "reviewReel" | "deleteMyAccount";
 const limits: Record<Operation, { count: number; windowMs: number }> = {
   submitTeacherApplication: { count: 3, windowMs: 24 * 60 * 60_000 },
   reviewTeacherApplication: { count: 60, windowMs: 60_000 },
   saveTeacherProfile: { count: 5, windowMs: 60_000 },
+  saveUserProfile: { count: 10, windowMs: 60_000 },
+  matchContacts: { count: 10, windowMs: 60_000 },
   createStatus: { count: 2, windowMs: 60_000 },
   sendFriendRequest: { count: 10, windowMs: 60 * 60_000 },
   createOrGetDirectConversation: { count: 20, windowMs: 60_000 },
@@ -305,6 +307,86 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
     traceEmulatorReview("uid-limit-ready", operation);
     const store = makeStore(app);
     const handlers = {
+      saveUserProfile: async () => {
+        const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+        if (displayName.length < 2 || displayName.length > 60) {
+          throw new CoreError("invalid-argument", "الاسم الظاهر يجب أن يكون بين حرفين و60 حرفاً.");
+        }
+        const username = typeof body.username === "string" ? body.username.trim().replace(/^@/, "").toLowerCase() : "";
+        if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
+          throw new CoreError("invalid-argument", "اسم المستخدم غير صالح.");
+        }
+        const city = typeof body.city === "string" ? body.city.trim().slice(0, 80) : "";
+        const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 300) : "";
+        const languages = Array.isArray(body.languages)
+          ? body.languages.filter((value): value is string => typeof value === "string").map(value => value.trim()).filter(Boolean).slice(0, 10)
+          : [];
+        const phoneHash = typeof body.phoneHash === "string" ? body.phoneHash.trim().toLowerCase() : "";
+        if (phoneHash && !/^[a-f0-9]{64}$/.test(phoneHash)) {
+          throw new CoreError("invalid-argument", "بصمة رقم الهاتف غير صالحة.");
+        }
+        const phoneDiscoverable = body.phoneDiscoverable === true && Boolean(phoneHash);
+        const bool = (key: string, fallback: boolean) => typeof body[key] === "boolean" ? body[key] as boolean : fallback;
+        const db = getFirestore(app);
+        const timestamp = FieldValue.serverTimestamp();
+        const normalized = displayName.normalize("NFKC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+          .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase().replace(/\\s+/g, " ").trim();
+        const tokens = new Set<string>();
+        const addPrefixes = (value: string) => {
+          if (value.length < 2) return;
+          tokens.add(value);
+          for (let length = 2; length <= Math.min(value.length, 12); length++) tokens.add(value.slice(0, length));
+        };
+        addPrefixes(normalized);
+        normalized.split(" ").forEach(addPrefixes);
+        const handle = username;
+        if (handle.length >= 2) {
+          addPrefixes(handle);
+          addPrefixes("@" + handle);
+        }
+        await db.collection("users").doc(uid).set({
+          displayName, username, city, bio, languages: languages.length ? languages : ["العربية"],
+          showOnlineStatus: bool("showOnlineStatus", true),
+          showLastSeen: bool("showLastSeen", true),
+          showReadReceipts: bool("showReadReceipts", true),
+          phoneDiscoverable,
+          phoneHash: phoneHash || FieldValue.delete(),
+          pushMessagesEnabled: bool("pushMessagesEnabled", true),
+          pushCallsEnabled: bool("pushCallsEnabled", true),
+          updatedAt: timestamp,
+        }, { merge: true });
+        await db.collection("publicProfiles").doc(uid).set({
+          uid, displayName, username, city, searchTokens: Array.from(tokens).slice(0, 40), updatedAt: timestamp,
+        }, { merge: true });
+        return { saved: true };
+      },
+      matchContacts: async () => {
+        if (!Array.isArray(body.phoneHashes) || body.phoneHashes.length > 200
+          || body.phoneHashes.some(value => typeof value !== "string" || !/^[a-f0-9]{64}$/.test(value))) {
+          throw new CoreError("invalid-argument", "قائمة بصمات جهات الاتصال غير صالحة.");
+        }
+        const hashes = Array.from(new Set(body.phoneHashes as string[]));
+        const db = getFirestore(app);
+        const matches: Array<{ uid: string; phoneHash: string; displayName: string; username: string }> = [];
+        for (let offset = 0; offset < hashes.length; offset += 30) {
+          const chunk = hashes.slice(offset, offset + 30);
+          if (!chunk.length) continue;
+          const users = await db.collection("users").where("phoneHash", "in", chunk).get();
+          for (const user of users.docs) {
+            if (user.id === uid || user.get("phoneDiscoverable") !== true) continue;
+            const phoneHash = user.get("phoneHash");
+            if (typeof phoneHash !== "string" || !chunk.includes(phoneHash)) continue;
+            const profile = await db.collection("publicProfiles").doc(user.id).get();
+            const displayName = typeof profile.get("displayName") === "string" ? profile.get("displayName").trim() : "";
+            if (!displayName) continue;
+            matches.push({
+              uid: user.id, phoneHash, displayName,
+              username: typeof profile.get("username") === "string" ? profile.get("username") : "",
+            });
+          }
+        }
+        return { configured: true, matches };
+      },
       createStatus: () => createStatus(store, uid, body),
       sendFriendRequest: () => sendFriendRequest(store, uid, body),
       createOrGetDirectConversation: () => createOrGetDirectConversation(store, uid, body),

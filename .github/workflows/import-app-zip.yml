@@ -34,17 +34,15 @@ jobs:
           if [[ -f "imi-app.zip" ]]; then
             ZIP_PATH="imi-app.zip"
           else
-            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name '*.zip' -printf '%f\n' | sort)
+            # AI Studio exports include a sortable timestamp in this filename.
+            # When several exports are present, import only the newest timestamped export.
+            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name 'imi-6-d-c-2026-*.zip' -printf '%f\n' | sort -V)
             if (( ${#ROOT_ZIPS[@]} == 0 )); then
-              echo "::error::No imi-app.zip and no ZIP file found in the repository root."
+              echo "::error::No imi-app.zip or timestamped AI Studio export found in the repository root."
               exit 1
             fi
-            if (( ${#ROOT_ZIPS[@]} != 1 )); then
-              printf '::error::Ambiguous ZIP files in repository root (%s found):\n' "${#ROOT_ZIPS[@]}"
-              printf ' - %s\n' "${ROOT_ZIPS[@]}"
-              exit 1
-            fi
-            ZIP_PATH="${ROOT_ZIPS[0]}"
+            ZIP_PATH="${ROOT_ZIPS[${#ROOT_ZIPS[@]}-1]}"
+            echo "Multiple timestamped exports found; selecting newest by filename timestamp."
           fi
           echo "zip_path=${ZIP_PATH}" >> "${GITHUB_OUTPUT}"
           echo "Selected ZIP: ${ZIP_PATH}"

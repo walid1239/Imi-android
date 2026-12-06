@@ -15,6 +15,10 @@ export async function GET() {
   return NextResponse.json({
     status: 'ok',
     service: 'imi-web',
+    // Firebase Spark has no enabled binary-media provider in this deployment.
+    // Keep Android's upload capability check explicit and fail closed until one is configured.
+    reelsUploadAvailable: false,
+    mediaStorageProvider: 'none',
     timestamp: new Date().toISOString(),
     firebase: { configured: firebaseConfigured, projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? null },
     note: 'This endpoint reports application configuration, not a verified Firebase production connectivity check.',

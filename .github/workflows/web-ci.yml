@@ -79,8 +79,6 @@ jobs:
       - run: npm run test:vercel-ignore
       - run: npm run test:request-security
       - run: npm run test:admin-app
-      - name: Audit web dependencies (high and critical block CI)
-        run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run test:rate-limit
       - run: npm run test:academy
@@ -88,6 +86,8 @@ jobs:
       - run: npm run test:academy-contract-docs
       - run: npm run build
       - run: npm run test:health
+      - name: Audit web dependencies (high and critical block CI)
+        run: npm audit --audit-level=high
 
   # Firebase CLI 15.37.0 Emulator Suite requires JDK 21+.
   functions:

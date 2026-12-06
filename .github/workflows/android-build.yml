@@ -130,7 +130,7 @@ jobs:
 
       - name: Run unit tests and assemble debug APK
         id: android_build
-        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-api-preview.vercel.app testDebugUnitTest assembleDebug assembleDebugAndroidTest
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-preview-git-lab-ai-studio-walid2.vercel.app testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
       # Release signing is opt-in and fail-closed. No key material is committed or printed.
       - name: Prepare private Release signing key
@@ -163,7 +163,7 @@ jobs:
           IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}
           IMI_KEY_ALIAS: ${{ secrets.IMI_KEY_ALIAS }}
           IMI_KEY_PASSWORD: ${{ secrets.IMI_KEY_PASSWORD }}
-        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-api-preview.vercel.app assembleRelease
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-preview-git-lab-ai-studio-walid2.vercel.app assembleRelease
 
       - name: Verify signed Release APK and record checksums
         if: steps.release_build.outcome == 'success'

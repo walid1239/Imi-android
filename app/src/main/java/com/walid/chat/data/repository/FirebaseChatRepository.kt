@@ -9,17 +9,29 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.gson.Gson
-import com.walid.chat.R
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.OperationType
+import com.walid.chat.core.PrivacyPreferences
+import com.walid.chat.core.ProfileSearchMatcher
 import com.walid.chat.core.handleFirestoreError
+import com.walid.chat.core.isOfflineFirestoreException
+import com.walid.chat.data.local.CachedChatEntity
+import com.walid.chat.data.local.CachedMessageEntity
+import com.walid.chat.data.local.CachedProfileEntity
+import com.walid.chat.data.local.ChatDao
+import com.walid.chat.data.local.ImiChatDatabase
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.ConversationSignals
+import com.walid.chat.data.model.MessageDeliveryStatus
 import com.walid.chat.data.model.PublicProfile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
@@ -30,7 +42,10 @@ import java.util.Date
 class FirebaseChatRepository(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val apiClient: ImiApiClient = ImiApiClient()
+    private val apiClient: ImiApiClient = ImiApiClient(),
+    private val profileCache: PublicProfileCache = SharedPublicProfileCache.instance,
+    private val chatDao: ChatDao? = null,
+    private val appContext: Context? = runCatching { firestore.app.applicationContext }.getOrNull()
 ) : ChatRepository {
     private val gson = Gson()
 
@@ -42,8 +57,8 @@ class FirebaseChatRepository(
             .get()
             .await()
 
-        snapshot.documents.map { document ->
-            mapChatDocument(document, uid)
+        mapChatDocuments(snapshot.documents, uid).also { chats ->
+            chatDao?.let { dao -> runCatching { dao.replaceChats(chats.map(CachedChatEntity::fromDomain)) } }
         }
     }
 
@@ -51,17 +66,35 @@ class FirebaseChatRepository(
         var registration: ListenerRegistration? = null
         try {
             val uid = requireUid()
+            chatDao?.let { dao ->
+                launch {
+                    val cached = runCatching { dao.getChats().map(CachedChatEntity::toDomain) }.getOrDefault(emptyList())
+                    if (cached.isNotEmpty()) {
+                        trySend(Result.success(cached))
+                    }
+                }
+            }
             registration = firestore.collection("conversations")
                 .whereArrayContains("participants", uid)
                 .orderBy("lastMessageAt", Query.Direction.DESCENDING)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         handleFirestoreError(error, OperationType.LIST, "conversations")
-                        trySend(Result.failure(error))
+                        launch {
+                            val cached = chatDao?.let { dao ->
+                                runCatching { dao.getChats().map(CachedChatEntity::toDomain) }.getOrDefault(emptyList())
+                            }.orEmpty()
+                            if (cached.isNotEmpty()) {
+                                trySend(Result.success(cached))
+                            } else {
+                                trySend(Result.failure(error))
+                            }
+                        }
                     } else if (snapshot != null) {
                         launch {
-                            val chats = snapshot.documents.map { doc ->
-                                mapChatDocument(doc, uid)
+                            val chats = mapChatDocuments(snapshot.documents, uid)
+                            chatDao?.let { dao ->
+                                runCatching { dao.replaceChats(chats.map(CachedChatEntity::fromDomain)) }
                             }
                             trySend(Result.success(chats))
                         }
@@ -75,41 +108,129 @@ class FirebaseChatRepository(
         awaitClose { registration?.remove() }
     }
 
-    private suspend fun mapChatDocument(document: com.google.firebase.firestore.DocumentSnapshot, uid: String): Chat {
-        val type = document.getString("type") ?: "direct"
-        val members = (document.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
-        val admins = (document.get("admins") as? List<*>)?.filterIsInstance<String>().orEmpty()
-        val otherUid = if (type == "direct") members.firstOrNull { it != uid } else null
-        val profile = otherUid?.let {
-            runCatching { firestore.collection("publicProfiles").document(it).get().await() }.getOrNull()
+    private suspend fun mapChatDocuments(
+        documents: List<com.google.firebase.firestore.DocumentSnapshot>,
+        uid: String
+    ): List<Chat> {
+        if (documents.isEmpty()) return emptyList()
+        val directPeerUids = documents.mapNotNull { doc ->
+            val type = doc.getString("type") ?: "direct"
+            if (type == "direct") {
+                val members = (doc.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                members.firstOrNull { it != uid }
+            } else {
+                null
+            }
+        }.distinct()
+
+        val profilesByUid = profileCache.getMany(directPeerUids) { peerUid ->
+            fetchPublicProfileFromStore(peerUid)
         }
-        val lastAt = document.getTimestamp("lastMessageAt")
-        val lastAtMillis = lastAt?.toDate()?.time ?: 0L
-        val formattedTime = if (lastAtMillis > 0L) {
-            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastAtMillis))
+        chatDao?.let { dao ->
+            if (profilesByUid.isNotEmpty()) {
+                runCatching {
+                    dao.upsertProfiles(profilesByUid.values.map { CachedProfileEntity.fromDomain(it) })
+                }
+            }
+        }
+
+        val lastReadByChat = coroutineScope {
+            documents.associate { doc ->
+                doc.id to async {
+                    runCatching {
+                        val snap = firestore.collection("conversations").document(doc.id)
+                            .collection("readReceipts").document(uid)
+                            .get().await()
+                        snap.getTimestamp("lastReadAt")?.toDate()?.time ?: 0L
+                    }.getOrDefault(0L)
+                }
+            }.mapValues { it.value.await() }
+        }
+
+        return documents.map { document ->
+            val type = document.getString("type") ?: "direct"
+            val members = (document.get("participants") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val admins = (document.get("admins") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val otherUid = if (type == "direct") members.firstOrNull { it != uid } else null
+            val profile = otherUid?.let { profilesByUid[it] }
+            val lastAt = document.getTimestamp("lastMessageAt")
+            val lastAtMillis = lastAt?.toDate()?.time ?: 0L
+            val lastSenderUid = document.getString("lastSenderUid").orEmpty()
+            val lastReadMillis = lastReadByChat[document.id] ?: 0L
+            val hasUnread = lastSenderUid.isNotBlank() && lastSenderUid != uid && lastAtMillis > lastReadMillis
+            val unreadCount = if (!hasUnread) {
+                0
+            } else {
+                val cachedUnread = chatDao?.let { dao ->
+                    runCatching {
+                        dao.getMessages(document.id).count { msg ->
+                            val msgMs = msg.createdAtMillis
+                            msg.senderUid != uid && msgMs > lastReadMillis
+                        }
+                    }.getOrDefault(0)
+                } ?: 0
+                cachedUnread.coerceAtLeast(1)
+            }
+            val formattedTime = if (lastAtMillis > 0L) {
+                DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastAtMillis))
+            } else {
+                ""
+            }
+            val title = when {
+                type == "group" -> (document.getString("name") ?: document.getString("title"))
+                    ?.takeIf { it.isNotBlank() }.orEmpty()
+                else -> profile?.displayName?.takeIf { it.isNotBlank() }
+                    ?: document.getString("title")?.takeIf { it.isNotBlank() }
+                    ?: otherUid?.take(8)
+                    ?: ""
+            }
+            Chat(
+                id = document.id,
+                title = title,
+                lastMessage = document.getString("lastMessage") ?: "",
+                timestamp = formattedTime,
+                unreadCount = unreadCount,
+                type = type,
+                participants = members,
+                admins = admins,
+                otherUid = otherUid,
+                otherPhotoPath = profile?.photoPath,
+                lastMessageAtMillis = lastAtMillis
+            )
+        }
+    }
+
+    private suspend fun fetchPublicProfileFromStore(targetUid: String): PublicProfile? {
+        if (targetUid.isBlank()) return null
+        val ref = firestore.collection("publicProfiles").document(targetUid)
+        val snap = try {
+            ref.get().await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isOfflineFirestoreException(e)) {
+                runCatching { ref.get(Source.CACHE).await() }.getOrNull()
+            } else {
+                null
+            }
+        }
+        if (snap == null || !snap.exists()) {
+            return chatDao?.let { dao -> runCatching { dao.getProfile(targetUid)?.toDomain() }.getOrNull() }
+        }
+
+        val name = snap.getString("displayName")?.trim().orEmpty()
+        return if (name.isBlank()) {
+            null
         } else {
-            ""
+            PublicProfile(
+                uid = targetUid,
+                displayName = name,
+                photoPath = snap.getString("photoPath"),
+                city = snap.getString("city"),
+                username = snap.getString("username")?.takeIf { it.isNotBlank() },
+                followersCount = (snap.getLong("followersCount") ?: 0L).toInt().coerceAtLeast(0)
+            )
         }
-        val title = when {
-            type == "group" -> document.getString("title")?.takeIf { it.isNotBlank() } ?: "مجموعة"
-            else -> profile?.getString("displayName")?.takeIf { it.isNotBlank() }
-                ?: document.getString("title")?.takeIf { it.isNotBlank() }
-                ?: otherUid?.take(8)?.let { "مستخدم $it" }
-                ?: "محادثة"
-        }
-        return Chat(
-            id = document.id,
-            title = title,
-            lastMessage = document.getString("lastMessage") ?: "",
-            timestamp = formattedTime,
-            unreadCount = 0,
-            type = type,
-            participants = members,
-            admins = admins,
-            otherUid = otherUid,
-            otherPhotoPath = profile?.getString("photoPath"),
-            lastMessageAtMillis = lastAtMillis
-        )
     }
 
     override fun observeMessages(chatId: String): Flow<Result<List<ChatMessage>>> = callbackFlow {
@@ -122,6 +243,15 @@ class FirebaseChatRepository(
         var registration: ListenerRegistration? = null
         try {
             requireUid()
+            chatDao?.let { dao ->
+                launch {
+                    val cached = runCatching { dao.getMessages(chatId).map(CachedMessageEntity::toDomain) }
+                        .getOrDefault(emptyList())
+                    if (cached.isNotEmpty()) {
+                        trySend(Result.success(cached))
+                    }
+                }
+            }
             registration = firestore.collection("conversations")
                 .document(chatId)
                 .collection("messages")
@@ -131,7 +261,17 @@ class FirebaseChatRepository(
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         handleFirestoreError(error, OperationType.LIST, "conversations/$chatId/messages")
-                        trySend(Result.failure(error))
+                        launch {
+                            val cached = chatDao?.let { dao ->
+                                runCatching { dao.getMessages(chatId).map(CachedMessageEntity::toDomain) }
+                                    .getOrDefault(emptyList())
+                            }.orEmpty()
+                            if (cached.isNotEmpty()) {
+                                trySend(Result.success(cached))
+                            } else {
+                                trySend(Result.failure(error))
+                            }
+                        }
                     } else if (snapshot != null) {
                         val messages = snapshot.documents.map { document ->
                             val createdAt = document.getTimestamp("createdAt")
@@ -151,13 +291,20 @@ class FirebaseChatRepository(
                                 contentType = document.getString("contentType"),
                                 fileName = document.getString("fileName"),
                                 createdAt = createdAt,
-                                status = com.walid.chat.data.model.MessageDeliveryStatus.SENT,
+                                status = MessageDeliveryStatus.SENT,
                                 clientMessageId = document.getString("clientMessageId"),
                                 replyToId = document.getString("replyToId"),
                                 replyToText = document.getString("replyToText"),
                                 replyToSender = document.getString("replyToSender")
                             )
                         }.reversed()
+                        chatDao?.let { dao ->
+                            launch {
+                                runCatching {
+                                    dao.upsertMessages(messages.map { CachedMessageEntity.fromDomain(chatId, it) })
+                                }
+                            }
+                        }
                         trySend(Result.success(messages))
                     }
                 }
@@ -299,25 +446,91 @@ class FirebaseChatRepository(
         require(cleanText.length <= 1000) { "الرسالة طويلة جداً (الحد الأقصى 1000 حرف)" }
         require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
 
-        val conversationRef = firestore.collection("conversations").document(chatId)
-        val messageRef = conversationRef.collection("messages").document()
+        val safeDocId = Regex("[^A-Za-z0-9_-]")
+            .replace(clientMessageId.trim(), "_")
+            .take(120)
+            .ifBlank { java.util.UUID.randomUUID().toString() }
 
-        val messageData = mapOf<String, Any>(
+        val conversationRef = firestore.collection("conversations").document(chatId)
+        val messageRef = conversationRef.collection("messages").document(safeDocId)
+
+        val existingDoc = runCatching { messageRef.get(Source.SERVER).await() }.getOrNull()
+        if (existingDoc != null && existingDoc.exists() && existingDoc.getString("senderUid") == uid) {
+            return@runCatching
+        }
+
+        val messageData = mutableMapOf<String, Any>(
             "senderUid" to uid,
             "type" to "text",
             "text" to cleanText,
-            "createdAt" to FieldValue.serverTimestamp()
+            "createdAt" to FieldValue.serverTimestamp(),
+            "clientMessageId" to safeDocId
         )
+        replyToId?.trim()?.takeIf { it.isNotBlank() }?.let { messageData["replyToId"] = it.take(128) }
+        replyToText?.trim()?.takeIf { it.isNotBlank() }?.let { messageData["replyToText"] = it.take(500) }
+        replyToSender?.trim()?.takeIf { it.isNotBlank() }?.let { messageData["replyToSender"] = it.take(80) }
 
-        firestore.runBatch { batch ->
-            batch.set(messageRef, messageData)
-            batch.update(conversationRef, mapOf(
-                "lastMessage" to cleanText,
-                "lastMessageId" to messageRef.id,
-                "lastMessageAt" to FieldValue.serverTimestamp(),
-                "lastSenderUid" to uid
-            ))
-        }.await()
+        try {
+            firestore.runBatch { batch ->
+                batch.set(messageRef, messageData)
+                batch.update(conversationRef, mapOf(
+                    "lastMessage" to cleanText,
+                    "lastMessageId" to messageRef.id,
+                    "lastMessageAt" to FieldValue.serverTimestamp(),
+                    "lastSenderUid" to uid
+                ))
+            }.await()
+        } catch (err: Exception) {
+            // Confirm idempotency if first commit already reached server before a retry.
+            val checkAgain = runCatching { messageRef.get(Source.SERVER).await() }.getOrNull()
+            if (checkAgain == null || !checkAgain.exists() || checkAgain.getString("senderUid") != uid) {
+                throw err
+            }
+        }
+
+        chatDao?.let { dao ->
+            val nowMs = System.currentTimeMillis()
+            val timeLabel = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(nowMs))
+            runCatching {
+                dao.upsertMessages(
+                    listOf(
+                        CachedMessageEntity(
+                            id = safeDocId,
+                            chatId = chatId,
+                            senderUid = uid,
+                            type = "text",
+                            text = cleanText,
+                            timestamp = timeLabel,
+                            mediaPath = null,
+                            contentType = null,
+                            fileName = null,
+                            createdAtMillis = nowMs,
+                            statusName = MessageDeliveryStatus.SENT.name,
+                            clientMessageId = safeDocId,
+                            replyToId = replyToId,
+                            replyToText = replyToText,
+                            replyToSender = replyToSender
+                        )
+                    )
+                )
+            }
+        }
+
+        if (apiClient.isConfigured()) {
+            runCatching {
+                apiClient.postWithTokenRefresh(
+                    path = "/api/v1/conversations/notify",
+                    payloadJson = gson.toJson(
+                        mapOf(
+                            "conversationId" to chatId,
+                            "messageId" to safeDocId
+                        )
+                    ),
+                    fetchToken = { force -> fetchIdToken(force) }
+                )
+            }
+        }
+        Unit
     }
 
     override suspend fun sendMediaMessage(
@@ -334,13 +547,18 @@ class FirebaseChatRepository(
     override suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit> = runCatching {
         val uid = requireUid()
         if (!InputSanitizer.isSafeDocumentId(chatId)) return@runCatching
+        val privacy = appContext?.let { PrivacyPreferences.read(it, uid) }
+        if (privacy != null && !privacy.showOnlineStatus && !privacy.showLastSeen) {
+            return@runCatching
+        }
+        val effectiveOnline = online && (privacy?.showOnlineStatus != false)
         val presenceRef = firestore.collection("conversations")
             .document(chatId)
             .collection("presence")
             .document(uid)
         val existing = runCatching { presenceRef.get().await() }.getOrNull()
         if (existing == null || !existing.exists()) {
-            if (!online) return@runCatching
+            if (!effectiveOnline) return@runCatching
         } else {
             val lastUpdatedMs = existing.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
             if (lastUpdatedMs > 0L && (System.currentTimeMillis() - lastUpdatedMs) < 31_000L) {
@@ -351,7 +569,7 @@ class FirebaseChatRepository(
         presenceRef.set(
             mapOf(
                 "uid" to uid,
-                "isOnline" to online,
+                "isOnline" to effectiveOnline,
                 "lastSeenAt" to now,
                 "updatedAt" to now
             )
@@ -377,6 +595,10 @@ class FirebaseChatRepository(
     override suspend fun markConversationRead(chatId: String, messageId: String): Result<Unit> = runCatching {
         val uid = requireUid()
         if (!InputSanitizer.isSafeDocumentId(chatId) || !InputSanitizer.isSafeDocumentId(messageId)) return@runCatching
+        val privacy = appContext?.let { PrivacyPreferences.read(it, uid) }
+        if (privacy != null && !privacy.showReadReceipts) {
+            return@runCatching
+        }
         firestore.collection("conversations")
             .document(chatId)
             .collection("readReceipts")
@@ -434,6 +656,24 @@ class FirebaseChatRepository(
         Unit
     }
 
+    override suspend fun removeGroupParticipant(chatId: String, targetUid: String?): Result<Unit> = runCatching {
+        val uid = requireUid()
+        require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
+        val resolvedTarget = targetUid?.trim()?.takeIf { it.isNotBlank() } ?: uid
+        require(InputSanitizer.isSafeDocumentId(resolvedTarget)) { "معرّف العضو غير صالح" }
+        apiClient.postWithTokenRefresh(
+            path = "/api/v1/conversations/groups/members/remove",
+            payloadJson = gson.toJson(
+                mapOf(
+                    "conversationId" to chatId,
+                    "targetUid" to resolvedTarget
+                )
+            ),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        Unit
+    }
+
     override suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String> = runCatching {
         val uid = requireUid()
         val cleanTitle = title.trim()
@@ -461,25 +701,150 @@ class FirebaseChatRepository(
     suspend fun searchPublicProfiles(query: String): Result<List<PublicProfile>> = runCatching {
         val uid = requireUid()
         val term = query.trim()
-        require(term.length >= 2) { "اكتب حرفين على الأقل للبحث" }
-        firestore.collection("publicProfiles")
-            .orderBy("displayName")
-            .startAt(term)
-            .endAt(term + "\uf8ff")
-            .limit(20)
-            .get()
-            .await()
-            .documents
-            .filter { it.id != uid }
-            .mapNotNull { doc ->
-                val name = doc.getString("displayName")?.trim().orEmpty()
-                if (name.isBlank()) null else PublicProfile(
-                    uid = doc.id,
-                    displayName = name,
-                    photoPath = doc.getString("photoPath"),
-                    city = doc.getString("city")
-                )
+
+        if (term.isBlank()) {
+            val directory = loadPublicProfileDirectory()
+            return@runCatching ProfileSearchMatcher.searchAndRank(
+                profiles = directory,
+                query = "",
+                excludeUid = uid
+            ).take(35)
+        }
+
+        val handleCandidate = term.removePrefix("@").trim().lowercase()
+        val normSearchToken = ProfileSearchMatcher.normalizeForSearch(handleCandidate)
+            .split(' ')
+            .firstOrNull { it.length >= 2 }
+            ?.take(12)
+            .orEmpty()
+
+        val candidates = coroutineScope {
+            val cachedDirectory = profileCache.getDirectoryIfFresh()
+            val directoryDeferred: Deferred<List<PublicProfile>>? = if (cachedDirectory == null) {
+                async { runCatching { loadPublicProfileDirectory() }.getOrDefault(emptyList()) }
+            } else {
+                null
             }
+
+            val exactUidDeferred: Deferred<PublicProfile?>? = if (InputSanitizer.isSafeDocumentId(term) && term != uid && term.length >= 6) {
+                async {
+                    when (val cached = profileCache.getIfFresh(term)) {
+                        is PublicProfileCache.LookupResult.Hit -> cached.profile
+                        PublicProfileCache.LookupResult.Miss -> fetchPublicProfileFromStore(term)?.also {
+                            profileCache.put(term, it)
+                        }
+                    }
+                }
+            } else {
+                null
+            }
+
+            val exactHandleDeferred: Deferred<PublicProfile?>? = if (handleCandidate.matches(Regex("^[a-z0-9_]{3,24}$"))) {
+                async {
+                    runCatching {
+                        val handleDoc = firestore.collection("usernames").document(handleCandidate).get().await()
+                        val mappedUid = handleDoc.getString("uid")?.takeIf { it.isNotBlank() && it != uid }
+                        if (mappedUid != null) fetchPublicProfileFromStore(mappedUid) else null
+                    }.getOrNull()
+                }
+            } else {
+                null
+            }
+
+            val tokenDeferred: Deferred<List<PublicProfile>>? = if (normSearchToken.length >= 2) {
+                async {
+                    runCatching {
+                        firestore.collection("publicProfiles")
+                            .whereArrayContains("searchTokens", normSearchToken)
+                            .limit(25)
+                            .get().await().documents
+                            .mapNotNull { doc -> docToPublicProfile(doc) }
+                    }.getOrDefault(emptyList())
+                }
+            } else {
+                null
+            }
+
+            val prefixDeferred = async {
+                runCatching {
+                    val q = firestore.collection("publicProfiles")
+                        .orderBy("displayName")
+                        .startAt(term)
+                        .endAt(term + "\uf8ff")
+                        .limit(25)
+                    val docs = try {
+                        q.get().await().documents
+                    } catch (e: Exception) {
+                        if (isOfflineFirestoreException(e)) {
+                            runCatching { q.get(Source.CACHE).await().documents }.getOrDefault(emptyList())
+                        } else {
+                            emptyList()
+                        }
+                    }
+                    docs.mapNotNull { doc -> docToPublicProfile(doc) }
+                }.getOrDefault(emptyList())
+            }
+
+            val directoryList = cachedDirectory ?: directoryDeferred?.await().orEmpty()
+            val prefixList = prefixDeferred.await()
+            val tokenList = tokenDeferred?.await().orEmpty()
+            val exactUidProfile = exactUidDeferred?.await()
+            val exactHandleProfile = exactHandleDeferred?.await()
+            buildList {
+                if (exactUidProfile != null) add(exactUidProfile)
+                if (exactHandleProfile != null) add(exactHandleProfile)
+                addAll(tokenList)
+                addAll(prefixList)
+                addAll(directoryList)
+            }
+        }
+
+        profileCache.putAll(candidates)
+        chatDao?.let { dao ->
+            if (candidates.isNotEmpty()) {
+                runCatching { dao.upsertProfiles(candidates.distinctBy { it.uid }.map { CachedProfileEntity.fromDomain(it) }) }
+            }
+        }
+        ProfileSearchMatcher.searchAndRank(
+            profiles = candidates,
+            query = term,
+            excludeUid = uid
+        ).take(30)
+    }
+
+    private suspend fun loadPublicProfileDirectory(): List<PublicProfile> {
+        profileCache.getDirectoryIfFresh()?.let { return it }
+        val q = firestore.collection("publicProfiles").limit(80)
+        val docs = try {
+            q.get().await().documents
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isOfflineFirestoreException(e)) {
+                runCatching { q.get(Source.CACHE).await().documents }.getOrElse { throw e }
+            } else {
+                throw e
+            }
+        }
+        val profiles = docs.mapNotNull { doc -> docToPublicProfile(doc) }
+        profileCache.putDirectory(profiles)
+        return profiles
+    }
+
+    private fun docToPublicProfile(doc: com.google.firebase.firestore.DocumentSnapshot): PublicProfile? {
+        val name = doc.getString("displayName")?.trim().orEmpty()
+        return if (name.isBlank()) {
+            null
+        } else {
+            PublicProfile(
+                uid = doc.id,
+                displayName = name,
+                photoPath = doc.getString("photoPath"),
+                city = doc.getString("city"),
+                username = doc.getString("username")?.takeIf { it.isNotBlank() },
+                followersCount = (doc.getLong("followersCount") ?: 0L).toInt().coerceAtLeast(0)
+            )
+        }
     }
 
     suspend fun createDirectConversation(otherUid: String): Result<String> = runCatching {
@@ -522,8 +887,10 @@ object FirebaseChatRepositoryFactory {
             "Firebase غير مهيأ. أضف google-services.json لتطبيق com.walid.chat."
         }
         return FirebaseChatRepository(
-            FirebaseAuth.getInstance(),
-            com.walid.chat.core.FirestoreProvider.get(appContext)
+            auth = FirebaseAuth.getInstance(),
+            firestore = com.walid.chat.core.FirestoreProvider.get(appContext),
+            chatDao = ImiChatDatabase.getInstance(appContext).chatDao(),
+            appContext = appContext
         )
     }
 }

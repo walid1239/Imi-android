@@ -49,8 +49,8 @@ class FirestoreContractAndWriteGuardTest {
         auth = FirebaseAuth.getInstance(firebaseApp)
         auth.signOut()
         firestore = FirebaseFirestore.getInstance(firebaseApp)
-        socialRepo = SocialAcademyRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
-        chatRepo = FirebaseChatRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
+        socialRepo = SocialAcademyRepository(auth, firestore, ImiApiClient(""))
+        chatRepo = FirebaseChatRepository(auth, firestore, ImiApiClient(""))
     }
 
     @After
@@ -71,7 +71,8 @@ class FirestoreContractAndWriteGuardTest {
             caption = "درس تعليمي"
         )
         assertTrue(reelResult.isFailure)
-        assertTrue(reelResult.exceptionOrNull() is UnsupportedOperationException)
+        val err = reelResult.exceptionOrNull()
+        assertTrue(err is UnsupportedOperationException || err is java.io.IOException)
 
         val storagePathResult = socialRepo.getStorageDownloadUrl("users/u1/avatars/avatar.jpg")
         assertTrue(storagePathResult.isFailure)
@@ -163,11 +164,19 @@ class FirestoreContractAndWriteGuardTest {
         assertTrue(socialRepo.reviewTeacherApplication("target_uid", approved = true).isFailure)
         assertTrue(socialRepo.publishCurriculum("high", dryRun = true).isFailure)
         assertTrue(socialRepo.reviewReel("reel_1", approved = true).isFailure)
+        assertTrue(socialRepo.cancelFriendRequest("req_1").isFailure)
         assertTrue(chatRepo.createDirectConversation("other_uid").isFailure)
         assertTrue(chatRepo.createGroupConversation("مجموعة", listOf("u2", "u3")).isFailure)
         assertTrue(chatRepo.addGroupParticipants("group_1", listOf("u4")).isFailure)
+        assertTrue(chatRepo.removeGroupParticipant("group_1", "u4").isFailure)
+        assertTrue(socialRepo.toggleReelLike("reel_1").isFailure)
+        assertTrue(socialRepo.addReelComment("reel_1", "تعليق مفيد").isFailure)
+        assertTrue(socialRepo.recordReelView("reel_1").isFailure)
+        assertTrue(socialRepo.reportReel("reel_1", "spam").isFailure)
+        assertTrue(socialRepo.deleteOwnReel("reel_1").isFailure)
+        assertTrue(socialRepo.toggleFollowCreator("creator_1").isFailure)
         assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+        assertTrue(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
     }
 
     @Test

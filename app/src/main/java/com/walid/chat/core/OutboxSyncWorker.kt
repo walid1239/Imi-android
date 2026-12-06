@@ -9,6 +9,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.walid.chat.data.model.MessageDeliveryStatus
 import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
 import java.util.concurrent.TimeUnit
@@ -19,8 +21,16 @@ class OutboxSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        val app = runCatching {
+            FirebaseApp.getApps(applicationContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        }.getOrNull() ?: return Result.success()
+        val session = SessionGuard.evaluate(
+            runCatching { FirebaseAuth.getInstance(app).currentUser }.getOrNull()
+        )
+        val activeUid = (session as? SessionCheckResult.Valid)?.uid ?: return Result.success()
+
         val outbox = ChatOutboxManager.getInstance(applicationContext)
-        val pending = outbox.getPendingMessages()
+        val pending = outbox.getPendingMessages(senderUid = activeUid)
         if (pending.isEmpty()) {
             return Result.success()
         }

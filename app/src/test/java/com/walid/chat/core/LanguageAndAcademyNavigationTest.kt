@@ -1,6 +1,7 @@
 package com.walid.chat.core
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,9 +23,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,19 +45,49 @@ class LanguageAndAcademyNavigationTest {
     @Test
     fun languagePreferencesDefaultAndPersistence() {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        val previousLocale = Locale.getDefault()
+        try {
+            LanguagePreferences.writeSelection(context, null)
+            assertNull(LanguagePreferences.readSelection(context))
 
-        // Default should be Arabic
-        assertEquals(AppLanguage.ARABIC, LanguagePreferences.read(context))
+            // Follows phone system Configuration automatically when no manual override is saved
+            val arContext = context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { setLocale(Locale("ar")) }
+            )
+            val frContext = context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { setLocale(Locale("fr")) }
+            )
+            val enContext = context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { setLocale(Locale("en")) }
+            )
 
-        // Cycle through all 6 languages
-        for (lang in AppLanguage.entries) {
-            LanguagePreferences.write(context, lang)
-            assertEquals(lang, LanguagePreferences.read(context))
+            assertEquals(AppLanguage.ARABIC, LanguagePreferences.read(arContext))
+            assertEquals(AppLanguage.FRENCH, LanguagePreferences.read(frContext))
+            assertEquals(AppLanguage.ENGLISH, LanguagePreferences.read(enContext))
+
+            // Fallback Locale.getDefault() resolution when configuration is null
+            Locale.setDefault(Locale("ar"))
+            assertEquals(AppLanguage.ARABIC, LanguagePreferences.resolveSystemLanguage(null))
+            Locale.setDefault(Locale("fr"))
+            assertEquals(AppLanguage.FRENCH, LanguagePreferences.resolveSystemLanguage(null))
+
+            // Cycle through all 6 manual overrides — overrides phone language
+            for (lang in AppLanguage.entries) {
+                LanguagePreferences.write(context, lang)
+                assertEquals(lang, LanguagePreferences.readSelection(context))
+                assertEquals(lang, LanguagePreferences.read(arContext))
+                assertEquals(lang, LanguagePreferences.read(enContext))
+            }
+
+            // Clearing back to automatic system mode tracks phone Configuration again
+            LanguagePreferences.writeSelection(context, null)
+            assertNull(LanguagePreferences.readSelection(context))
+            assertEquals(AppLanguage.FRENCH, LanguagePreferences.read(frContext))
+            assertEquals(AppLanguage.ARABIC, LanguagePreferences.read(arContext))
+        } finally {
+            LanguagePreferences.writeSelection(context, null)
+            Locale.setDefault(previousLocale)
         }
-
-        // Reset to Arabic
-        LanguagePreferences.write(context, AppLanguage.ARABIC)
-        assertEquals(AppLanguage.ARABIC, LanguagePreferences.read(context))
     }
 
     @Test
@@ -114,12 +147,13 @@ class LanguageAndAcademyNavigationTest {
 
     @Test
     fun languageSettingsCardRendersAllSixLanguagesAndHandlesSelection() {
-        var selectedLang by mutableStateOf(AppLanguage.ARABIC)
+        var selectedLang by mutableStateOf<AppLanguage?>(null)
 
         composeRule.setContent {
-            val strings = ImiTranslations.get(selectedLang)
+            val activeLang = selectedLang ?: AppLanguage.ARABIC
+            val strings = ImiTranslations.get(activeLang)
             CompositionLocalProvider(
-                LocalAppLanguage provides selectedLang,
+                LocalAppLanguage provides activeLang,
                 LocalAppStrings provides strings
             ) {
                 IMITheme {
@@ -134,6 +168,7 @@ class LanguageAndAcademyNavigationTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("settings_language_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("language_chip_system").assertIsDisplayed()
         composeRule.onNodeWithTag("language_chip_ar").assertIsDisplayed()
         composeRule.onNodeWithTag("language_chip_en").assertIsDisplayed()
         composeRule.onNodeWithTag("language_chip_fr").assertIsDisplayed()
@@ -160,6 +195,11 @@ class LanguageAndAcademyNavigationTest {
         composeRule.waitForIdle()
         assertEquals(AppLanguage.ARABIC, selectedLang)
         composeRule.onNodeWithText(ImiTranslations.get(AppLanguage.ARABIC).languagesCardTitle).assertIsDisplayed()
+
+        // Switch back to Automatic (Phone Language)
+        composeRule.onNodeWithTag("language_chip_system").performClick()
+        composeRule.waitForIdle()
+        assertNull(selectedLang)
     }
 
     @Test

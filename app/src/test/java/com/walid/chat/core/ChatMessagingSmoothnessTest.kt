@@ -143,4 +143,24 @@ class ChatMessagingSmoothnessTest {
         // Partitioned by user
         assertFalse(LocalMessagePreferences.isMessageHidden(context, "other_user", msgId))
     }
+
+    @Test
+    fun outboxFiltersPendingMessagesBySenderUid() {
+        val itemA = outboxManager.enqueue(
+            chatId = "conv_shared",
+            senderUid = "uid_a",
+            text = "من الحساب الأول"
+        )
+        val itemB = outboxManager.enqueue(
+            chatId = "conv_shared",
+            senderUid = "uid_b",
+            text = "من الحساب الثاني"
+        )
+
+        val pendingA = outboxManager.getPendingMessages(senderUid = "uid_a")
+        val pendingB = outboxManager.getPendingMessages(chatId = "conv_shared", senderUid = "uid_b")
+
+        assertEquals(listOf(itemA.clientMessageId), pendingA.map { it.clientMessageId })
+        assertEquals(listOf(itemB.clientMessageId), pendingB.map { it.clientMessageId })
+    }
 }

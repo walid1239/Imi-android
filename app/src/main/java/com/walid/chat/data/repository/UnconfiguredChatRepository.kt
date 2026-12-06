@@ -65,6 +65,9 @@ class UnconfiguredChatRepository : ChatRepository {
     override suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit> =
         Result.failure(IllegalStateException("غير مفعّل"))
 
+    override suspend fun removeGroupParticipant(chatId: String, targetUid: String?): Result<Unit> =
+        Result.failure(IllegalStateException("غير مفعّل"))
+
     override suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String> =
         Result.failure(IllegalStateException("غير مفعّل"))
 }

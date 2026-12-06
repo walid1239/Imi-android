@@ -8,10 +8,11 @@ import java.util.Locale
 import kotlin.math.abs
 
 object ChatDateUtils {
-    private val dayFormat = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("ar"))
-
-    fun getDateDividerLabel(timestampMillis: Long): String {
-        if (timestampMillis <= 0L) return "اليوم"
+    fun getDateDividerLabel(
+        timestampMillis: Long,
+        strings: ImiStrings = ImiTranslations.get(AppLanguage.ARABIC)
+    ): String {
+        if (timestampMillis <= 0L) return strings.todayLabel
         val now = System.currentTimeMillis()
         val nowCal = Calendar.getInstance().apply { timeInMillis = now }
         val msgCal = Calendar.getInstance().apply { timeInMillis = timestampMillis }
@@ -21,9 +22,12 @@ object ChatDateUtils {
         val msgDay = msgCal.get(Calendar.DAY_OF_YEAR)
 
         return when {
-            isSameYear && nowDay == msgDay -> "اليوم"
-            isSameYear && nowDay - msgDay == 1 -> "أمس"
-            else -> dayFormat.format(Date(timestampMillis))
+            isSameYear && nowDay == msgDay -> strings.todayLabel
+            isSameYear && nowDay - msgDay == 1 -> strings.yesterdayLabel
+            else -> {
+                val locale = Locale.forLanguageTag(strings.language.code)
+                SimpleDateFormat("d MMMM yyyy", locale).format(Date(timestampMillis))
+            }
         }
     }
 

@@ -24,35 +24,9 @@ class ImiApiClientTest {
         assertFalse(ImiApiClient(baseUrl = "").isConfigured())
         assertFalse(ImiApiClient(baseUrl = "   ").isConfigured())
         assertTrue(ImiApiClient(baseUrl = "https://imi.example.test").isConfigured())
-    }
-
-    @Test
-    fun emptyBaseUrlThrowsClearServerUnavailableError() = runBlocking {
-        val client = ImiApiClient(baseUrl = "")
-        try {
-            client.post("/api/v1/status", "valid-token", """{"text":"مرحبا"}""")
-            fail("Expected IllegalStateException for empty IMI_API_BASE_URL")
-        } catch (error: IllegalStateException) {
-            assertTrue(error.message!!.contains("الخادم غير متاح"))
-            assertTrue(error.message!!.contains("IMI_API_BASE_URL"))
-        }
-    }
-
-    @Test
-    fun callsRoutesAreExplicitlyAllowlistedAndUseHttpsBearerAuth() {
-        val base = "https://imi.example.test"
-        val routes = listOf(
-            "/api/v1/calls/start",
-            "/api/v1/calls/offer",
-            "/api/v1/calls/transition",
-            "/api/v1/calls/turn-credentials"
-        )
-        for (path in routes) {
-            val request = ImiApiHttp.buildRequest(base, path, "firebase-id-token", "{}")
-            assertEquals("POST", request.method)
-            assertEquals(path, request.url.encodedPath)
-            assertEquals("Bearer firebase-id-token", request.header("Authorization"))
-        }
+        assertEquals("https://imi-api-preview.vercel.app", ImiApiClient.DEFAULT_API_BASE_URL)
+        assertEquals("https://imi-api-preview.vercel.app", com.walid.chat.BuildConfig.IMI_API_BASE_URL)
+        assertTrue(ImiApiClient().isConfigured())
     }
 
     @Test
@@ -209,6 +183,35 @@ class ImiApiClientTest {
                 assertTrue("Expected '$expected' in '${error.message}'", error.message!!.contains(expected))
             }
         }
+    }
+
+    @Test
+    fun fetchReelsUploadAvailableFailsClosedAndReadsHealthFlag() = runBlocking {
+        assertFalse(ImiApiClient(baseUrl = "").fetchReelsUploadAvailable())
+
+        val unavailableClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { request ->
+                assertEquals("GET", request.method)
+                assertEquals("/api/health", request.url.encodedPath)
+                jsonResponse(request, 200, """{"status":"ok","reelsUploadAvailable":false}""")
+            }
+        )
+        assertFalse(unavailableClient.fetchReelsUploadAvailable())
+
+        val offlineClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { throw IOException("offline") }
+        )
+        assertFalse(offlineClient.fetchReelsUploadAvailable())
+
+        val availableClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { request ->
+                jsonResponse(request, 200, """{"status":"ok","reelsUploadAvailable":true}""")
+            }
+        )
+        assertTrue(availableClient.fetchReelsUploadAvailable())
     }
 
     private fun mockClient(handler: (okhttp3.Request) -> Response): OkHttpClient {

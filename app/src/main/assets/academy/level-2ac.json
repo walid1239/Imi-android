@@ -1,0 +1,1369 @@
+{
+  "collection": "level-2ac",
+  "level": "الثانية إعدادي",
+  "levelOrder": 2,
+  "subjects": [
+    "الرياضيات",
+    "الفيزياء والكيمياء",
+    "علوم الحياة والأرض",
+    "اللغة العربية",
+    "اللغة الفرنسية",
+    "اللغة الإنجليزية"
+  ],
+  "count": 40,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u01-l01",
+      "unit": "تقديم الأعداد الجذرية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "العدد الجذري والاختزال",
+      "objectives": [
+        "أن أعرف العدد الجذري",
+        "أن أختزل كسراً"
+      ],
+      "explanation": "العدد الجذري هو عدد يكتب a/b حيث a عدد صحيح نسبي و b عدد صحيح غير منعدم. لا يتغير العدد إذا قسمنا البسط والمقام على نفس العدد غير المنعدم (الاختزال) أو ضربناهما فيه. كل عدد عشري جذري.",
+      "examples": [
+        "6/8=3/4 و −5/10=−1/2.",
+        "0,75=75/100=3/4."
+      ],
+      "exercises": [
+        {
+          "question": "اختزل 18/24.",
+          "answer": "3/4"
+        },
+        {
+          "question": "اكتب 0,125 على شكل كسر غير قابل للاختزال.",
+          "answer": "125/1000=1/8"
+        }
+      ],
+      "summary": "الاختزال يكون بالقسمة على القاسم المشترك الأكبر.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u01-l02",
+      "unit": "تقديم الأعداد الجذرية",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "مقارنة الأعداد الجذرية وترتيبها",
+      "objectives": [
+        "أن أقارن عددين جذريين"
+      ],
+      "explanation": "لمقارنة عددين جذريين نوحّد المقامين ثم نقارن البسطين. الأعداد السالبة: كلما كبرت القيمة المطلقة صغر العدد. كل عدد موجب أكبر من كل عدد سالب.",
+      "examples": [
+        "3/4 و5/6: 9/12<10/12 إذن 3/4<5/6.",
+        "−1/2 و−2/3: −3/6>−4/6 إذن −1/2>−2/3."
+      ],
+      "exercises": [
+        {
+          "question": "رتب تصاعدياً 1/2 و2/3 و3/5.",
+          "answer": "بالمقام 30: 15 و20 و18 ⇒ 1/2<3/5<2/3"
+        }
+      ],
+      "summary": "نوحد المقامات قبل المقارنة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u02-l01",
+      "unit": "العمليات على الأعداد الجذرية",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الجمع والطرح",
+      "objectives": [
+        "أن أجمع وأطرح أعداداً جذرية"
+      ],
+      "explanation": "نجمع أو نطرح البسطين إذا تساوى المقامان: a/c±b/c=(a±b)/c. وإن اختلفا وحّدناهما أولاً. طرح عدد يساوي جمع مقابله.",
+      "examples": [
+        "1/3+1/4=4/12+3/12=7/12.",
+        "5/6−1/4=10/12−3/12=7/12."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 2/5+3/10.",
+          "answer": "4/10+3/10=7/10"
+        },
+        {
+          "question": "احسب 3/4−5/6.",
+          "answer": "9/12−10/12=−1/12"
+        }
+      ],
+      "summary": "نوحد المقام ثم نجمع أو نطرح البسطين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u02-l02",
+      "unit": "العمليات على الأعداد الجذرية",
+      "unitOrder": 2,
+      "order": 2,
+      "title": "الضرب والقسمة",
+      "objectives": [
+        "أن أضرب وأقسم أعداداً جذرية"
+      ],
+      "explanation": "(a/b)×(c/d)=ac/bd. القسمة على عدد غير منعدم تعني الضرب في مقلوبه: (a/b)÷(c/d)=(a/b)×(d/c). قاعدة الإشارات كما في الأعداد الصحيحة.",
+      "examples": [
+        "2/3×9/4=18/12=3/2.",
+        "(3/5)÷(9/10)=3/5×10/9=2/3."
+      ],
+      "exercises": [
+        {
+          "question": "احسب (−4/7)×(21/8).",
+          "answer": "−84/56=−3/2"
+        },
+        {
+          "question": "احسب (5/6)÷(−5/12).",
+          "answer": "5/6×(−12/5)=−2"
+        }
+      ],
+      "summary": "القسمة هي الضرب في المقلوب.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u02-l03",
+      "unit": "العمليات على الأعداد الجذرية",
+      "unitOrder": 2,
+      "order": 3,
+      "title": "أسبقية العمليات",
+      "objectives": [
+        "أن أحسب عبارة تتضمن عدة عمليات"
+      ],
+      "explanation": "نحسب ما بين القوسين أولاً، ثم الضرب والقسمة، ثم الجمع والطرح، من اليسار إلى اليمين.",
+      "examples": [
+        "1/2+1/3×3/4=1/2+1/4=3/4."
+      ],
+      "exercises": [
+        {
+          "question": "احسب (1/2+1/3)×6.",
+          "answer": "5/6×6=5"
+        }
+      ],
+      "summary": "الأقواس ثم الضرب والقسمة ثم الجمع والطرح.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u03-l01",
+      "unit": "قوى عدد جذري",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "قوى عدد جذري بأس صحيح",
+      "objectives": [
+        "أن أحسب القوى وأستعمل قواعدها"
+      ],
+      "explanation": "a^n حاصل ضرب n عاملاً يساوي a. a^0=1 و a^(−n)=1/a^n. a^m×a^n=a^(m+n)، a^m/a^n=a^(m−n)، (a^m)^n=a^(mn). قوة عدد سالب بأس زوجي موجبة، وبأس فردي سالبة.",
+      "examples": [
+        "(2/3)²=4/9 و(−1/2)³=−1/8.",
+        "2^(−2)=1/4."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 3^4×3^(−2).",
+          "answer": "3²=9"
+        },
+        {
+          "question": "احسب (5³)².",
+          "answer": "5^6=15625"
+        }
+      ],
+      "summary": "نطبق قواعد الأسس ونراعي إشارة الناتج.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u04-l01",
+      "unit": "المعادلات",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "حل معادلة من الدرجة الأولى",
+      "objectives": [
+        "أن أحل معادلات بسيطة"
+      ],
+      "explanation": "حل معادلة هو إيجاد قيمة المجهول التي تحقق المساواة. نضيف أو نطرح نفس العدد من الطرفين، أو نضرب أو نقسم الطرفين على عدد غير منعدم.",
+      "examples": [
+        "x+5=12 ⇒ x=7.",
+        "2x−7=5 ⇒ 2x=12 ⇒ x=6."
+      ],
+      "exercises": [
+        {
+          "question": "حل 5x+3=18.",
+          "answer": "x=3"
+        },
+        {
+          "question": "حل x/4−1=2.",
+          "answer": "x=12"
+        }
+      ],
+      "summary": "نعزل المجهول بعمليات متكافئة على الطرفين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u04-l02",
+      "unit": "المعادلات",
+      "unitOrder": 4,
+      "order": 2,
+      "title": "مسائل تؤول إلى معادلة",
+      "objectives": [
+        "أن أترجم مسألة إلى معادلة"
+      ],
+      "explanation": "نختار المجهول، نكتب المعادلة، نحلها، ثم نتحقق ونجيب بجملة.",
+      "examples": [
+        "عمر الأب 3 أضعاف عمر ابنه ومجموعهما 48: x+3x=48 ⇒ x=12. الابن 12 والأب 36."
+      ],
+      "exercises": [
+        {
+          "question": "أوجد العدد الذي إذا أضفنا إليه 7 حصلنا على ضعفه ناقص 3.",
+          "answer": "x=10. تحقق: 17=17"
+        }
+      ],
+      "summary": "نتحقق من الحل بالتعويض.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u05-l01",
+      "unit": "التماثل المحوري",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "مماثل نقطة وواسطة قطعة",
+      "objectives": [
+        "أن أنشئ مماثل نقطة"
+      ],
+      "explanation": "مماثل M بالنسبة للمستقيم (D) هو M' بحيث (D) واسطة القطعة [MM']. إذا كانت M∈(D) فمماثلها نفسها. التماثل المحوري يحافظ على المسافات والزوايا والاستقامية والمساحات.",
+      "examples": [
+        "إذا كان AB=5 فإن A'B'=5."
+      ],
+      "exercises": [
+        {
+          "question": "مماثل [AB] بتماثل محوري: ما طوله إذا AB=7؟",
+          "answer": "7"
+        }
+      ],
+      "summary": "المحور هو واسطة القطعة الواصلة بين نقطة ومماثلها.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u05-l02",
+      "unit": "التماثل المحوري",
+      "unitOrder": 5,
+      "order": 2,
+      "title": "محاور تماثل شكل",
+      "objectives": [
+        "أن أعين محاور تماثل أشكال"
+      ],
+      "explanation": "محور تماثل شكل مستقيم يكون مماثل الشكل بالنسبة إليه هو الشكل نفسه. المثلث المتساوي الساقين له محور واحد، والمتساوي الأضلاع 3، والمستطيل 2، والمعين 2، والمربع 4، والدائرة لها عدد غير منته.",
+      "examples": [
+        "المربع: محورا القطرين ومحورا المنتصفين."
+      ],
+      "exercises": [
+        {
+          "question": "كم محور تماثل للمعين؟",
+          "answer": "محوران: قطراه"
+        }
+      ],
+      "summary": "للدائرة محاور لا نهائية، وهي كل المستقيمات المارة من مركزها.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u06-l01",
+      "unit": "التناسبية والدالة الخطية",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "التناسبية",
+      "objectives": [
+        "أن أتعرف جدول تناسب"
+      ],
+      "explanation": "يكون جدولان متناسبين إذا حصلنا على الثاني بضرب الأول في عدد ثابت يسمى معامل التناسب.",
+      "examples": [
+        "3 kg ثمنها 12 درهماً: المعامل 4، و5 kg ثمنها 20 درهماً."
+      ],
+      "exercises": [
+        {
+          "question": "هل الجدول (2,5) (4,10) (6,15) جدول تناسب؟",
+          "answer": "نعم، المعامل 2,5"
+        }
+      ],
+      "summary": "معامل التناسب=الصورة÷السابق.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u06-l02",
+      "unit": "التناسبية والدالة الخطية",
+      "unitOrder": 6,
+      "order": 2,
+      "title": "الدالة الخطية",
+      "objectives": [
+        "أن أحدد دالة خطية وأمثلها"
+      ],
+      "explanation": "الدالة الخطية x↦ax. مبيانها مستقيم يمر من أصل المعلم. المعامل a=f(x)/x.",
+      "examples": [
+        "f(x)=2x ⇒ f(3)=6."
+      ],
+      "exercises": [
+        {
+          "question": "f خطية و f(4)=10. احسب f(−2).",
+          "answer": "a=5/2 ، f(−2)=−5"
+        }
+      ],
+      "summary": "الدالة الخطية تمثل تناسبية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u07-l01",
+      "unit": "المتجهات والإزاحة",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الإزاحة",
+      "objectives": [
+        "أن أنشئ صورة نقطة بإزاحة"
+      ],
+      "explanation": "الإزاحة التي تحول A إلى B تحوّل كل نقطة M إلى M' بحيث ABM'M متوازي أضلاع. تحافظ على المسافات والزوايا والتوازي.",
+      "examples": [
+        "إذا كان ABCD متوازي أضلاع فصورة D بالإزاحة التي تحول A إلى B هي C."
+      ],
+      "exercises": [
+        {
+          "question": "صورة قطعة طولها 4 بإزاحة؟",
+          "answer": "قطعة طولها 4 موازية لها"
+        }
+      ],
+      "summary": "الإزاحة تنقل الشكل دون تغيير الشكل أو الحجم.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u07-l02",
+      "unit": "المتجهات والإزاحة",
+      "unitOrder": 7,
+      "order": 2,
+      "title": "المتجهات",
+      "objectives": [
+        "أن أتعرف تساوي متجهتين"
+      ],
+      "explanation": "AB→=DC→ إذا وفقط إذا كان ABCD متوازي أضلاع (ABCD مرتبة). M منتصف [AB] إذا وفقط إذا AM→=MB→. مجموع متجهتين: علاقة شال AB→+BC→=AC→.",
+      "examples": [
+        "AB→+BC→=AC→."
+      ],
+      "exercises": [
+        {
+          "question": "M منتصف [AB]. عبّر عن AB→ بدلالة AM→.",
+          "answer": "AB→=2AM→"
+        }
+      ],
+      "summary": "المتجهة لها منحى واتجاه وطول.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u08-l01",
+      "unit": "متوازي الأضلاع",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "خاصيات متوازي الأضلاع",
+      "objectives": [
+        "أن أبرر أن رباعياً متوازي أضلاع"
+      ],
+      "explanation": "في متوازي الأضلاع: الأضلاع المتقابلة متوازية ومتقايسة، والزوايا المتقابلة متقايسة، والقطران يتقاطعان في منتصفهما. المستطيل متوازي أضلاع قطراه متقايسان، والمعين متوازي أضلاع قطراه متعامدان، والمربع مستطيل ومعين.",
+      "examples": [
+        "AB=5 و AD=3 ⇒ المحيط 2(5+3)=16.",
+        "قطراه يتقاطعان في O وAC=10 ⇒ AO=5."
+      ],
+      "exercises": [
+        {
+          "question": "متوازي أضلاع قطراه 8 و6. ما طول OA وOB؟",
+          "answer": "OA=4 وOB=3"
+        }
+      ],
+      "summary": "نبرر بإحدى الخاصيات المميزة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u09-l01",
+      "unit": "المستقيمات الخاصة في المثلث",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "الواسطات والمنصفات والمتوسطات",
+      "objectives": [
+        "أن أتعرف المستقيمات الخاصة"
+      ],
+      "explanation": "واسطات أضلاع المثلث تتقاطع في مركز الدائرة المحيطة. منصفات الزوايا تتقاطع في مركز الدائرة المحاطة. المتوسطات تتقاطع في مركز الثقل G، حيث AG=(2/3)AI.",
+      "examples": [
+        "AI=9 ⇒ AG=6 و GI=3."
+      ],
+      "exercises": [
+        {
+          "question": "المتوسط BJ=12. احسب BG.",
+          "answer": "8"
+        }
+      ],
+      "summary": "مركز الثقل على ثلثي المتوسط من الرأس.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u09-l02",
+      "unit": "المستقيمات الخاصة في المثلث",
+      "unitOrder": 9,
+      "order": 2,
+      "title": "مستقيم المنتصفين",
+      "objectives": [
+        "أن أستعمل خاصية مستقيم المنتصفين"
+      ],
+      "explanation": "إذا كان I منتصف [AB] و J منتصف [AC] فإن (IJ)//(BC) و IJ=BC/2.",
+      "examples": [
+        "BC=10 ⇒ IJ=5."
+      ],
+      "exercises": [
+        {
+          "question": "IJ=6. ما BC؟",
+          "answer": "12"
+        }
+      ],
+      "summary": "المنتصفان يحددان مستقيماً يوازي الضلع الثالث.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u10-l01",
+      "unit": "المثلثات والزوايا",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "زوايا المثلث والمتفاوتة المثلثية",
+      "objectives": [
+        "أن أحسب زاوية",
+        "أن أتحقق من وجود مثلث"
+      ],
+      "explanation": "مجموع قياسات زوايا مثلث 180°. في أي مثلث كل ضلع أصغر من مجموع الضلعين الآخرين. زاويتا قاعدة المثلث المتساوي الساقين متقايستان.",
+      "examples": [
+        "50°+60° ⇒ الزاوية الثالثة 70°."
+      ],
+      "exercises": [
+        {
+          "question": "هل يوجد مثلث أضلاعه 3 و4 و8؟",
+          "answer": "لا لأن 3+4=7<8"
+        }
+      ],
+      "summary": "نقارن أطول ضلع بمجموع الضلعين الآخرين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u10-l02",
+      "unit": "المثلثات والزوايا",
+      "unitOrder": 10,
+      "order": 2,
+      "title": "الزوايا والمتوازيات",
+      "objectives": [
+        "أن أبرر توازي مستقيمين بالزوايا"
+      ],
+      "explanation": "إذا قطع مستقيم مستقيمين متوازيين فالزاويتان المتبادلتان داخلياً متقايستان والمتناظرتان متقايستان. والعكس صحيح. المتتامتان مجموعهما 90° والمتكاملتان 180°.",
+      "examples": [
+        "متتامتان إحداهما 35° ⇒ الأخرى 55°."
+      ],
+      "exercises": [
+        {
+          "question": "زاويتان متبادلتان داخلياً قياس كل منهما 65°. ماذا تستنتج؟",
+          "answer": "المستقيمان متوازيان"
+        }
+      ],
+      "summary": "العكس أيضاً صحيح.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u11-l01",
+      "unit": "الإحصاء",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "التكرارات والترددات",
+      "objectives": [
+        "أن أنظم معطيات وأحسب الترددات"
+      ],
+      "explanation": "التكرار عدد مرات ظهور القيمة. التردد=التكرار÷المجموع (يعبّر عنه كنسبة مئوية).",
+      "examples": [
+        "من 40 تلميذاً نجح 10: التردد 10/40=25%."
+      ],
+      "exercises": [
+        {
+          "question": "تكرار 8 من 20. ما التردد؟",
+          "answer": "40%"
+        }
+      ],
+      "summary": "مجموع الترددات يساوي 1 أو 100%.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u12-l01",
+      "unit": "الموشور القائم والأسطوانة",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "الموشور القائم",
+      "objectives": [
+        "أن أحسب حجم موشور"
+      ],
+      "explanation": "حجم الموشور القائم=مساحة القاعدة×الارتفاع. المساحة الجانبية=محيط القاعدة×الارتفاع.",
+      "examples": [
+        "قاعدته مثلث قائم ضلعاه 3 و4 وارتفاعه 10: مساحة القاعدة 6 والحجم 60."
+      ],
+      "exercises": [
+        {
+          "question": "قاعدته مستطيل 5×4 وارتفاعه 3. الحجم؟",
+          "answer": "60"
+        }
+      ],
+      "summary": "نحسب مساحة القاعدة أولاً.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-2ac-u12-l02",
+      "unit": "الموشور القائم والأسطوانة",
+      "unitOrder": 12,
+      "order": 2,
+      "title": "الأسطوانة",
+      "objectives": [
+        "أن أحسب حجم الأسطوانة ومساحتها الجانبية"
+      ],
+      "explanation": "V=π×r²×h والمساحة الجانبية=2π×r×h.",
+      "examples": [
+        "r=3 و h=5: V=45π و المساحة الجانبية 30π."
+      ],
+      "exercises": [
+        {
+          "question": "r=2 و h=10. احسب V والمساحة الجانبية.",
+          "answer": "V=40π والمساحة الجانبية 40π"
+        }
+      ],
+      "summary": "الأسطوانة موشور قاعدته قرص.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u01-l01",
+      "unit": "الكهرباء",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "التيار الكهربائي والتوتر",
+      "objectives": [
+        "أن أميز بين التوتر وشدة التيار",
+        "أن أستعمل الأميترمتر والفولطمتر"
+      ],
+      "explanation": "شدة التيار I تقاس بالأمبير (A) بأميترمتر يركب على التوالي. التوتر U يقاس بالفولط (V) بفولطمتر يركب على التفرع (بين مربطي العنصر).",
+      "examples": [
+        "الأميترمتر على التوالي مع المصباح والفولطمتر على التفرع معه."
+      ],
+      "exercises": [
+        {
+          "question": "أي جهاز يركب على التوالي: الأميترمتر أم الفولطمتر؟",
+          "answer": "الأميترمتر"
+        }
+      ],
+      "summary": "الأميترمتر على التوالي والفولطمتر على التفرع.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u01-l02",
+      "unit": "الكهرباء",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "التوالي والتفرع",
+      "objectives": [
+        "أن أطبق قوانين الشدة والتوتر"
+      ],
+      "explanation": "في دارة على التوالي شدة التيار واحدة وU=U1+U2. في دارة على التفرع التوتر واحد وI=I1+I2.",
+      "examples": [
+        "تفرع: I1=0,2 A و I2=0,3 A ⇒ I=0,5 A."
+      ],
+      "exercises": [
+        {
+          "question": "على التوالي: U1=4 V و U2=2 V. ما توتر المولد؟",
+          "answer": "6 V"
+        }
+      ],
+      "summary": "التوالي: الشدة ثابتة. التفرع: التوتر ثابت.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u02-l01",
+      "unit": "الضوء",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "انتشار الضوء وسرعته",
+      "objectives": [
+        "أن أعرف خصائص انتشار الضوء"
+      ],
+      "explanation": "ينتشر الضوء في وسط شفاف ومتجانس في خط مستقيم. سرعته في الفراغ حوالي 300 000 km/s. السنة الضوئية مسافة يقطعها الضوء في سنة.",
+      "examples": [
+        "الضوء من الشمس إلى الأرض يستغرق حوالي 8 دقائق."
+      ],
+      "exercises": [
+        {
+          "question": "ما المسافة التي يقطعها الضوء في ثانية؟",
+          "answer": "حوالي 300 000 km"
+        }
+      ],
+      "summary": "الضوء ينتشر مستقيماً في وسط متجانس.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u02-l02",
+      "unit": "الضوء",
+      "unitOrder": 2,
+      "order": 2,
+      "title": "انعكاس الضوء",
+      "objectives": [
+        "أن أطبق قانون الانعكاس"
+      ],
+      "explanation": "عند انعكاس الضوء على مرآة مستوية: زاوية السقوط تساوي زاوية الانعكاس، والشعاعان والناظم في مستوى واحد.",
+      "examples": [
+        "زاوية السقوط 30° ⇒ زاوية الانعكاس 30°."
+      ],
+      "exercises": [
+        {
+          "question": "زاوية السقوط 45°. ما الزاوية بين الشعاع الساقط والمنعكس؟",
+          "answer": "90°"
+        }
+      ],
+      "summary": "i=r.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u03-l01",
+      "unit": "الكيمياء",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الهواء وتركيبه",
+      "objectives": [
+        "أن أعرف مكونات الهواء"
+      ],
+      "explanation": "الهواء خليط، يحتوي تقريباً على 78% من ثنائي الأزوت و21% من ثنائي الأوكسجين، وغازات أخرى بنسبة قليلة.",
+      "examples": [
+        "ثنائي الأوكسجين يؤجج الاحتراق."
+      ],
+      "exercises": [
+        {
+          "question": "ما النسبة التقريبية لثنائي الأوكسجين في الهواء؟",
+          "answer": "21%"
+        }
+      ],
+      "summary": "الهواء خليط وليس جسماً نقياً.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2ac-u03-l02",
+      "unit": "الكيمياء",
+      "unitOrder": 3,
+      "order": 2,
+      "title": "احتراق الكربون",
+      "objectives": [
+        "أن أكتب معادلة الاحتراق"
+      ],
+      "explanation": "يحترق الكربون في ثنائي الأوكسجين فينتج ثنائي أكسيد الكربون: C+O₂→CO₂. ينحفظ عدد ذرات كل عنصر.",
+      "examples": [
+        "ثنائي أكسيد الكربون يعكّر ماء الجير."
+      ],
+      "exercises": [
+        {
+          "question": "ما الكاشف عن CO₂؟",
+          "answer": "ماء الجير"
+        }
+      ],
+      "summary": "الكتلة تنحفظ خلال التفاعل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-2ac-u01-l01",
+      "unit": "الهضم",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الهضم والامتصاص",
+      "objectives": [
+        "أن أحدد دور الأنزيمات والأمعاء"
+      ],
+      "explanation": "الهضم تحويل الأغذية المعقدة إلى مغذيات بسيطة بواسطة الأنزيمات. مثلاً أنزيم الأميلاز اللعابي يحول النشا إلى سكريات. يتم امتصاص المغذيات أساساً في الأمعاء الدقيقة عبر الزغابات إلى الدم.",
+      "examples": [
+        "النشا ⇒ سكريات بفعل الأميلاز."
+      ],
+      "exercises": [
+        {
+          "question": "أين يتم امتصاص أغلب المغذيات؟",
+          "answer": "في الأمعاء الدقيقة"
+        }
+      ],
+      "summary": "الهضم يفكك والامتصاص ينقل إلى الدم.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-2ac-u02-l01",
+      "unit": "الدوران والتنفس",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الدم والقلب",
+      "objectives": [
+        "أن أعرف مكونات الدم وبنية القلب"
+      ],
+      "explanation": "الدم يتكون من البلازما والكريات الحمراء (تنقل الأوكسجين بالهيموغلوبين) والكريات البيضاء (الدفاع) والصفائح الدموية (التخثر). للقلب أربع حجرات: أذينان وبطينان.",
+      "examples": [
+        "القلب مضخة تدفع الدم في الدورة الدموية."
+      ],
+      "exercises": [
+        {
+          "question": "ما دور الكريات الحمراء؟",
+          "answer": "نقل الأوكسجين"
+        }
+      ],
+      "summary": "الدم ينقل الأوكسجين والمغذيات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-2ac-u02-l02",
+      "unit": "الدوران والتنفس",
+      "unitOrder": 2,
+      "order": 2,
+      "title": "التبادلات الغازية التنفسية",
+      "objectives": [
+        "أن أصف التبادل الغازي"
+      ],
+      "explanation": "يحدث تبادل الغازات في الحويصلات الرئوية: ينتقل O₂ من الهواء إلى الدم ويخرج CO₂ من الدم إلى الهواء الزفير.",
+      "examples": [
+        "هواء الزفير أغنى بـ CO₂ من هواء الشهيق."
+      ],
+      "exercises": [
+        {
+          "question": "أين يحدث التبادل الغازي في الرئتين؟",
+          "answer": "في الحويصلات الرئوية"
+        }
+      ],
+      "summary": "التنفس يزود الخلايا بالأوكسجين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-2ac-u01-l01",
+      "unit": "الأفعال",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الماضي والمضارع والأمر",
+      "objectives": [
+        "أن أميز أزمنة الفعل"
+      ],
+      "explanation": "الفعل الماضي يدل على حدث انتهى (كتبَ) ويبنى على الفتح غالباً. المضارع يدل على الحاضر أو المستقبل ويبدأ بأحد حروف (أنيت) مثل يكتبُ. الأمر يطلب حدوث الفعل (اكتبْ).",
+      "examples": [
+        "كتبَ الدرسَ ⇒ ماضٍ. سيكتبُ الدرسَ ⇒ مضارع."
+      ],
+      "exercises": [
+        {
+          "question": "حول «يلعبُ» إلى الماضي والأمر.",
+          "answer": "لعبَ و العبْ"
+        }
+      ],
+      "summary": "الزمن يتحدد بصيغة الفعل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-2ac-u01-l02",
+      "unit": "الأفعال",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "المبني للمجهول",
+      "objectives": [
+        "أن أحول الفعل إلى المبني للمجهول"
+      ],
+      "explanation": "في المبني للمجهول يحذف الفاعل ويقوم المفعول به مقامه فيسمى نائب فاعل ويرفع، ويضم أول الفعل ويكسر ما قبل آخره في الماضي.",
+      "examples": [
+        "كُتِبَ الدرسُ: الدرسُ نائب فاعل مرفوع."
+      ],
+      "exercises": [
+        {
+          "question": "حول إلى المبني للمجهول: فتحَ الولدُ البابَ.",
+          "answer": "فُتِحَ البابُ"
+        }
+      ],
+      "summary": "نائب الفاعل مرفوع.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-2ac-u02-l01",
+      "unit": "المثنى والجمع",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "علامات الإعراب في المثنى والجمع",
+      "objectives": [
+        "أن أعرب المثنى وجمع المذكر السالم"
+      ],
+      "explanation": "المثنى يرفع بالألف وينصب ويجر بالياء. جمع المذكر السالم يرفع بالواو وينصب ويجر بالياء. جمع المؤنث السالم يرفع بالضمة وينصب ويجر بالكسرة.",
+      "examples": [
+        "جاءَ المعلمونَ: المعلمونَ فاعل مرفوع بالواو لأنه جمع مذكر سالم.",
+        "رأيتُ المعلمينَ: مفعول به منصوب بالياء."
+      ],
+      "exercises": [
+        {
+          "question": "أعرب: ذهبَ الطالبانِ.",
+          "answer": "الطالبانِ فاعل مرفوع بالألف لأنه مثنى"
+        }
+      ],
+      "summary": "نحدد علامة الإعراب بحسب نوع الاسم.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-2ac-u03-l01",
+      "unit": "الأساليب",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الخبر والإنشاء",
+      "objectives": [
+        "أن أميز الأسلوب الخبري من الإنشائي"
+      ],
+      "explanation": "الأسلوب الخبري يحتمل الصدق والكذب (الشمسُ مشرقةٌ). الإنشائي لا يحتملهما: كالأمر والنهي والاستفهام والتعجب.",
+      "examples": [
+        "لا تتأخرْ: نهي (إنشاء)."
+      ],
+      "exercises": [
+        {
+          "question": "صنف: اكتبْ درسكَ.",
+          "answer": "أسلوب إنشائي: أمر"
+        }
+      ],
+      "summary": "الخبر يصدق أو يكذب، والإنشاء لا.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-2ac-u01-l01",
+      "unit": "La conjugaison",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "L'imparfait de l'indicatif",
+      "objectives": [
+        "Conjuguer à l'imparfait"
+      ],
+      "explanation": "L'imparfait exprime une action passée qui dure ou se répète. Terminaisons: -ais, -ais, -ait, -ions, -iez, -aient. On part du radical de la 1ère personne du pluriel au présent (nous parlons → je parlais).",
+      "examples": [
+        "Quand j'étais petit, je jouais dehors."
+      ],
+      "exercises": [
+        {
+          "question": "Conjugue « finir » à l'imparfait, 3e personne du pluriel.",
+          "answer": "Ils finissaient"
+        }
+      ],
+      "summary": "Radical de « nous » + terminaisons de l'imparfait.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-2ac-u01-l02",
+      "unit": "La conjugaison",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "Le passé composé",
+      "objectives": [
+        "Former le passé composé"
+      ],
+      "explanation": "Le passé composé = auxiliaire (avoir ou être) au présent + participe passé. Avec « être », le participe s'accorde avec le sujet.",
+      "examples": [
+        "J'ai mangé. Elles sont parties."
+      ],
+      "exercises": [
+        {
+          "question": "Mets au passé composé : « Elle arrive. »",
+          "answer": "Elle est arrivée"
+        }
+      ],
+      "summary": "Avec être, on accorde avec le sujet.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-2ac-u02-l01",
+      "unit": "La phrase",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "Le COD",
+      "objectives": [
+        "Identifier le complément d'objet direct"
+      ],
+      "explanation": "Le COD répond à la question « quoi ? » ou « qui ? » posée après le verbe, sans préposition.",
+      "examples": [
+        "Il mange une pomme. COD: une pomme."
+      ],
+      "exercises": [
+        {
+          "question": "Trouve le COD : « Sara lit un livre. »",
+          "answer": "un livre"
+        }
+      ],
+      "summary": "COD = verbe + quoi ? / qui ?",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-2ac-u01-l01",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "The past simple",
+      "objectives": [
+        "Form the past simple"
+      ],
+      "explanation": "Regular verbs take -ed (play → played). Irregular verbs change (go → went, see → saw, have → had). Negative: did not + base verb. Question: Did you ...?",
+      "examples": [
+        "I visited my uncle yesterday. She did not go to school."
+      ],
+      "exercises": [
+        {
+          "question": "Put in the past: He goes to the market.",
+          "answer": "He went to the market."
+        }
+      ],
+      "summary": "After 'did', use the base verb.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-2ac-u01-l02",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "The present continuous and comparatives",
+      "objectives": [
+        "Describe actions in progress",
+        "Compare two things"
+      ],
+      "explanation": "Present continuous: am/is/are + verb-ing (she is reading). Comparatives: short adjectives +er than (taller than), long adjectives more + adjective + than (more interesting than).",
+      "examples": [
+        "They are playing now. Ali is taller than Omar."
+      ],
+      "exercises": [
+        {
+          "question": "Complete: This book is ___ than that one. (interesting)",
+          "answer": "more interesting"
+        }
+      ],
+      "summary": "Use -ing for actions in progress.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

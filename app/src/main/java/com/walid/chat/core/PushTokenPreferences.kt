@@ -7,6 +7,7 @@ object PushTokenPreferences {
     private const val PREFS_NAME = "imi_push_token_prefs"
     private const val KEY_FCM_TOKEN = "fcm_token"
     private const val KEY_TOKEN_REGISTERED = "fcm_token_registered"
+    private const val KEY_REGISTERED_UIDS = "fcm_token_registered_uids"
     private const val KEY_BLOCKED_UNTIL = "fcm_blocked_until"
     private const val BLOCK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
 
@@ -17,11 +18,14 @@ object PushTokenPreferences {
         if (token.isBlank()) return
         val current = getToken(context)
         val isNew = current != token
-        getPrefs(context).edit()
+        val editor = getPrefs(context).edit()
             .putString(KEY_FCM_TOKEN, token)
             .putBoolean(KEY_TOKEN_REGISTERED, !isNew && isRegistered(context))
             .remove(KEY_BLOCKED_UNTIL)
-            .apply()
+        if (isNew) {
+            editor.remove(KEY_REGISTERED_UIDS)
+        }
+        editor.apply()
     }
 
     fun getToken(context: Context): String? {
@@ -36,6 +40,30 @@ object PushTokenPreferences {
 
     fun isRegistered(context: Context): Boolean {
         return getPrefs(context).getBoolean(KEY_TOKEN_REGISTERED, false)
+    }
+
+    fun markRegisteredForUid(context: Context, uid: String, registered: Boolean = true) {
+        val cleanUid = uid.trim()
+        if (cleanUid.isBlank()) return
+        val existing = getPrefs(context).getStringSet(KEY_REGISTERED_UIDS, emptySet())
+            ?.toMutableSet()
+            ?: mutableSetOf()
+        if (registered) {
+            existing.add(cleanUid)
+        } else {
+            existing.remove(cleanUid)
+        }
+        getPrefs(context).edit()
+            .putStringSet(KEY_REGISTERED_UIDS, existing)
+            .putBoolean(KEY_TOKEN_REGISTERED, registered)
+            .apply()
+    }
+
+    fun isRegisteredForUid(context: Context, uid: String): Boolean {
+        val cleanUid = uid.trim()
+        if (cleanUid.isBlank()) return false
+        return getPrefs(context).getStringSet(KEY_REGISTERED_UIDS, emptySet())
+            ?.contains(cleanUid) == true
     }
 
     fun markRegistrationQuotaBlocked(context: Context, nowMillis: Long = System.currentTimeMillis()) {

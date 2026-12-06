@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
@@ -41,6 +42,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
+import com.walid.chat.data.model.AcademyLevelCollectionSummary
 import com.walid.chat.data.model.CurriculumNode
 import com.walid.chat.data.model.LiveSessionItem
 import com.walid.chat.data.model.LiveSessionStatus
@@ -74,9 +82,9 @@ internal fun AcademyLevelsView(
     liveSessions: List<LiveSessionItem>,
     teachers: List<TeacherProfileItem>,
     userRole: String,
-    currentUid: String?,
     ownTeacherPage: TeacherProfileItem?,
-    pendingOwnerVideos: List<TeacherVideoItem>,
+    ownApplication: TeacherApplicationItem?,
+    pendingApplicationsCount: Int,
     isLoadingNodes: Boolean,
     isOnline: Boolean,
     errorMessage: String?,
@@ -84,14 +92,19 @@ internal fun AcademyLevelsView(
     selectedSection: AcademyHomeSection,
     onSelectSection: (AcademyHomeSection) -> Unit,
     onOpenLevel: (CurriculumNode) -> Unit,
-    onStartLiveClick: () -> Unit,
     onOpenOwnTeacherPage: () -> Unit,
     onOpenTeacherProfile: (String) -> Unit,
     onWatchLive: (String) -> Unit,
     onCreateTeacherPage: () -> Unit,
+    onApplyTeacher: () -> Unit,
+    onAdminReview: () -> Unit,
     onAdminPublishCurriculum: () -> Unit,
-    onOpenPreviewMode: (() -> Unit)? = null
+    mathCollections: List<AcademyLevelCollectionSummary> = emptyList(),
+    onOpenMathCollection: (String) -> Unit = {},
+    onOpenMathLesson: (String, String) -> Unit = { _, _ -> }
 ) {
+    val strings = LocalAppStrings.current
+    var mathSearchQuery by rememberSaveable { mutableStateOf("") }
     val activeLives = liveSessions.filter { it.status == LiveSessionStatus.LIVE.wireValue }
     val upcomingLives = liveSessions.filter { it.status == LiveSessionStatus.SCHEDULED.wireValue }
 
@@ -105,51 +118,9 @@ internal fun AcademyLevelsView(
     ) {
         item {
             AcademyBreadcrumbBar(
-                crumbs = listOf("الأكاديمية"),
+                crumbs = listOf(strings.academyTitle),
                 onCrumbClick = {}
             )
-        }
-
-        if (onOpenPreviewMode != null) {
-            item {
-                Surface(
-                    color = Blue.copy(alpha = 0.08f),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Blue.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("academy_preview_prompt_card")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "معاينة الشاشات الخمس (Preview)",
-                                color = Blue,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                            Text(
-                                text = "استعرض التسلسل الهرمي، البث المباشر، وصفحة الأستاذ.",
-                                color = TextMuted,
-                                fontSize = 11.sp
-                            )
-                        }
-                        Button(
-                            onClick = onOpenPreviewMode,
-                            colors = ButtonDefaults.buttonColors(containerColor = Blue),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("academy_preview_mode_toggle")
-                        ) {
-                            Text("معاينة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
         }
 
         if (!isOnline) {
@@ -190,7 +161,7 @@ internal fun AcademyLevelsView(
             AcademyHomeSection.LEVELS -> {
                 item {
                     Text(
-                        text = "المستويات الدراسية",
+                        text = strings.academyLevelsHeader,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
@@ -214,8 +185,8 @@ internal fun AcademyLevelsView(
                     rootLevels.isEmpty() -> {
                         item {
                             AcademyEmptyCard(
-                                title = "لم تُنشر بعد",
-                                subtitle = "لا توجد مستويات منشورة في المنهاج حالياً.",
+                                title = strings.academyNotPublishedYet,
+                                subtitle = strings.academyNoPublishedLevelsDesc,
                                 testTag = "academy_empty_levels"
                             )
                         }
@@ -230,22 +201,76 @@ internal fun AcademyLevelsView(
                         }
                     }
                 }
+
+                if (mathCollections.isNotEmpty()) {
+                    item(key = "academy_bundled_lessons_banner") {
+                        val totalLessons = mathCollections.sumOf { it.totalLessons }
+                        Surface(
+                            color = SurfaceRaised,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, Blue.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectSection(AcademyHomeSection.LESSONS) }
+                                .testTag("academy_bundled_lessons_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Blue.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Filled.Functions, contentDescription = null, tint = Blue)
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = strings.academyLessonsCatalogTitle,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                    Text(
+                                        text = "$totalLessons ${strings.academyLessonsCountSuffix} • ${strings.academyLessonsCatalogSubtitle}",
+                                        color = TextMuted,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                Button(
+                                    onClick = { onSelectSection(AcademyHomeSection.LESSONS) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("academy_open_bundled_lessons_btn")
+                                ) {
+                                    Text(strings.academyOpenLessonsBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            AcademyHomeSection.LESSONS -> {
+                academyMathCatalogSectionItems(
+                    collections = mathCollections,
+                    searchQuery = mathSearchQuery,
+                    onSearchQueryChange = { mathSearchQuery = it },
+                    strings = strings,
+                    onOpenCollection = onOpenMathCollection,
+                    onOpenLesson = onOpenMathLesson
+                )
             }
 
             AcademyHomeSection.LIVE -> {
                 item {
-                    SimpleTeacherLiveCard(
-                        ownTeacherPage = ownTeacherPage,
-                        pendingDecisionCount = pendingOwnerVideos.size,
-                        onStartLiveClick = onStartLiveClick,
-                        onOpenOwnTeacherPage = onOpenOwnTeacherPage,
-                        onCreateTeacherPage = onCreateTeacherPage
-                    )
-                }
-
-                item {
                     Text(
-                        text = "مباشر الآن",
+                        text = strings.academyLiveStatusLive,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
@@ -261,7 +286,7 @@ internal fun AcademyLevelsView(
                             modifier = Modifier.fillMaxWidth().testTag("academy_empty_live_now")
                         ) {
                             Text(
-                                text = "لا يوجد بث مباشر جارٍ الآن.",
+                                text = strings.academyNoLiveSessions,
                                 color = TextMuted,
                                 fontSize = 13.sp,
                                 modifier = Modifier.padding(14.dp)
@@ -279,7 +304,7 @@ internal fun AcademyLevelsView(
 
                 item {
                     Text(
-                        text = "قادم",
+                        text = strings.academyUpcomingLiveTab,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
@@ -295,7 +320,7 @@ internal fun AcademyLevelsView(
                             modifier = Modifier.fillMaxWidth().testTag("academy_empty_upcoming_live")
                         ) {
                             Text(
-                                text = "لا توجد حصص مجدولة قادمة حالياً.",
+                                text = strings.academyNoLiveSessions,
                                 color = TextMuted,
                                 fontSize = 13.sp,
                                 modifier = Modifier.padding(14.dp)
@@ -314,16 +339,22 @@ internal fun AcademyLevelsView(
 
             AcademyHomeSection.TEACHERS -> {
                 item {
-                    SimpleTeacherDirectoryActionCard(
+                    TeacherPortalHeaderCard(
+                        userRole = userRole,
                         ownTeacherPage = ownTeacherPage,
+                        ownApplication = ownApplication,
+                        pendingApplicationsCount = pendingApplicationsCount,
+                        onCreateTeacherPage = onCreateTeacherPage,
                         onOpenOwnTeacherPage = onOpenOwnTeacherPage,
-                        onCreateTeacherPage = onCreateTeacherPage
+                        onApplyTeacher = onApplyTeacher,
+                        onAdminReview = onAdminReview,
+                        onAdminPublishCurriculum = onAdminPublishCurriculum
                     )
                 }
 
                 item {
                     Text(
-                        text = "قائمة الأساتذة والمعلمين",
+                        text = strings.academyTeachersTab,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
@@ -333,8 +364,8 @@ internal fun AcademyLevelsView(
                 if (teachers.isEmpty()) {
                     item {
                         AcademyEmptyCard(
-                            title = "لم تُنشر بعد",
-                            subtitle = "لا توجد صفحات أساتذة منشورة حالياً.",
+                            title = strings.academyNotPublishedYet,
+                            subtitle = strings.academyNoTeachersYet,
                             testTag = "academy_empty_teachers"
                         )
                     }
@@ -352,171 +383,25 @@ internal fun AcademyLevelsView(
 }
 
 @Composable
-private fun SimpleTeacherLiveCard(
-    ownTeacherPage: TeacherProfileItem?,
-    pendingDecisionCount: Int,
-    onStartLiveClick: () -> Unit,
-    onOpenOwnTeacherPage: () -> Unit,
-    onCreateTeacherPage: () -> Unit
-) {
-    Surface(
-        color = SurfaceRaised,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, DividerColor),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("استوديو البث المباشر", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("أنشئ صفحتك وابدأ البث المباشر فوراً بكل سهولة", color = TextMuted, fontSize = 12.sp)
-                }
-                Icon(Icons.Filled.VideoCall, contentDescription = null, tint = ErrorColor)
-            }
-
-            if (pendingDecisionCount > 0) {
-                Surface(
-                    color = Purple.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Purple.copy(alpha = 0.4f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenOwnTeacherPage() }
-                        .testTag("academy_pending_decision_alert")
-                ) {
-                    Text(
-                        text = "بانتظار قرارك: لديك $pendingDecisionCount بث منتهٍ جاهز للحفظ أو الإزالة",
-                        color = Purple,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            }
-
-            if (ownTeacherPage != null && ownTeacherPage.published) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = onStartLiveClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = ErrorColor),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("academy_start_live_button")
-                    ) {
-                        Icon(Icons.Filled.VideoCall, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text("ابدأ بثاً", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenOwnTeacherPage,
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("academy_my_teacher_page_button")
-                    ) {
-                        Text("صفحتي", fontSize = 13.sp)
-                    }
-                }
-            } else {
-                Button(
-                    onClick = onCreateTeacherPage,
-                    colors = ButtonDefaults.buttonColors(containerColor = Blue),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("academy_create_teacher_page_button")
-                ) {
-                    Icon(Icons.Filled.School, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("إنشاء صفحة الأستاذ والبدء", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SimpleTeacherDirectoryActionCard(
-    ownTeacherPage: TeacherProfileItem?,
-    onOpenOwnTeacherPage: () -> Unit,
-    onCreateTeacherPage: () -> Unit
-) {
-    Surface(
-        color = SurfaceRaised,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, DividerColor),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(Icons.Filled.Person, contentDescription = null, tint = Blue, modifier = Modifier.size(32.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = if (ownTeacherPage != null && ownTeacherPage.published) "صفحتك الشخصية منشورة" else "كن أستاذاً في الأكاديمية",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Text(
-                    text = if (ownTeacherPage != null && ownTeacherPage.published) "استعرض تعديلاتك ودروسك" else "أنشئ صفحتك خلال ثوانٍ وابدأ النشر",
-                    color = TextMuted,
-                    fontSize = 12.sp
-                )
-            }
-            Button(
-                onClick = if (ownTeacherPage != null && ownTeacherPage.published) onOpenOwnTeacherPage else onCreateTeacherPage,
-                colors = ButtonDefaults.buttonColors(containerColor = Blue),
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag(if (ownTeacherPage != null && ownTeacherPage.published) "academy_my_teacher_page_button" else "academy_create_teacher_page_button")
-            ) {
-                Text(
-                    text = if (ownTeacherPage != null && ownTeacherPage.published) "عرض صفحتي" else "أنشئ صفحتي",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun TeacherPortalHeaderCard(
     userRole: String,
-    currentUid: String?,
+    ownTeacherPage: TeacherProfileItem?,
     ownApplication: TeacherApplicationItem?,
-    pendingDecisionCount: Int,
-    onStartLiveClick: () -> Unit,
+    pendingApplicationsCount: Int,
+    onCreateTeacherPage: () -> Unit,
     onOpenOwnTeacherPage: () -> Unit,
     onApplyTeacher: () -> Unit,
     onAdminReview: () -> Unit,
     onAdminPublishCurriculum: () -> Unit
 ) {
-    val roleLabel = when (userRole) {
-        "admin" -> "مشرف"
-        "teacher" -> "أستاذ معتمد"
-        else -> "تلميذ"
-    }
+    val strings = LocalAppStrings.current
     Surface(
         color = SurfaceRaised,
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, DividerColor),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("academy_portal_header_card")
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -528,74 +413,54 @@ private fun TeacherPortalHeaderCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("أكاديمية IMI", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("الحساب الحالي: $roleLabel", color = TextMuted, fontSize = 12.sp)
+                    Text(strings.academyTitle, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(strings.academySubtitle, color = TextMuted, fontSize = 12.sp)
                 }
                 Icon(Icons.Filled.School, contentDescription = null, tint = Blue)
             }
 
             if (ownApplication != null && userRole == "student") {
                 val appLabel = when (ownApplication.status) {
-                    "approved" -> "مقبول"
-                    "rejected" -> "مرفوض"
-                    else -> "قيد المراجعة"
+                    "approved" -> strings.approvedLabel
+                    "rejected" -> strings.chatsRejectBtn
+                    else -> strings.pendingLabel
                 }
                 Text(
-                    text = "طلب اعتماد الأستاذ: $appLabel" +
+                    text = appLabel +
                         if (ownApplication.reviewNote.isNotBlank()) " — ${ownApplication.reviewNote}" else "",
                     color = if (ownApplication.status == "rejected") ErrorColor else Teal,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.testTag("academy_own_application_status")
                 )
-            }
-
-            if (userRole == "teacher" && pendingDecisionCount > 0) {
-                Surface(
-                    color = Purple.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Purple.copy(alpha = 0.4f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenOwnTeacherPage() }
-                        .testTag("academy_pending_decision_alert")
-                ) {
-                    Text(
-                        text = "بانتظار قرارك: لديك $pendingDecisionCount بث منتهٍ جاهز للحفظ أو الإزالة",
-                        color = Purple,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
             }
 
             when (userRole) {
                 "teacher" -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    if (ownTeacherPage != null && ownTeacherPage.published) {
                         Button(
-                            onClick = onStartLiveClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = ErrorColor),
+                            onClick = onOpenOwnTeacherPage,
+                            colors = ButtonDefaults.buttonColors(containerColor = Blue),
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
-                                .testTag("academy_start_live_button")
+                                .testTag("academy_my_teacher_page_button")
                         ) {
-                            Icon(Icons.Filled.VideoCall, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
-                            Text("ابدأ بثاً", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(strings.reelsMyPageBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
-                        if (!currentUid.isNullOrBlank()) {
-                            OutlinedButton(
-                                onClick = onOpenOwnTeacherPage,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .testTag("academy_my_teacher_page_button")
-                            ) {
-                                Text("صفحتي", fontSize = 13.sp)
-                            }
+                    } else {
+                        Button(
+                            onClick = onCreateTeacherPage,
+                            colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("academy_create_teacher_page_button")
+                        ) {
+                            Icon(Icons.Filled.School, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(strings.academyCreateTeacherPageBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
@@ -613,7 +478,8 @@ private fun TeacherPortalHeaderCard(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("academy_admin_review_button")
                         ) {
-                            Text("مراجعة الأساتذة", color = Color.White, fontSize = 12.sp)
+                            val suffix = if (pendingApplicationsCount > 0) " ($pendingApplicationsCount)" else ""
+                            Text("${strings.academyTeachersTab}$suffix", color = Color.White, fontSize = 12.sp)
                         }
                         OutlinedButton(
                             onClick = onAdminPublishCurriculum,
@@ -622,7 +488,7 @@ private fun TeacherPortalHeaderCard(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("academy_admin_publish_button")
                         ) {
-                            Text("نشر المنهاج", fontSize = 12.sp)
+                            Text(strings.academyLevelsHeader, fontSize = 12.sp)
                         }
                     }
                 }
@@ -637,7 +503,7 @@ private fun TeacherPortalHeaderCard(
                             .testTag("academy_teacher_apply_button")
                     ) {
                         Text(
-                            text = if (ownApplication?.status == "pending") "طلب اعتماد الأستاذ قيد المراجعة" else "طلب اعتماد أستاذ",
+                            text = if (ownApplication?.status == "pending") strings.pendingLabel else strings.academyCreateTeacherTitle,
                             fontSize = 13.sp
                         )
                     }
@@ -652,6 +518,8 @@ private fun LargeLevelCard(
     node: CurriculumNode,
     onClick: () -> Unit
 ) {
+    val language = LocalAppLanguage.current
+    val strings = LocalAppStrings.current
     val accent = when (node.order % 3) {
         1 -> Blue
         2 -> Teal
@@ -689,14 +557,14 @@ private fun LargeLevelCard(
                 Icon(Icons.Filled.School, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(node.nameAr, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                if (node.nameFr.isNotBlank()) {
+                Text(node.localizedTitle(language), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                if (language.isRtl && node.nameFr.isNotBlank()) {
                     Text(node.nameFr, color = TextMuted, fontSize = 12.sp)
                 }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "فتح المستوى",
+                contentDescription = strings.nextBtn,
                 tint = TextMuted
             )
         }
@@ -708,6 +576,7 @@ internal fun LiveSessionOverviewCard(
     session: LiveSessionItem,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val isLive = session.status == LiveSessionStatus.LIVE.wireValue
     Surface(
         color = SurfaceRaised,
@@ -732,10 +601,10 @@ internal fun LiveSessionOverviewCard(
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(session.title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                val badge = if (isLive) "مباشر الآن" else "قادم"
+                val badge = LiveSessionStatus.fromWire(session.status).localizedLabel(strings)
                 val teacherSuffix = if (session.teacherName.isNotBlank()) " • ${session.teacherName}" else ""
                 Text(
-                    text = "$badge • ${session.subject.ifBlank { "الأكاديمية" }}$teacherSuffix",
+                    text = "$badge • ${session.subject.ifBlank { strings.academyTitle }}$teacherSuffix",
                     color = if (isLive) ErrorColor else Teal,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -743,7 +612,7 @@ internal fun LiveSessionOverviewCard(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "مشاهدة البث",
+                contentDescription = strings.academyLiveWatchOpenUrlBtn,
                 tint = TextMuted
             )
         }
@@ -755,6 +624,7 @@ private fun TeacherDirectoryCard(
     teacher: TeacherProfileItem,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         color = ImiSurface,
         shape = RoundedCornerShape(18.dp),
@@ -783,7 +653,7 @@ private fun TeacherDirectoryCard(
                 }
                 Column {
                     Text(teacher.displayName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(teacher.headline.ifBlank { "أستاذ معتمد" }, color = Teal, fontSize = 11.sp)
+                    Text(teacher.headline.ifBlank { strings.academyTeacherHeadlineDefault }, color = Teal, fontSize = 11.sp)
                 }
             }
             if (teacher.bio.isNotBlank()) {
@@ -803,9 +673,11 @@ internal fun AcademyLevelChildrenView(
     onBack: () -> Unit,
     onOpenChild: (CurriculumNode) -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val current = nodePath.last()
     val children = AcademyHierarchy.childrenFor(allPublishedNodes, current.id)
-    val crumbs = listOf("الأكاديمية") + nodePath.map { it.nameAr }
+    val crumbs = listOf(strings.academyTitle) + nodePath.map { it.localizedTitle(language) }
 
     LazyColumn(
         modifier = Modifier
@@ -831,13 +703,13 @@ internal fun AcademyLevelChildrenView(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = current.nameAr,
+                    text = current.localizedTitle(language),
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 )
                 Text(
-                    text = "التخصصات والمسارات والمواد المتاحة في هذا المستوى",
+                    text = strings.academySubtitle,
                     color = TextMuted,
                     fontSize = 12.sp
                 )
@@ -847,17 +719,17 @@ internal fun AcademyLevelChildrenView(
         if (children.isEmpty()) {
             item {
                 AcademyEmptyCard(
-                    title = "لم تُنشر بعد",
-                    subtitle = "لم تُنشر تخصصات أو مواد داخل ${current.nameAr} بعد.",
+                    title = strings.academyNotPublishedYet,
+                    subtitle = strings.academyNoPublishedChildrenDesc,
                     testTag = "academy_empty_children"
                 )
             }
         } else {
             items(children, key = { it.id }) { child ->
                 val (typeLabel, badgeColor, icon) = when (child.type) {
-                    "subject" -> Triple("مادة دراسية", Purple, Icons.AutoMirrored.Filled.MenuBook)
-                    "track" -> Triple("تخصص / مسار", Teal, Icons.Filled.AccountTree)
-                    else -> Triple("مستوى", Blue, Icons.Filled.School)
+                    "subject" -> Triple(strings.academyTeacherSubjectsLabel, Purple, Icons.AutoMirrored.Filled.MenuBook)
+                    "track" -> Triple(strings.academyHierarchyTab, Teal, Icons.Filled.AccountTree)
+                    else -> Triple(strings.academyLevelsHeader, Blue, Icons.Filled.School)
                 }
                 Surface(
                     color = ImiSurface,
@@ -884,12 +756,12 @@ internal fun AcademyLevelChildrenView(
                             Icon(icon, contentDescription = null, tint = badgeColor)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(child.nameAr, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(child.localizedTitle(language), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Text(typeLabel, color = badgeColor, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "فتح",
+                            contentDescription = strings.nextBtn,
                             tint = TextMuted
                         )
                     }
@@ -907,11 +779,15 @@ internal fun AcademySubjectLessonsView(
     errorMessage: String?,
     onCrumbClick: (Int) -> Unit,
     onBack: () -> Unit,
-    onOpenLessonTitle: (CurriculumNode) -> Unit
+    onOpenLessonTitle: (CurriculumNode) -> Unit,
+    matchingMathCollection: AcademyLevelCollectionSummary? = null,
+    onOpenMathCollection: ((String) -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val subject = nodePath.last()
     val lessons = AcademyHierarchy.lessonTitlesFor(allPublishedNodes, subject.id)
-    val crumbs = listOf("الأكاديمية") + nodePath.map { it.nameAr }
+    val crumbs = listOf(strings.academyTitle) + nodePath.map { it.localizedTitle(language) }
 
     LazyColumn(
         modifier = Modifier
@@ -937,24 +813,76 @@ internal fun AcademySubjectLessonsView(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = subject.nameAr,
+                    text = subject.localizedTitle(language),
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
                 )
                 Text(
-                    text = "فهرس عناوين الدروس",
+                    text = strings.academyLevelsHeader,
                     color = TextMuted,
                     fontSize = 12.sp
                 )
             }
         }
 
-        if (lessons.isEmpty()) {
+        if (matchingMathCollection != null && onOpenMathCollection != null) {
+            item(key = "subject_matching_math_card") {
+                Surface(
+                    color = SurfaceRaised,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Blue.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenMathCollection(matchingMathCollection.collectionId) }
+                        .testTag("academy_subject_bundled_math_card")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Blue.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Functions, contentDescription = null, tint = Blue)
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "${subject.localizedTitle(language)} - ${matchingMathCollection.levelName}",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "${matchingMathCollection.totalLessons} ${strings.academyLessonsCountSuffix} • ${matchingMathCollection.units.size} ${strings.academyUnitsCountSuffix}",
+                                color = TextMuted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Button(
+                            onClick = { onOpenMathCollection(matchingMathCollection.collectionId) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("academy_subject_open_math_btn")
+                        ) {
+                            Text(strings.academyOpenLessonsBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (lessons.isEmpty() && matchingMathCollection == null) {
             item {
                 AcademyEmptyCard(
-                    title = "لم تُنشر بعد",
-                    subtitle = "لم تُنشر عناوين دروس لمادة ${subject.nameAr} بعد.",
+                    title = strings.academyNotPublishedYet,
+                    subtitle = strings.academyNoLessonsDesc,
                     testTag = "academy_empty_lessons"
                 )
             }
@@ -977,7 +905,7 @@ internal fun AcademySubjectLessonsView(
                     ) {
                         Icon(Icons.Filled.Book, contentDescription = null, tint = Blue)
                         Text(
-                            text = lessonNode.nameAr,
+                            text = lessonNode.localizedTitle(language),
                             color = TextPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
@@ -985,7 +913,7 @@ internal fun AcademySubjectLessonsView(
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "عرض حالة الدرس",
+                            contentDescription = strings.nextBtn,
                             tint = TextMuted
                         )
                     }
@@ -1002,7 +930,9 @@ internal fun AcademyLessonPreparingView(
     onCrumbClick: (Int) -> Unit,
     onBack: () -> Unit
 ) {
-    val crumbs = listOf("الأكاديمية") + nodePath.map { it.nameAr } + lessonTitle
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
+    val crumbs = listOf(strings.academyTitle) + nodePath.map { it.localizedTitle(language) } + lessonTitle
 
     Column(
         modifier = Modifier
@@ -1053,13 +983,13 @@ internal fun AcademyLessonPreparingView(
                     fontSize = 18.sp
                 )
                 Text(
-                    text = "المحتوى قيد الإعداد",
+                    text = strings.academyContentPreparingTitle,
                     color = Purple,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
                 Text(
-                    text = "هذا الدرس مدرج بالعنوان فقط حالياً ولا يتضمن محتوى تعليمياً منشوراً بعد.",
+                    text = strings.academyContentPreparingBody,
                     color = TextMuted,
                     fontSize = 13.sp
                 )
@@ -1072,7 +1002,7 @@ internal fun AcademyLessonPreparingView(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("رجوع", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(strings.back, color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -1,23 +1,56 @@
 package com.walid.chat.core
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
-import android.Manifest
-import android.content.pm.PackageManager
+import com.google.i18n.phonenumbers.NumberParseException
+import com.google.i18n.phonenumbers.PhoneNumberUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 import java.util.Locale
 
 data class DeviceContact(
     val id: String,
     val name: String,
     val rawPhone: String,
-    val normalizedPhone: String
+    val normalizedPhone: String,
+    val phoneHash: String = PhoneDirectoryPreferences.sha256Hex(normalizedPhone)
 )
+
+data class RegisteredImiAccount(
+    val uid: String,
+    val displayName: String,
+    val photoPath: String? = null,
+    val normalizedPhone: String = "",
+    val phoneHash: String = PhoneDirectoryPreferences.sha256Hex(normalizedPhone),
+    val username: String = ""
+)
+
+data class MatchedImiContact(
+    val uid: String,
+    val displayName: String,
+    val localContactName: String,
+    val photoPath: String?,
+    val phoneHash: String,
+    val username: String = ""
+)
+
+sealed interface ContactsMatchState {
+    data object PermissionRequired : ContactsMatchState
+    data object PermissionDenied : ContactsMatchState
+    data object Loading : ContactsMatchState
+    data class Matched(val contacts: List<MatchedImiContact>) : ContactsMatchState
+    data class EmptyNoMatches(
+        val scannedContactsCount: Int,
+        val backendMatchSupported: Boolean = RegisteredContactsMatcher.CONTACTS_MATCH_BACKEND_SUPPORTED
+    ) : ContactsMatchState
+}
 
 data class SharedLocationPayload(
     val latitude: Double,
@@ -32,19 +65,45 @@ object PhoneDirectoryPreferences {
     private fun phoneKey(uid: String) = "phone_$uid"
     private fun promptDoneKey(uid: String) = "phone_prompt_done_$uid"
 
-    fun normalizePhone(raw: String): String {
-        val trimmed = raw.trim()
-        val hasPlus = trimmed.startsWith("+")
-        val digits = trimmed.filter { it.isDigit() }
-        if (digits.isEmpty()) return ""
-        return if (hasPlus) "+$digits" else digits
+    private val phoneUtil: PhoneNumberUtil by lazy { PhoneNumberUtil.getInstance() }
+
+    fun normalizeToE164(raw: String, defaultCountryCode: String = "+212"): String {
+        val cleanDefaultDigits = toAsciiDigits(defaultCountryCode).toIntOrNull() ?: 212
+        val defaultRegion = phoneUtil.getRegionCodeForCountryCode(cleanDefaultDigits)
+            .takeIf { !it.isNullOrBlank() && it != "ZZ" }
+            ?: "MA"
+        val ascii = normalizeDigitsOnlyPreservingPlus(raw)
+        if (ascii.isBlank()) return ""
+
+        val parseCandidate = if (ascii.startsWith("00")) "+${ascii.drop(2)}" else ascii
+        try {
+            val parsed = phoneUtil.parse(parseCandidate, defaultRegion)
+            val nationalDigits = parsed.nationalNumber.toString().length
+            val valid = phoneUtil.isValidNumber(parsed) ||
+                (phoneUtil.isPossibleNumber(parsed) && nationalDigits >= 7)
+            if (valid) {
+                return phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
+            }
+        } catch (_: NumberParseException) {
+            // Fall through and return empty string for invalid numbers.
+        }
+        return ""
+    }
+
+    fun normalizePhone(raw: String): String = normalizeToE164(raw)
+
+    fun sha256Hex(normalizedE164: String): String {
+        val clean = normalizedE164.trim()
+        if (clean.isBlank()) return ""
+        val digest = MessageDigest.getInstance("SHA-256").digest(clean.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(Locale.US, it) }
     }
 
     fun phonesMatch(first: String, second: String): Boolean {
-        val a = normalizePhone(first).removePrefix("+")
-        val b = normalizePhone(second).removePrefix("+")
-        if (a.length < 7 || b.length < 7) return false
-        return a == b || a.takeLast(9) == b.takeLast(9)
+        val a = normalizeToE164(first)
+        val b = normalizeToE164(second)
+        if (a.isBlank() || b.isBlank()) return false
+        return a == b
     }
 
     fun getPhone(context: Context, uid: String): String {
@@ -56,7 +115,7 @@ object PhoneDirectoryPreferences {
 
     fun savePhone(context: Context, uid: String, rawPhone: String) {
         if (uid.isBlank()) return
-        val normalized = normalizePhone(rawPhone)
+        val normalized = normalizeToE164(rawPhone)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(phoneKey(uid), normalized)
@@ -77,10 +136,103 @@ object PhoneDirectoryPreferences {
             .putBoolean(promptDoneKey(uid), true)
             .apply()
     }
+
+    private fun toAsciiDigits(text: String): String = buildString {
+        for (ch in text) {
+            when (ch) {
+                in '0'..'9' -> append(ch)
+                in '\u0660'..'\u0669' -> append(('0'.code + (ch.code - '\u0660'.code)).toChar())
+                in '\u06F0'..'\u06F9' -> append(('0'.code + (ch.code - '\u06F0'.code)).toChar())
+            }
+        }
+    }
+
+    private fun normalizeDigitsOnlyPreservingPlus(raw: String): String = buildString {
+        var sawDigit = false
+        for (ch in raw.trim()) {
+            when {
+                ch == '+' && !sawDigit && isEmpty() -> append('+')
+                ch in '0'..'9' -> {
+                    sawDigit = true
+                    append(ch)
+                }
+                ch in '\u0660'..'\u0669' -> {
+                    sawDigit = true
+                    append(('0'.code + (ch.code - '\u0660'.code)).toChar())
+                }
+                ch in '\u06F0'..'\u06F9' -> {
+                    sawDigit = true
+                    append(('0'.code + (ch.code - '\u06F0'.code)).toChar())
+                }
+            }
+        }
+    }
+}
+
+object RegisteredContactsMatcher {
+    /**
+     * Server-side HMAC contact matching via `/api/v1/contacts/match` (never transmits raw phone numbers).
+     */
+    const val CONTACTS_MATCH_BACKEND_SUPPORTED = true
+
+    fun matchRegisteredContacts(
+        deviceContacts: List<DeviceContact>,
+        registeredAccounts: List<RegisteredImiAccount>,
+        query: String = ""
+    ): List<MatchedImiContact> {
+        if (deviceContacts.isEmpty() || registeredAccounts.isEmpty()) return emptyList()
+
+        val accountByHash = mutableMapOf<String, RegisteredImiAccount>()
+        for (account in registeredAccounts) {
+            if (account.uid.isBlank()) continue
+            val hash = account.phoneHash.takeIf { it.isNotBlank() }
+                ?: PhoneDirectoryPreferences.normalizeToE164(account.normalizedPhone)
+                    .takeIf { it.isNotBlank() }
+                    ?.let { PhoneDirectoryPreferences.sha256Hex(it) }
+                ?: continue
+            accountByHash.putIfAbsent(hash, account)
+        }
+        if (accountByHash.isEmpty()) return emptyList()
+
+        val seenUids = mutableSetOf<String>()
+        val matched = mutableListOf<MatchedImiContact>()
+        for (contact in deviceContacts) {
+            val e164 = PhoneDirectoryPreferences.normalizeToE164(
+                contact.normalizedPhone.ifBlank { contact.rawPhone }
+            )
+            if (e164.isBlank()) continue
+            val hash = contact.phoneHash.ifBlank { PhoneDirectoryPreferences.sha256Hex(e164) }
+            val account = accountByHash[hash] ?: continue
+            if (!seenUids.add(account.uid)) continue
+
+            matched += MatchedImiContact(
+                uid = account.uid,
+                displayName = account.displayName.ifBlank { contact.name },
+                localContactName = contact.name,
+                photoPath = account.photoPath,
+                phoneHash = hash,
+                username = account.username
+            )
+        }
+
+        val cleanQuery = query.trim()
+        val filtered = if (cleanQuery.isBlank()) {
+            matched
+        } else {
+            matched.filter {
+                it.displayName.contains(cleanQuery, ignoreCase = true) ||
+                    it.localContactName.contains(cleanQuery, ignoreCase = true)
+            }
+        }
+        return filtered.sortedBy { it.displayName.lowercase(Locale.getDefault()) }
+    }
 }
 
 object PhoneContactsHelper {
-    suspend fun loadDeviceContacts(context: Context): List<DeviceContact> = withContext(Dispatchers.IO) {
+    suspend fun loadDeviceContacts(
+        context: Context,
+        defaultCountryCode: String = "+212"
+    ): List<DeviceContact> = withContext(Dispatchers.IO) {
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.READ_CONTACTS
@@ -88,7 +240,7 @@ object PhoneContactsHelper {
         if (!granted) return@withContext emptyList()
 
         val contacts = mutableListOf<DeviceContact>()
-        val seenPhones = mutableSetOf<String>()
+        val seenHashes = mutableSetOf<String>()
         val projection = arrayOf(
             ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
@@ -109,14 +261,18 @@ object PhoneContactsHelper {
                     val name = if (nameIdx >= 0) cursor.getString(nameIdx)?.trim().orEmpty() else ""
                     val rawNumber = if (numIdx >= 0) cursor.getString(numIdx)?.trim().orEmpty() else ""
                     val contactId = if (idIdx >= 0) cursor.getString(idIdx).orEmpty() else rawNumber
-                    val normalized = PhoneDirectoryPreferences.normalizePhone(rawNumber)
-                    if (name.isNotBlank() && normalized.length >= 6 && seenPhones.add(normalized.takeLast(9))) {
-                        contacts += DeviceContact(
-                            id = "${contactId}_$normalized",
-                            name = name,
-                            rawPhone = rawNumber,
-                            normalizedPhone = normalized
-                        )
+                    val normalized = PhoneDirectoryPreferences.normalizeToE164(rawNumber, defaultCountryCode)
+                    if (normalized.isNotBlank()) {
+                        val hash = PhoneDirectoryPreferences.sha256Hex(normalized)
+                        if (seenHashes.add(hash)) {
+                            contacts += DeviceContact(
+                                id = "${contactId}_$hash",
+                                name = name.ifBlank { normalized },
+                                rawPhone = rawNumber,
+                                normalizedPhone = normalized,
+                                phoneHash = hash
+                            )
+                        }
                     }
                 }
             }
@@ -148,7 +304,7 @@ object LocationShareHelper {
             .maxByOrNull { it.time }
     }
 
-    fun formatLocationMessage(latitude: Double, longitude: Double, label: String = "موقعي الحالي"): String {
+    fun formatLocationMessage(latitude: Double, longitude: Double, label: String = "Current location"): String {
         val latStr = String.format(Locale.US, "%.5f", latitude)
         val lngStr = String.format(Locale.US, "%.5f", longitude)
         return "📍 $label\nhttps://maps.google.com/?q=$latStr,$lngStr"
@@ -158,7 +314,7 @@ object LocationShareHelper {
         val match = mapsLinkRegex.find(text) ?: return null
         val lat = match.groupValues[1].toDoubleOrNull() ?: return null
         val lng = match.groupValues[2].toDoubleOrNull() ?: return null
-        val label = text.substringBefore("https://").replace("📍", "").trim().ifBlank { "موقع مشترك" }
+        val label = text.substringBefore("https://").replace("📍", "").trim().ifBlank { "Shared location" }
         return SharedLocationPayload(
             latitude = lat,
             longitude = lng,

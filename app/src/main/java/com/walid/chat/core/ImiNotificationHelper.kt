@@ -23,31 +23,32 @@ object ImiNotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
+            val strings = ImiTranslations.get(LanguagePreferences.read(context))
 
             val messagesChannel = NotificationChannel(
                 CHANNEL_MESSAGES,
-                "رسائل IMI",
+                strings.notifChannelMessagesName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات الرسائل الفورية والمجموعات"
+                description = strings.notifChannelMessagesDesc
                 enableVibration(true)
             }
 
             val callsChannel = NotificationChannel(
                 CHANNEL_CALLS,
-                "مكالمات IMI",
+                strings.notifChannelCallsName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات المكالمات الواردة"
+                description = strings.notifChannelCallsDesc
                 enableVibration(true)
             }
 
             val academyChannel = NotificationChannel(
                 CHANNEL_ACADEMY,
-                "الأكاديمية والدروس المباشرة",
+                strings.notifChannelAcademyName,
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "إشعارات البث المباشر والدروس الجديدة"
+                description = strings.notifChannelAcademyDesc
             }
 
             notificationManager.createNotificationChannels(

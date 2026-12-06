@@ -2,7 +2,11 @@ package com.walid.chat.webrtc
 
 import android.content.Context
 import com.walid.chat.core.ImiNotificationHelper
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.ImiTranslations
+import com.walid.chat.core.LanguagePreferences
 import com.walid.chat.core.NetworkMonitor
+import com.walid.chat.core.ServerErrorMapper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -88,10 +92,6 @@ class WebRtcCallController(
     private var sawCallDocument = false
     private var makingOffer = false
     private var localOfferRevision = 0
-    @Volatile private var activeIceRevision = 0
-    private val localIceLock = Any()
-    private val pendingLocalIceCandidates = mutableListOf<IceCandidatePayload>()
-    private var isLocalIceRevisionPublished = false
     private var appliedRemoteOfferKey: String? = null
     private var appliedRemoteAnswerKey: String? = null
     private var localIceRestartsUsed = 0
@@ -172,6 +172,58 @@ class WebRtcCallController(
         _isIncomingListenerActive.value = false
     }
 
+    fun openIncomingCallById(callId: String) {
+        if (callId.isBlank()) return
+        val current = _state.value
+        if (current.callId == callId && current.phase.isOngoingCall) {
+            _state.value = current.copy(isMinimized = false)
+            return
+        }
+        if (current.phase != CallPhase.IDLE) return
+        scope.launch {
+            val doc = signaling.fetchCallDocument(callId) ?: return@launch
+            if (doc.state != CallSignalingState.RINGING) return@launch
+            val myUid = signaling.currentUid() ?: return@launch
+            if (doc.calleeUid != myUid) return@launch
+            if (doc.callId in _locallyMissedCallIds.value) return@launch
+
+            val serverNow = serverNowProvider()
+            val fallbackNow = fallbackSnapshotNowProvider()
+            if (CallStateMachine.isIncomingCallStale(
+                    doc = doc,
+                    serverNowMillis = serverNow,
+                    fallbackSnapshotNowMillis = fallbackNow,
+                    staleAfterMs = incomingStaleWindowMs
+                )
+            ) {
+                _locallyMissedCallIds.update { it + doc.callId }
+                ImiNotificationHelper.cancelCallNotification(appContext, doc.callId)
+                return@launch
+            }
+
+            if (_state.value.phase == CallPhase.IDLE) {
+                pendingIncomingDoc = doc
+                val peerName = signaling.fetchPeerDisplayName(doc.callerUid)
+                _state.value = CallUiState(
+                    callId = doc.callId,
+                    conversationId = doc.conversationId,
+                    peerUid = doc.callerUid,
+                    peerName = peerName,
+                    kind = doc.type,
+                    isOutgoing = false,
+                    phase = CallPhase.RINGING_INCOMING,
+                    isCameraEnabled = doc.type == CallKind.VIDEO,
+                    isSpeakerOn = doc.type == CallKind.VIDEO,
+                    isMinimized = false,
+                    isControlsVisible = true
+                )
+                currentSignalingState = CallSignalingState.RINGING
+                audioFeedback?.startIncomingRingtone()
+                startLocalIncomingExpiry(doc, serverNow, fallbackNow)
+            }
+        }
+    }
+
     private fun startLocalIncomingExpiry(
         incoming: CallSessionDocument,
         serverNow: Long?,
@@ -202,12 +254,13 @@ class WebRtcCallController(
     ) {
         if (_state.value.phase.isOngoingCall) return
         if (terminationJob?.isActive == true) {
-            setErrorState("المكالمة السابقة لم تنتهِ بعد؛ انتظر لحظة ثم أعد المحاولة.")
+            setErrorState(currentStrings().webrtcPreviousCallEnding)
             return
         }
         resetSessionArtifacts()
 
-        val safeName = peerName.ifBlank { "مستخدم IMI" }
+        val strings = currentStrings()
+        val safeName = peerName.ifBlank { strings.notifDefaultSenderName }
         _state.value = CallUiState(
             conversationId = conversationId,
             peerUid = calleeUid,
@@ -220,15 +273,15 @@ class WebRtcCallController(
         )
 
         if (!signaling.isServiceAvailable() || signaling.currentUid() == null) {
-            setErrorState("تعذر الاتصال: خدمة المكالمات غير متاحة حالياً.")
+            setErrorState(strings.webrtcServiceUnavailable)
             return
         }
         if (!isOnlineProvider()) {
-            setErrorState("تعذر الاتصال بسبب الشبكة")
+            setErrorState(strings.webrtcNetworkError)
             return
         }
         if (!rateLimiter.tryAcquire(calleeUid)) {
-            setErrorState("تجاوزت الحد المسموح: 3 مكالمات كحد أقصى في الدقيقة لنفس الشخص.")
+            setErrorState(strings.webrtcRateLimitExceeded)
             return
         }
 
@@ -240,7 +293,7 @@ class WebRtcCallController(
         scope.launch {
             val callId = signaling.createCall(calleeUid = calleeUid, type = kind)
                 .getOrElse { err ->
-                    setErrorState(sanitizeCallErrorMessage(err.message, "تعذر الاتصال؛ حاول لاحقاً."))
+                    setErrorState(sanitizeCallErrorMessage(err, currentStrings().webrtcCallGenericError))
                     return@launch
                 }
 
@@ -249,7 +302,6 @@ class WebRtcCallController(
             startOutgoingRingTimeout(callId)
 
             val iceResult = signaling.getIceServers()
-            beginLocalIceRevision(1)
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = true, kind = kind, iceServers = iceResult.iceServers)
                 ?: run {
@@ -274,10 +326,8 @@ class WebRtcCallController(
             try {
                 makingOffer = true
                 localOfferRevision += 1
-                beginLocalIceRevision(localOfferRevision)
                 val offerSdp = session.createOffer(iceRestart = false)
                 signaling.submitOffer(callId, offerSdp, localOfferRevision).getOrThrow()
-                publishLocalIceRevision(callId, localOfferRevision)
                 makingOffer = false
                 attachSignalingListeners(callId = callId, isCaller = true)
             } catch (e: CancellationException) {
@@ -286,7 +336,7 @@ class WebRtcCallController(
             } catch (err: Exception) {
                 makingOffer = false
                 val prev = currentSignalingState
-                setErrorState(sanitizeCallErrorMessage(err.message, "تعذر الاتصال بسبب الشبكة"))
+                setErrorState(sanitizeCallErrorMessage(err, currentStrings().webrtcNetworkError))
                 terminateAndCleanup(
                     callId = callId,
                     targetState = CallSignalingState.FAILED,
@@ -301,11 +351,11 @@ class WebRtcCallController(
         val incoming = pendingIncomingDoc ?: return
         if (_state.value.phase != CallPhase.RINGING_INCOMING) return
         if (!signaling.isServiceAvailable()) {
-            setErrorState("تعذر الاتصال: خدمة المكالمات غير متاحة حالياً.")
+            setErrorState(currentStrings().webrtcServiceUnavailable)
             return
         }
         if (!isOnlineProvider()) {
-            setErrorState("تعذر الاتصال بسبب الشبكة")
+            setErrorState(currentStrings().webrtcNetworkError)
             return
         }
 
@@ -327,13 +377,17 @@ class WebRtcCallController(
                 toState = CallSignalingState.CONNECTING
             )
             if (transitionResult.isFailure) {
-                setErrorState(sanitizeCallErrorMessage(transitionResult.exceptionOrNull()?.message, "تعذر قبول المكالمة."))
+                setErrorState(
+                    sanitizeCallErrorMessage(
+                        transitionResult.exceptionOrNull(),
+                        currentStrings().webrtcAcceptFailed
+                    )
+                )
                 return@launch
             }
             currentSignalingState = CallSignalingState.CONNECTING
 
             val iceResult = signaling.getIceServers()
-            beginLocalIceRevision(incoming.offer?.revision?.takeIf { it > 0 } ?: 1)
             val prevStateBeforeSession = currentSignalingState
             val session = createPeerSession(callId, isCaller = false, kind = incoming.type, iceServers = iceResult.iceServers)
                 ?: run {
@@ -481,7 +535,7 @@ class WebRtcCallController(
                     it.copy(
                         phase = CallPhase.ENDED,
                         isMinimized = false,
-                        errorMessage = "غير متاح — لم يرد الطرف الآخر.",
+                        errorMessage = currentStrings().webrtcNoAnswer,
                         localVideoTrack = null,
                         remoteVideoTrack = null,
                         eglContext = null
@@ -510,7 +564,7 @@ class WebRtcCallController(
                 iceServers = iceServers,
                 isVideoCall = kind == CallKind.VIDEO,
                 onLocalIceCandidate = { payload ->
-                    enqueueLocalIceCandidate(callId, payload)
+                    scope.launch { signaling.addIceCandidate(callId, payload) }
                 },
                 onIceConnectionChange = { iceState ->
                     handleIceStateChanged(callId = callId, isCaller = isCaller, iceState = iceState)
@@ -522,44 +576,8 @@ class WebRtcCallController(
             created.setSpeakerphone(_state.value.isSpeakerOn)
             created.also { peerSession = it }
         } catch (_: Throwable) {
-            setErrorState("تعذر تهيئة الصوت أو الكاميرا للمكالمة.")
+            setErrorState(currentStrings().webrtcAudioCameraInitFailed)
             null
-        }
-    }
-
-    private fun beginLocalIceRevision(revision: Int) {
-        synchronized(localIceLock) {
-            activeIceRevision = revision
-            isLocalIceRevisionPublished = false
-            pendingLocalIceCandidates.clear()
-        }
-    }
-
-    private fun publishLocalIceRevision(callId: String, revision: Int) {
-        val ready = synchronized(localIceLock) {
-            activeIceRevision = revision
-            isLocalIceRevisionPublished = true
-            pendingLocalIceCandidates.filter { it.revision == revision }.also {
-                pendingLocalIceCandidates.clear()
-            }
-        }
-        ready.forEach { candidate ->
-            scope.launch { signaling.addIceCandidate(callId, candidate) }
-        }
-    }
-
-    private fun enqueueLocalIceCandidate(callId: String, payload: IceCandidatePayload) {
-        val candidateToSend = synchronized(localIceLock) {
-            val candidate = payload.copy(revision = activeIceRevision)
-            if (isLocalIceRevisionPublished && candidate.revision > 0 && candidate.revision == activeIceRevision) {
-                candidate
-            } else {
-                if (candidate.revision > 0) pendingLocalIceCandidates.add(candidate)
-                null
-            }
-        }
-        candidateToSend?.let { candidate ->
-            scope.launch { signaling.addIceCandidate(callId, candidate) }
         }
     }
 
@@ -590,7 +608,7 @@ class WebRtcCallController(
                             it.copy(
                                 phase = CallPhase.ENDED,
                                 isMinimized = false,
-                                errorMessage = "رُفضت المكالمة",
+                                errorMessage = currentStrings().webrtcCallDeclined,
                                 localVideoTrack = null,
                                 remoteVideoTrack = null,
                                 eglContext = null
@@ -605,7 +623,7 @@ class WebRtcCallController(
                             it.copy(
                                 phase = CallPhase.ENDED,
                                 isMinimized = false,
-                                errorMessage = "غير متاح — لم يرد الطرف الآخر.",
+                                errorMessage = currentStrings().webrtcNoAnswer,
                                 localVideoTrack = null,
                                 remoteVideoTrack = null,
                                 eglContext = null
@@ -614,7 +632,7 @@ class WebRtcCallController(
                         return@collectLatest
                     }
                     CallSignalingState.FAILED -> {
-                        setErrorState("تعذر الاتصال بالطرف الآخر.")
+                        setErrorState(currentStrings().webrtcPeerConnectionFailed)
                         return@collectLatest
                     }
                     CallSignalingState.ENDED -> {
@@ -641,9 +659,7 @@ class WebRtcCallController(
 
         candidatesJob = scope.launch {
             signaling.observeRemoteCandidates(callId).collect { candidate ->
-                if (isCurrentIceCandidateRevision(candidate.revision, activeIceRevision)) {
-                    peerSession?.addRemoteIceCandidate(candidate)
-                }
+                peerSession?.addRemoteIceCandidate(candidate)
             }
         }
 
@@ -656,7 +672,7 @@ class WebRtcCallController(
                         _state.update {
                             it.copy(
                                 phase = CallPhase.RECONNECTING,
-                                warningMessage = "انقطع الاتصال بالشبكة؛ جارٍ إعادة المحاولة..."
+                                warningMessage = currentStrings().webrtcNetworkReconnecting
                             )
                         }
                     }
@@ -677,8 +693,6 @@ class WebRtcCallController(
         doc: CallSessionDocument
     ) {
         val offer = doc.offer ?: return
-        if (offer.revision <= 0 || offer.revision < activeIceRevision) return
-        if (offer.revision != activeIceRevision) beginLocalIceRevision(offer.revision)
         val myUid = signaling.currentUid()
         if (!myUid.isNullOrBlank() && offer.from == myUid) return
         val offerKey = "${offer.from}:${offer.revision}:${offer.sdp.hashCode()}"
@@ -689,6 +703,7 @@ class WebRtcCallController(
             return
         }
 
+        appliedRemoteOfferKey = offerKey
         runCatching {
             if (!session.isSignalingStable() && isPolite) {
                 session.rollbackLocalDescription()
@@ -705,16 +720,13 @@ class WebRtcCallController(
             if (shouldAdvanceToConnecting) {
                 currentSignalingState = CallSignalingState.CONNECTING
             }
-            appliedRemoteOfferKey = offerKey
-            publishLocalIceRevision(callId, offer.revision)
         }.onFailure {
-            setErrorState("تعذر الاتصال بسبب الشبكة")
+            setErrorState(currentStrings().webrtcNetworkError)
         }
     }
 
     private suspend fun handleRemoteAnswerIfReady(session: PeerMediaSession, doc: CallSessionDocument) {
         val answer = doc.answer ?: return
-        if (answer.revision <= 0 || answer.revision != activeIceRevision) return
         val myUid = signaling.currentUid()
         if (!myUid.isNullOrBlank() && answer.from == myUid) return
         val answerKey = "${answer.from}:${answer.revision}:${answer.sdp.hashCode()}"
@@ -724,7 +736,7 @@ class WebRtcCallController(
         runCatching {
             session.setRemoteSdp(SessionDescription.Type.ANSWER, answer.sdp)
         }.onFailure {
-            _state.update { it.copy(warningMessage = "جارٍ إعادة مزامنة الاتصال...") }
+            _state.update { it.copy(warningMessage = currentStrings().webrtcResyncingConnection) }
         }
     }
 
@@ -766,7 +778,7 @@ class WebRtcCallController(
                     triggerIceRestart(callId)
                 } else {
                     val prev = currentSignalingState
-                    setErrorState("تعذر الاتصال بسبب الشبكة")
+                    setErrorState(currentStrings().webrtcNetworkError)
                     terminateAndCleanup(
                         callId = callId,
                         targetState = CallSignalingState.FAILED,
@@ -794,10 +806,8 @@ class WebRtcCallController(
             try {
                 makingOffer = true
                 localOfferRevision += 1
-                beginLocalIceRevision(localOfferRevision)
                 val restartOffer = session.createOffer(iceRestart = true)
                 signaling.submitOffer(callId, restartOffer, localOfferRevision).getOrThrow()
-                publishLocalIceRevision(callId, localOfferRevision)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -894,11 +904,6 @@ class WebRtcCallController(
         sawCallDocument = false
         makingOffer = false
         localOfferRevision = 0
-        activeIceRevision = 0
-        synchronized(localIceLock) {
-            isLocalIceRevisionPublished = false
-            pendingLocalIceCandidates.clear()
-        }
         appliedRemoteOfferKey = null
         appliedRemoteAnswerKey = null
         iceRestartInFlight = false
@@ -914,13 +919,16 @@ class WebRtcCallController(
         _state.value = CallUiState()
     }
 
-    private fun sanitizeCallErrorMessage(raw: String?, fallback: String): String {
-        val text = raw?.trim().orEmpty()
-        return if (text.isNotEmpty() && Regex("[\\u0600-\\u06FF]").containsMatchIn(text)) {
-            text
-        } else {
-            fallback
-        }
+    private fun currentStrings(): ImiStrings =
+        ImiTranslations.get(LanguagePreferences.read(appContext))
+
+    private fun sanitizeCallErrorMessage(error: Throwable?, fallback: String): String {
+        val activeLang = LanguagePreferences.read(appContext)
+        return ServerErrorMapper.toLocalizedMessage(
+            error = error,
+            language = activeLang,
+            fallback = fallback
+        )
     }
 
     companion object {

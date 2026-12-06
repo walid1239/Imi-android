@@ -49,18 +49,28 @@ data class PublicProfile(
     val uid: String,
     val displayName: String,
     val photoPath: String? = null,
-    val city: String? = null
+    val city: String? = null,
+    val username: String? = null,
+    val followersCount: Int = 0,
+    val isFollowing: Boolean = false
 )
 
 data class UserProfileData(
     val uid: String,
     val displayName: String = "",
+    val username: String = "",
     val city: String = "",
     val bio: String = "",
     val languages: List<String> = listOf("العربية"),
     val photoPath: String? = null,
     val role: String = "student",
-    val isTeacher: Boolean = false
+    val isTeacher: Boolean = false,
+    val showOnlineStatus: Boolean = true,
+    val showLastSeen: Boolean = true,
+    val showReadReceipts: Boolean = true,
+    val phoneDiscoverable: Boolean = true,
+    val pushMessagesEnabled: Boolean = true,
+    val pushCallsEnabled: Boolean = true
 )
 
 data class FriendRequestItem(
@@ -104,7 +114,10 @@ data class ReelItem(
     val likesCount: Int = 0,
     val commentsCount: Int = 0,
     val viewsCount: Int = 0,
-    val durationSec: Int = 0
+    val durationSec: Int = 0,
+    val ownerHandle: String = "",
+    val isLiked: Boolean = false,
+    val isFollowingCreator: Boolean = false
 )
 
 data class TeacherApplicationItem(
@@ -272,3 +285,70 @@ data class ConversationSignals(
     val otherDeliveredAtMillis: Long? = null,
     val otherReadAtMillis: Long? = null
 )
+
+data class AcademyExerciseItem(
+    val question: String = "",
+    val answer: String = ""
+)
+
+data class AcademyLessonTranslation(
+    val title: String = "",
+    val explanation: String = "",
+    val examples: List<String> = emptyList(),
+    val exercises: List<AcademyExerciseItem> = emptyList(),
+    val aiNotice: String = ""
+)
+
+data class AcademyLessonContent(
+    val id: String = "",
+    val level: String = "",
+    val subject: String = "",
+    val unit: String = "",
+    val unitOrder: Int = 0,
+    val order: Int = 0,
+    val title: String = "",
+    val objectives: List<String> = emptyList(),
+    val explanation: String = "",
+    val examples: List<String> = emptyList(),
+    val exercises: List<AcademyExerciseItem> = emptyList(),
+    val summary: String = "",
+    val status: String = "draft",
+    val visible: Boolean = false,
+    val reviewed: Boolean = false,
+    val source: String = "",
+    val aiNotice: String = "",
+    val reviewNotice: String = "",
+    val languages: List<String> = emptyList(),
+    val fr: AcademyLessonTranslation? = null
+)
+
+data class AcademyLessonCollection(
+    val collection: String = "",
+    val level: String = "",
+    val levelOrder: Int = 0,
+    val subjects: List<String> = emptyList(),
+    val count: Int = 0,
+    val note: String = "",
+    val lessons: List<AcademyLessonContent> = emptyList(),
+    val sourceOutline: String = ""
+)
+
+data class AcademyUnitGroup(
+    val unitOrder: Int,
+    val unitName: String,
+    val lessons: List<AcademyLessonContent>,
+    val subject: String = ""
+)
+
+data class AcademyLevelCollectionSummary(
+    val collectionId: String,
+    val levelName: String,
+    val subjectName: String,
+    val note: String,
+    val units: List<AcademyUnitGroup>,
+    val orderedLessons: List<AcademyLessonContent>,
+    val totalLessons: Int,
+    val levelOrder: Int = 0,
+    val subjects: List<String> = emptyList()
+)
+

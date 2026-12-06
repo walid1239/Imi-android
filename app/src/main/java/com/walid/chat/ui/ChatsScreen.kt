@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.People
@@ -55,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PhoneDirectoryPreferences
 import com.walid.chat.core.ServerErrorMapper
@@ -66,7 +67,6 @@ import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.ErrorColor
 import com.walid.chat.ui.theme.Purple
-import com.walid.chat.ui.theme.SuccessColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
 import com.walid.chat.ui.theme.SurfaceRaised
 import com.walid.chat.ui.theme.Teal
@@ -88,10 +88,13 @@ internal fun ChatsScreen(
     myPhone: String = "",
     onEditMyPhone: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    onStartWebRtcCall: ((conversationId: String, calleeUid: String, peerName: String, kind: CallKind) -> Unit)? = null
+    onStartWebRtcCall: ((conversationId: String, calleeUid: String, peerName: String, kind: CallKind) -> Unit)? = null,
+    launchChatId: String? = null,
+    onLaunchChatConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val resolvedPhone = remember(myPhone, currentUid) {
         myPhone.ifBlank { PhoneDirectoryPreferences.getPhone(context, currentUid) }
     }
@@ -116,13 +119,34 @@ internal fun ChatsScreen(
     var avatarUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     LaunchedEffect(chats) {
-        chats.mapNotNull { it.otherPhotoPath?.takeIf { path -> path.isNotBlank() && path !in avatarUrls } }
+        val missingHttpsPaths = chats
+            .mapNotNull { it.otherPhotoPath }
             .distinct()
-            .forEach { path ->
-                chatRepository.getMediaDownloadUrl(path).onSuccess { url ->
-                    avatarUrls = avatarUrls + (path to url)
-                }
+            .filter { path -> path !in avatarUrls && InputSanitizer.isAllowedExternalHttpsUrl(path) }
+        if (missingHttpsPaths.isNotEmpty()) {
+            avatarUrls = avatarUrls + missingHttpsPaths.associateWith { it }
+        }
+    }
+
+    LaunchedEffect(launchChatId, chats) {
+        val cid = launchChatId
+        if (!cid.isNullOrBlank()) {
+            val matchingChat = chats.firstOrNull { it.id == cid }
+            if (matchingChat != null) {
+                selectedChat = matchingChat
+                onLaunchChatConsumed()
+            } else if (chatsState.isSuccess) {
+                selectedChat = Chat(
+                    id = cid,
+                    title = strings.notifDefaultSenderName,
+                    lastMessage = "",
+                    timestamp = "",
+                    type = "direct",
+                    participants = listOf(currentUid)
+                )
+                onLaunchChatConsumed()
             }
+        }
     }
 
     val active = selectedChat
@@ -256,7 +280,7 @@ internal fun ChatsScreen(
                             .testTag("chats_server_error_banner")
                     ) {
                         Text(
-                            text = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لتحميل المحادثات."),
+                            text = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner),
                             color = ErrorColor,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(14.dp)
@@ -277,7 +301,7 @@ internal fun ChatsScreen(
                     ) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = if (activeFilter == ChatFilter.ALL) strings.noChatsTitle else strings.noChatsDesc,
+                                text = if (activeFilter == ChatFilter.ALL) strings.noChatsTitle else strings.chatsFilterEmpty,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -304,6 +328,7 @@ internal fun ChatsScreen(
                     WhatsAppChatRow(
                         chat = chat,
                         avatarUrl = chat.otherPhotoPath?.let { avatarUrls[it] },
+                        strings = strings,
                         onClick = { selectedChat = chat }
                     )
                     HorizontalDivider(
@@ -334,6 +359,9 @@ internal fun ChatsScreen(
             myPhone = resolvedPhone,
             chatRepository = chatRepository,
             socialRepository = socialRepository,
+            friends = friends,
+            incomingRequests = incomingRequests,
+            outgoingRequests = requests.filter { it.fromUid == currentUid },
             onEditMyPhone = {
                 showSearchDialog = false
                 onEditMyPhone()
@@ -378,8 +406,12 @@ internal fun ChatsScreen(
 private fun WhatsAppChatRow(
     chat: Chat,
     avatarUrl: String?,
+    strings: ImiStrings,
     onClick: () -> Unit
 ) {
+    val resolvedTitle = chat.title.ifBlank {
+        if (chat.type == "group") strings.chatsGroupBadge else strings.navChats
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -398,7 +430,7 @@ private fun WhatsAppChatRow(
                 if (avatarUrl != null) {
                     AsyncImage(
                         model = avatarUrl,
-                        contentDescription = "صورة ${chat.title}",
+                        contentDescription = resolvedTitle,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
@@ -408,7 +440,7 @@ private fun WhatsAppChatRow(
                     Icon(Icons.Filled.Group, contentDescription = null, tint = Purple, modifier = Modifier.size(26.dp))
                 } else {
                     Text(
-                        text = chat.title.take(1).uppercase(),
+                        text = resolvedTitle.take(1).uppercase(),
                         color = Teal,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp
@@ -428,39 +460,13 @@ private fun WhatsAppChatRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = if (chat.type == "group") "${chat.title} (مجموعة)" else chat.title,
+                        text = if (chat.type == "group") "$resolvedTitle (${strings.chatsGroupBadge})" else resolvedTitle,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (chat.type != "group") {
-                        val isOnline = chat.lastMessageAtMillis == 0L || (System.currentTimeMillis() - chat.lastMessageAtMillis < 24 * 60 * 60 * 1000L)
-                        val statusColor = if (isOnline) SuccessColor else TextMuted
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(statusColor.copy(alpha = 0.12f))
-                                .padding(horizontal = 5.dp, vertical = 2.dp)
-                                .testTag("chat_status_${chat.id}")
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(5.dp)
-                                    .clip(CircleShape)
-                                    .background(statusColor)
-                            )
-                            Text(
-                                text = if (isOnline) "متصل" else "غير متصل",
-                                color = statusColor,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
                 }
                 if (chat.timestamp.isNotBlank()) {
                     Text(
@@ -481,11 +487,8 @@ private fun WhatsAppChatRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (chat.lastMessage.isNotBlank()) {
-                        Icon(Icons.Filled.DoneAll, contentDescription = null, tint = Blue, modifier = Modifier.size(14.dp))
-                    }
                     Text(
-                        text = chat.lastMessage.ifBlank { "ابدأ المحادثة الآن..." },
+                        text = chat.lastMessage.ifBlank { strings.startConversation },
                         color = TextMuted,
                         fontSize = 13.sp,
                         maxLines = 1,

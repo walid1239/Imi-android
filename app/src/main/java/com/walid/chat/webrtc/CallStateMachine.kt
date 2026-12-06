@@ -162,6 +162,7 @@ interface CallSignalingBackend {
         toState: CallSignalingState
     ): Result<CallSignalingState>
 
+    suspend fun fetchCallDocument(callId: String): CallSessionDocument? = null
     suspend fun submitOffer(callId: String, sdp: String, revision: Int): Result<Unit>
     suspend fun submitAnswer(
         callId: String,

@@ -24,7 +24,6 @@ import com.walid.chat.ui.ThemeSettingsCard
 import com.walid.chat.ui.theme.IMITheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,26 +54,14 @@ class ImiRobolectricTest {
             "ai-studio-android-imi-cae6251c-74ed-4bce-ad1c-ce40e6cc3825",
             context.getString(R.string.firestore_database_id)
         )
-        val webClientIdResourceId = context.resources.getIdentifier(
-            "default_web_client_id",
-            "string",
-            context.packageName
-        )
-        val hasGoogleAppId = context.resources.getIdentifier(
-            "google_app_id",
-            "string",
-            context.packageName
-        ) != 0
-        if (!hasGoogleAppId) {
-            assertEquals(null, FirebaseApp.initializeApp(context))
-            return
-        }
-
-        assertTrue(FirebaseApp.initializeApp(context) != null)
-        if (webClientIdResourceId != 0) {
-            val webClientId = context.getString(webClientIdResourceId)
-            assertTrue(webClientId.endsWith(".apps.googleusercontent.com"))
+        val webClientId = context.getString(R.string.default_web_client_id)
+        assertTrue(webClientId.endsWith(".apps.googleusercontent.com"))
+        val hasGoogleAppId = context.resources.getIdentifier("google_app_id", "string", context.packageName) != 0
+        if (hasGoogleAppId) {
+            assertTrue(FirebaseApp.initializeApp(context) != null)
             assertTrue(webClientId != "preview-dummy.apps.googleusercontent.com")
+        } else {
+            assertEquals(null, FirebaseApp.initializeApp(context))
         }
     }
 
@@ -268,15 +255,18 @@ class ImiRobolectricTest {
     }
 
     @Test
-    fun mainActivityDisplaysGoogleAndEmailLoginWhenGoogleServicesConfigured() {
+    fun mainActivityLaunchesSafelyInBothConfiguredAndUnconfiguredFirebaseBuilds() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val hasGoogleAppId = context.resources.getIdentifier("google_app_id", "string", context.packageName) != 0
-        assumeTrue(hasGoogleAppId)
 
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         assertTrue(activity.findViewById<android.view.View>(android.R.id.content) != null)
-        assertTrue(FirebaseApp.getApps(context).isNotEmpty())
+        if (hasGoogleAppId) {
+            assertTrue(FirebaseApp.getApps(context).isNotEmpty())
+        } else {
+            assertTrue(FirebaseApp.getApps(context).none { it.name == FirebaseApp.DEFAULT_APP_NAME })
+        }
         controller.pause().stop().destroy()
     }
 

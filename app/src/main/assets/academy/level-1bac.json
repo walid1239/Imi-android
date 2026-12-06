@@ -1,0 +1,380 @@
+{
+  "collection": "level-1bac",
+  "level": "الأولى بكالوريا (علوم)",
+  "levelOrder": 5,
+  "subjects": [
+    "الرياضيات",
+    "الفيزياء والكيمياء",
+    "علوم الحياة والأرض"
+  ],
+  "count": 11,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u01-l01",
+      "unit": "المتتاليات العددية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "المتتاليات الحسابية",
+      "objectives": [
+        "أن أحسب الحد العام والمجموع"
+      ],
+      "explanation": "(u_n) حسابية أساسها r إذا u_(n+1)=u_n+r. الحد العام u_n=u_0+n·r. مجموع (n+1) حداً من u_0 إلى u_n يساوي (n+1)(u_0+u_n)/2.",
+      "examples": [
+        "u_0=2 و r=3: u_10=32 ومجموع u_0..u_10 يساوي 11×34/2=187."
+      ],
+      "exercises": [
+        {
+          "question": "u_0=5 و r=−2. احسب u_6.",
+          "answer": "5−12=−7"
+        }
+      ],
+      "summary": "الفرق بين حدين متتاليين ثابت.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u01-l02",
+      "unit": "المتتاليات العددية",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "المتتاليات الهندسية",
+      "objectives": [
+        "أن أحسب الحد العام والمجموع"
+      ],
+      "explanation": "(u_n) هندسية أساسها q إذا u_(n+1)=q·u_n. u_n=u_0·q^n. إذا q≠1 فمجموع u_0..u_(n−1) يساوي u_0(q^n−1)/(q−1).",
+      "examples": [
+        "u_0=3 و q=2: u_5=96 ومجموع u_0..u_4=3×31=93."
+      ],
+      "exercises": [
+        {
+          "question": "u_0=1 و q=3. احسب u_4.",
+          "answer": "81"
+        }
+      ],
+      "summary": "خارج حدين متتاليين ثابت.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u02-l01",
+      "unit": "النهايات",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "حساب النهايات",
+      "objectives": [
+        "أن أحسب نهايات دوال بسيطة"
+      ],
+      "explanation": "lim 1/x=0 عندما x→+∞. للدالة الجذرية عند ∞ نأخذ خارج الحدين الأعلى درجة. عند عدم التعيين 0/0 نبسط بالتعميل.",
+      "examples": [
+        "lim (2x+1)/(x−3)=2 عند +∞.",
+        "lim (x²−1)/(x−1)=lim (x+1)=2 عند x→1."
+      ],
+      "exercises": [
+        {
+          "question": "احسب lim (3x²+1)/(x²−5) عند +∞.",
+          "answer": "3"
+        }
+      ],
+      "summary": "نبسط قبل أن نحسب.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u03-l01",
+      "unit": "الاشتقاق",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "العدد المشتق ومعادلة المماس",
+      "objectives": [
+        "أن أحسب المشتقة وأكتب معادلة المماس"
+      ],
+      "explanation": "(x^n)'=n·x^(n−1). (u+v)'=u'+v'. (uv)'=u'v+uv'. (u/v)'=(u'v−uv')/v². معادلة المماس عند a: y=f'(a)(x−a)+f(a).",
+      "examples": [
+        "f(x)=x³−2x: f'(x)=3x²−2. عند 1: f(1)=−1 و f'(1)=1 ⇒ y=x−2."
+      ],
+      "exercises": [
+        {
+          "question": "احسب مشتقة x(x+1).",
+          "answer": "2x+1"
+        }
+      ],
+      "summary": "مشتقة الجداء ليست جداء المشتقتين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u03-l02",
+      "unit": "الاشتقاق",
+      "unitOrder": 3,
+      "order": 2,
+      "title": "رتابة دالة ونهايتها الصغرى",
+      "objectives": [
+        "أن أدرس تغيرات دالة بالمشتقة"
+      ],
+      "explanation": "إذا f'>0 على مجال فـ f تزايدية، وإذا f'<0 فتناقصية. عند انعدام f' مع تغير الإشارة يوجد قيمة قصوى أو دنيا.",
+      "examples": [
+        "f(x)=x²−4x: f'(x)=2x−4. تناقصية على ]−∞,2] وتزايدية على [2,+∞[ وقيمتها الدنيا f(2)=−4."
+      ],
+      "exercises": [
+        {
+          "question": "ادرس تغيرات f(x)=x³−3x.",
+          "answer": "f'(x)=3x²−3: تزايدية على ]−∞,−1] وتناقصية على [−1,1] وتزايدية على [1,+∞["
+        }
+      ],
+      "summary": "إشارة المشتقة تحدد الرتابة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u04-l01",
+      "unit": "الاستدلال بالترجع",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "مبدأ الترجع",
+      "objectives": [
+        "أن أبرهن خاصية بالترجع"
+      ],
+      "explanation": "لإثبات P(n) لكل n≥n₀: (1) نتحقق من P(n₀). (2) نفترض P(n) ونبرهن P(n+1).",
+      "examples": [
+        "1+2+...+n=n(n+1)/2: n=1 صحيحة. إذا صحت لـ n فإن 1+...+n+(n+1)=n(n+1)/2+(n+1)=(n+1)(n+2)/2."
+      ],
+      "exercises": [
+        {
+          "question": "برهن بالترجع أن 2^n>n لكل n≥1.",
+          "answer": "n=1: 2>1. إذا 2^n>n فإن 2^(n+1)=2·2^n>2n≥n+1 لأن n≥1"
+        }
+      ],
+      "summary": "البداية ثم الانتقال من n إلى n+1.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-1bac-u05-l01",
+      "unit": "التحليل التوافقي",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "العد والتراتيب والتوافيق",
+      "objectives": [
+        "أن أحسب عدد الاختيارات"
+      ],
+      "explanation": "n!=1×2×...×n. عدد التراتيب Aₙᵖ=n!/(n−p)!. عدد التوافيق Cₙᵖ=n!/(p!(n−p)!) (الترتيب غير مهم).",
+      "examples": [
+        "C₅²=10 و A₅²=20 و 4!=24."
+      ],
+      "exercises": [
+        {
+          "question": "بكم طريقة نختار لجنة من 3 أعضاء من 6 أشخاص؟",
+          "answer": "C₆³=20"
+        }
+      ],
+      "summary": "التراتيب تراعي الترتيب والتوافيق لا تراعيه.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-1bac-u01-l01",
+      "unit": "الميكانيك",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "القانون الثاني لنيوتن",
+      "objectives": [
+        "أن أطبق ΣF=m·a"
+      ],
+      "explanation": "في معلم غاليلي مجموع القوى الخارجية المطبقة على جسم كتلته m يساوي m·a حيث a متجهة التسارع. ΣF بالنيوتن وm بـ kg وa بـ m/s².",
+      "examples": [
+        "m=2 kg و ΣF=10 N ⇒ a=5 m/s²."
+      ],
+      "exercises": [
+        {
+          "question": "جسم كتلته 4 kg يخضع لقوة محصلة 12 N. ما تسارعه؟",
+          "answer": "3 m/s²"
+        }
+      ],
+      "summary": "التسارع يتناسب مع محصلة القوى.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-1bac-u01-l02",
+      "unit": "الميكانيك",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "الشغل والطاقة الحركية",
+      "objectives": [
+        "أن أحسب الشغل والطاقة الحركية"
+      ],
+      "explanation": "شغل قوة ثابتة: W=F·d·cosα. الطاقة الحركية Ec=½·m·v². مبرهنة الطاقة الحركية: التغير في Ec يساوي مجموع أشغال القوى.",
+      "examples": [
+        "F=10 N و d=5 m و α=0: W=50 J.",
+        "m=2 kg و v=3 m/s: Ec=9 J."
+      ],
+      "exercises": [
+        {
+          "question": "ما شغل قوة عمودية على الإزاحة؟",
+          "answer": "0"
+        }
+      ],
+      "summary": "القوة العمودية على الحركة لا تنجز شغلاً.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-1bac-u02-l01",
+      "unit": "الكيمياء",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "كمية المادة والتركيز",
+      "objectives": [
+        "أن أحسب n وc"
+      ],
+      "explanation": "كمية المادة n=m/M (mol). التركيز المولي c=n/V (mol/L). للغاز الكامل P·V=n·R·T مع R=8,314 J/(mol·K).",
+      "examples": [
+        "18 g من الماء (M=18 g/mol) ⇒ n=1 mol.",
+        "n=0,5 mol في 2 L ⇒ c=0,25 mol/L."
+      ],
+      "exercises": [
+        {
+          "question": "احسب كمية مادة 40 g من NaOH (M=40 g/mol).",
+          "answer": "1 mol"
+        }
+      ],
+      "summary": "نحول الكتلة إلى كمية مادة بالكتلة المولية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى بكالوريا (علوم)",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-1bac-u01-l01",
+      "unit": "الانقسام الخلوي",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الانقسام غير المباشر (الميتوزي)",
+      "objectives": [
+        "أن أرتب مراحل الانقسام"
+      ],
+      "explanation": "مراحله: التمهيدية (تكثف الصبغيات)، الاستوائية (تصطف في المستوى الاستوائي)، الانفصالية (تنفصل الصبغيات)، النهائية (تتكون نواتان). ينتج خليتين لهما نفس عدد الصبغيات. يسبقه تضاعف ADN.",
+      "examples": [
+        "خلية 2n=46 ⇒ خليتان 2n=46."
+      ],
+      "exercises": [
+        {
+          "question": "في أي مرحلة تصطف الصبغيات على المستوى الاستوائي؟",
+          "answer": "الاستوائية"
+        }
+      ],
+      "summary": "الانقسام الميتوزي يحافظ على عدد الصبغيات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

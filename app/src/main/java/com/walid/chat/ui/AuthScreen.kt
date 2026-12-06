@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -70,9 +68,13 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.walid.chat.BuildConfig
 import com.walid.chat.R
+import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.AppThemeMode
 import com.walid.chat.core.AuthCredentialsPreferences
+import com.walid.chat.core.ImiTranslations
 import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.NetworkMonitor
 import com.walid.chat.core.ServerErrorMapper
 import com.walid.chat.ui.theme.Background
@@ -82,8 +84,8 @@ import com.walid.chat.ui.theme.Purple
 import com.walid.chat.ui.theme.SuccessColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
 import com.walid.chat.ui.theme.SurfaceRaised
+import com.walid.chat.ui.theme.Teal
 import com.walid.chat.ui.theme.TextMuted
-import com.walid.chat.ui.theme.TextPrimary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
@@ -99,10 +101,12 @@ internal fun AuthScreen(
     setupError: String? = null,
     themeMode: AppThemeMode = AppThemeMode.LIGHT,
     onThemeChange: (AppThemeMode) -> Unit = {},
+    appLanguage: AppLanguage = LocalAppLanguage.current,
     isDebugBuild: Boolean = BuildConfig.DEBUG
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val strings = LocalAppStrings.current
 
     var registering by remember { mutableStateOf(false) }
     var displayName by remember { mutableStateOf("") }
@@ -156,7 +160,7 @@ internal fun AuthScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = stringResource(R.string.auth_title),
+                                text = strings.appName,
                                 color = Color.White,
                                 fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -167,9 +171,9 @@ internal fun AuthScreen(
 
                 if (auth == null) {
                     val unconfiguredText = if (isDebugBuild) {
-                        "تسجيل الدخول بالبريد الإلكتروني غير متاح في هذه المعاينة لأن ملف إعداد Firebase (google-services.json) لم يصل إلى التطبيق. لن يتم إنشاء حساب محلي وهمي."
+                        strings.authDebugUnconfiguredNotice
                     } else {
-                        "تعذّر الاتصال، حاول لاحقاً"
+                        strings.authReleaseUnconfiguredNotice
                     }
                     Surface(
                         color = SurfaceRaised,
@@ -196,7 +200,7 @@ internal fun AuthScreen(
                                 .fillMaxWidth()
                                 .testTag("auth_display_name_input"),
                             singleLine = true,
-                            label = { Text("الاسم الظاهر") },
+                            label = { Text(strings.authDisplayNameHint) },
                             enabled = !busy
                         )
                     }
@@ -208,7 +212,7 @@ internal fun AuthScreen(
                             .testTag("auth_email_input"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        label = { Text("بريد Gmail الإلكتروني") },
+                        label = { Text(strings.authGmailHint) },
                         enabled = !busy
                     )
                     OutlinedTextField(
@@ -220,7 +224,7 @@ internal fun AuthScreen(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("كلمة المرور") },
+                        label = { Text(strings.authPasswordHint) },
                         enabled = !busy
                     )
                     Button(
@@ -233,20 +237,20 @@ internal fun AuthScreen(
                             ) {
                                 isSuccessMessage = false
                                 message = if (registering) {
-                                    "أدخل بريداً صحيحاً واسماً من حرفين على الأقل وكلمة مرور من 6 أحرف."
+                                    strings.authNeedDisplayName
                                 } else {
-                                    "أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل."
+                                    strings.authInvalidEmailOrPassword
                                 }
                                 return@Button
                             }
                             if (!InputSanitizer.isGmailAddress(cleanEmail)) {
                                 isSuccessMessage = false
-                                message = "يُسمح فقط باستخدام بريد Gmail (@gmail.com). لا يمكن التسجيل ببريد آخر."
+                                message = strings.authGmailOnlyError
                                 return@Button
                             }
                             if (!NetworkMonitor.isOnline(context)) {
                                 isSuccessMessage = false
-                                message = "الخادم غير متاح حالياً: لا يوجد اتصال بالإنترنت."
+                                message = strings.mediaErrorOffline
                                 return@Button
                             }
                             busy = true
@@ -262,16 +266,16 @@ internal fun AuthScreen(
                                             auth.signInWithEmailAndPassword(cleanEmail, submittedPassword).await()
                                         }
                                     }
-                                    val user = result.user ?: error("لم يُرجع Firebase حساباً صالحاً.")
+                                    val user = result.user ?: error(strings.academyServerErrorFallback)
                                     if (user.isAnonymous) {
                                         auth.signOut()
-                                        error("الحسابات المجهولة غير مسموحة؛ يرجى تسجيل الدخول بحساب Gmail.")
+                                        error(strings.authSessionExpiredNotice)
                                     }
                                     val name = if (registering) {
                                         cleanName
                                     } else {
                                         user.displayName?.takeIf { it.isNotBlank() }
-                                            ?: cleanEmail.substringBefore("@").ifBlank { "مستخدم" }.take(60)
+                                            ?: cleanEmail.substringBefore("@").ifBlank { strings.notifDefaultSenderName }.take(60)
                                     }
                                     if (registering) {
                                         var verificationSent = false
@@ -294,9 +298,9 @@ internal fun AuthScreen(
                                         registering = false
                                         isSuccessMessage = verificationSent
                                         message = if (verificationSent) {
-                                            "تم إنشاء الحساب وإرسال رابط التفعيل إلى $cleanEmail. افتح رسالة Gmail واضغط على رابط التأكيد ثم اضغط «دخول»."
+                                            strings.authVerificationSentNotice
                                         } else {
-                                            "تم إنشاء الحساب بنجاح، لكن تعذر إرسال رابط التفعيل الآن. اضغط «دخول» لإعادة إرسال الرابط."
+                                            strings.authEmailVerificationRequiredNotice
                                         }
                                     } else {
                                         withTimeoutOrNull(6_000L) {
@@ -306,7 +310,7 @@ internal fun AuthScreen(
                                         if (!InputSanitizer.isGmailAddress(verifiedUser.email.orEmpty())) {
                                             auth.signOut()
                                             isSuccessMessage = false
-                                            message = "يُسمح فقط بتسجيل الدخول ببريد Gmail (@gmail.com)."
+                                            message = strings.authGmailOnlyError
                                             return@launch
                                         }
                                         if (!verifiedUser.isEmailVerified) {
@@ -315,7 +319,7 @@ internal fun AuthScreen(
                                             }
                                             auth.signOut()
                                             isSuccessMessage = false
-                                            message = "حساب Gmail غير مؤكد بعد. تم إرسال رابط التفعيل إلى $cleanEmail؛ أكّد البريد أولاً ثم أعد تسجيل الدخول."
+                                            message = strings.authEmailVerificationRequiredNotice
                                             return@launch
                                         }
                                         AuthCredentialsPreferences.save(context, cleanEmail, true)
@@ -335,16 +339,16 @@ internal fun AuthScreen(
                                     }
                                 } catch (_: TimeoutCancellationException) {
                                     isSuccessMessage = false
-                                    message = "انتهت مهلة الاتصال بالخادم؛ تحقق من الإنترنت ثم أعد المحاولة."
+                                    message = strings.academyServerErrorFallback
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (error: Exception) {
                                     isSuccessMessage = false
                                     if (registering && isEmailAlreadyInUseError(error)) {
                                         registering = false
-                                        message = "هذا البريد مسجل مسبقاً — أدخل كلمة المرور الصحيحة واضغط «دخول»، أو سجّل عبر «المتابعة بحساب Google (Gmail)» أو «نسيت كلمة المرور؟»."
+                                        message = ServerErrorMapper.toLocalizedMessage(error, appLanguage)
                                     } else {
-                                        message = mapAuthError(error, isDebugBuild)
+                                        message = mapAuthError(error, appLanguage, isDebugBuild)
                                     }
                                 } finally {
                                     busy = false
@@ -361,7 +365,11 @@ internal fun AuthScreen(
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
-                            Text(if (registering) "إنشاء الحساب" else "دخول", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = if (registering) strings.authSubmitRegister else strings.authSubmitSignIn,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                     if (!registering) {
@@ -373,7 +381,10 @@ internal fun AuthScreen(
                             },
                             modifier = Modifier.testTag("auth_forgot_password_button")
                         ) {
-                            Text(stringResource(R.string.auth_forgot_password), color = Purple)
+                            Text(
+                                text = strings.authForgotPassword,
+                                color = Purple
+                            )
                         }
                     }
                     TextButton(
@@ -386,7 +397,7 @@ internal fun AuthScreen(
                         modifier = Modifier.testTag("auth_toggle_mode_button")
                     ) {
                         Text(
-                            if (registering) "لديك حساب؟ سجّل الدخول" else "ليس لديك حساب؟ أنشئ حساباً",
+                            text = if (registering) strings.authSignInTab else strings.authRegisterTab,
                             color = Blue
                         )
                     }
@@ -420,7 +431,11 @@ internal fun AuthScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         HorizontalDivider(modifier = Modifier.weight(1f), color = DividerColor)
-                        Text(text = "أو", color = TextMuted, fontSize = 11.sp)
+                        Text(
+                            text = strings.authOrDivider,
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
                         HorizontalDivider(modifier = Modifier.weight(1f), color = DividerColor)
                     }
 
@@ -429,26 +444,21 @@ internal fun AuthScreen(
                             if (busy) return@OutlinedButton
                             if (!NetworkMonitor.isOnline(context)) {
                                 isSuccessMessage = false
-                                message = "الخادم غير متاح حالياً: لا يوجد اتصال بالإنترنت."
+                                message = strings.mediaErrorOffline
                                 return@OutlinedButton
                             }
                             val activity = context.findActivity()
                             if (activity == null) {
                                 isSuccessMessage = false
-                                message = "تعذر فتح نافذة اختيار حساب Google."
+                                message = strings.authGoogleNoAccount
                                 return@OutlinedButton
                             }
                             val clientId = runCatching {
-                                val resourceId = context.resources.getIdentifier(
-                                    "default_web_client_id",
-                                    "string",
-                                    context.packageName
-                                )
-                                if (resourceId == 0) "" else context.getString(resourceId)
+                                context.getString(R.string.default_web_client_id)
                             }.getOrNull().orEmpty()
                             if (clientId.isBlank() || clientId == "preview-dummy.apps.googleusercontent.com") {
                                 isSuccessMessage = false
-                                message = "إعداد تسجيل الدخول عبر Google غير مكتمل في هذا البناء."
+                                message = strings.academyServerErrorFallback
                                 return@OutlinedButton
                             }
 
@@ -471,17 +481,17 @@ internal fun AuthScreen(
                                                 GoogleAuthProvider.getCredential(token, null)
                                             ).await()
                                         }
-                                        val user = result.user ?: error("لم يُرجع Firebase حساباً صالحاً.")
+                                        val user = result.user ?: error(strings.academyServerErrorFallback)
                                         if (user.isAnonymous) {
                                             auth.signOut()
-                                            error("الحسابات المجهولة غير مسموحة.")
+                                            error(strings.authSessionExpiredNotice)
                                         }
                                         val userEmail = user.email.orEmpty()
                                         if (userEmail.isNotBlank()) {
                                             AuthCredentialsPreferences.save(context, userEmail, true)
                                         }
                                         val name = user.displayName?.takeIf { it.isNotBlank() }
-                                            ?: userEmail.substringBefore("@").ifBlank { "مستخدم" }.take(60)
+                                            ?: userEmail.substringBefore("@").ifBlank { strings.notifDefaultSenderName }.take(60)
                                         withContext(NonCancellable) {
                                             withTimeoutOrNull(2_500L) {
                                                 runCatching {
@@ -496,23 +506,23 @@ internal fun AuthScreen(
                                         }
                                     } else {
                                         isSuccessMessage = false
-                                        message = "نوع بيانات اعتماد Google غير مدعوم."
+                                        message = strings.authGoogleNoAccount
                                     }
                                 } catch (_: TimeoutCancellationException) {
                                     isSuccessMessage = false
-                                    message = "انتهت مهلة الاتصال بخادم Google؛ أعد المحاولة."
+                                    message = strings.academyServerErrorFallback
                                 } catch (e: GetCredentialCancellationException) {
                                     Log.w("AuthScreen", "Google Sign-In cancelled or dismissed: ${e.message}", e)
                                 } catch (e: NoCredentialException) {
                                     Log.w("AuthScreen", "No Google credentials found: ${e.message}", e)
                                     isSuccessMessage = false
-                                    message = "لا يوجد حساب Google (Gmail) مضاف على هذا الجهاز. أضف حساب Gmail أولاً أو استخدم بريد Gmail المؤكد أعلاه."
+                                    message = strings.authGoogleNoAccount
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (error: Exception) {
                                     Log.e("AuthScreen", "Google Sign-In failed", error)
                                     isSuccessMessage = false
-                                    message = mapAuthError(error, isDebugBuild)
+                                    message = mapAuthError(error, appLanguage, isDebugBuild)
                                 } finally {
                                     busy = false
                                 }
@@ -527,7 +537,7 @@ internal fun AuthScreen(
                             .testTag("auth_google_sign_in_button")
                     ) {
                         Text(
-                            text = "المتابعة بحساب Google (Gmail)",
+                            text = strings.authWithGoogle,
                             color = Blue,
                             fontWeight = FontWeight.Bold
                         )
@@ -538,19 +548,21 @@ internal fun AuthScreen(
     }
 
     if (showResetDialog && auth != null) {
+        val resetTitle = strings.authResetTitle
+        val resetPrompt = strings.authResetPrompt
         AlertDialog(
             onDismissRequest = { if (!busy) showResetDialog = false },
-            title = { Text("استعادة كلمة المرور") },
+            title = { Text(resetTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أدخل بريدك الإلكتروني لإرسال رابط إعادة تعيين كلمة المرور.", fontSize = 13.sp, color = TextMuted)
+                    Text(resetPrompt, fontSize = 13.sp, color = TextMuted)
                     OutlinedTextField(
                         value = resetEmail,
                         onValueChange = { resetEmail = it },
                         singleLine = true,
                         enabled = !busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        label = { Text("البريد الإلكتروني") },
+                        label = { Text(strings.authGmailHint) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("auth_reset_email_input")
@@ -564,19 +576,19 @@ internal fun AuthScreen(
                         val clean = resetEmail.trim()
                         if (!InputSanitizer.isValidEmail(clean)) {
                             isSuccessMessage = false
-                            message = "أدخل بريداً إلكترونياً صحيحاً لاستعادة كلمة المرور."
+                            message = strings.authInvalidEmailOrPassword
                             showResetDialog = false
                             return@TextButton
                         }
                         if (!InputSanitizer.isGmailAddress(clean)) {
                             isSuccessMessage = false
-                            message = "يُسمح فقط ببريد Gmail (@gmail.com) لاستعادة كلمة المرور."
+                            message = strings.authGmailOnlyError
                             showResetDialog = false
                             return@TextButton
                         }
                         if (!NetworkMonitor.isOnline(context)) {
                             isSuccessMessage = false
-                            message = "الخادم غير متاح حالياً: لا يوجد اتصال بالإنترنت."
+                            message = strings.mediaErrorOffline
                             showResetDialog = false
                             return@TextButton
                         }
@@ -587,15 +599,15 @@ internal fun AuthScreen(
                                     auth.sendPasswordResetEmail(clean).await()
                                 }
                                 isSuccessMessage = true
-                                message = "تم إرسال رابط استعادة كلمة المرور إلى $clean."
+                                message = "${strings.authResetSentPrefix} $clean."
                             } catch (_: TimeoutCancellationException) {
                                 isSuccessMessage = false
-                                message = "انتهت مهلة إرسال الرابط؛ تحقق من الاتصال ثم أعد المحاولة."
+                                message = strings.academyServerErrorFallback
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (err: Exception) {
                                 isSuccessMessage = false
-                                message = mapAuthError(err, isDebugBuild)
+                                message = mapAuthError(err, appLanguage, isDebugBuild)
                             } finally {
                                 busy = false
                                 showResetDialog = false
@@ -603,10 +615,10 @@ internal fun AuthScreen(
                         }
                     },
                     modifier = Modifier.testTag("auth_reset_confirm_button")
-                ) { Text(if (busy) "جارٍ الإرسال..." else "إرسال") }
+                ) { Text(if (busy) strings.loadingLabel else strings.sendBtn) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text("إلغاء") }
+                TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text(strings.cancel) }
             }
         )
     }
@@ -621,7 +633,7 @@ private suspend fun ensureUserProfileDocuments(
     withTimeoutOrNull(3_000L) {
         val db = com.walid.chat.core.FirestoreProvider.get(context)
         val now = FieldValue.serverTimestamp()
-        val safeName = preferredName.trim().let { if (it.length < 2) "مستخدم IMI" else it.take(60) }
+        val safeName = preferredName.trim().let { if (it.length < 2) "IMI User" else it.take(60) }
         val userRef = db.collection("users").document(user.uid)
         val publicRef = db.collection("publicProfiles").document(user.uid)
         if (forceWriteProfile) {
@@ -695,7 +707,11 @@ private fun isEmailAlreadyInUseError(error: Throwable): Boolean {
         allMessages.contains("EMAIL_EXISTS", ignoreCase = true)
 }
 
-private fun mapAuthError(error: Throwable, isDebugBuild: Boolean = BuildConfig.DEBUG): String {
+private fun mapAuthError(
+    error: Throwable,
+    language: AppLanguage,
+    isDebugBuild: Boolean = BuildConfig.DEBUG
+): String {
     val causes = generateSequence(error) { it.cause }.toList()
     val authException = causes.filterIsInstance<FirebaseAuthException>().firstOrNull()
     val allMessages = (causes.mapNotNull { it.message } + error.message.orEmpty()).joinToString(" ")
@@ -707,29 +723,14 @@ private fun mapAuthError(error: Throwable, isDebugBuild: Boolean = BuildConfig.D
         allMessages.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true)
 
     if (isOperationNotAllowed) {
+        val localized = ImiTranslations.get(language)
         return if (isDebugBuild) {
-            "مزوّد الدخول (Email/Password) غير مفعّل في Firebase لمشروع imi-indroid. انتقل إلى Firebase Console ← Authentication ← Sign-in method ← فعّل Email/Password ثم احفظ."
+            localized.authEmailProviderDisabledDebug
         } else {
-            "طريقة تسجيل الدخول هذه غير مفعّلة حالياً."
+            localized.authEmailProviderDisabledRelease
         }
     }
-    return when {
-        allMessages.contains("network", ignoreCase = true) ->
-            "الخادم غير متاح حالياً: تعذر الاتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة."
-        isEmailAlreadyInUseError(error) ->
-            "هذا البريد مسجل مسبقاً. انتقل إلى تسجيل الدخول."
-        allMessages.contains("incorrect", ignoreCase = true) ||
-            allMessages.contains("malformed", ignoreCase = true) ||
-            allMessages.contains("expired", ignoreCase = true) ||
-            allMessages.contains("credential", ignoreCase = true) ||
-            allMessages.contains("password", ignoreCase = true) ||
-            allMessages.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) ||
-            allMessages.contains("invalid-credential", ignoreCase = true) ->
-            "بريد Gmail أو كلمة المرور غير صحيحة، أو أن الحساب غير مسجل بكلمة مرور بعد. أنشئ حساباً أولاً أو سجّل الدخول عبر زر Google بالأسفل."
-        allMessages.contains("no user record", ignoreCase = true) ->
-            "لا يوجد حساب مسجل بهذا البريد الإلكتروني."
-        else -> ServerErrorMapper.toArabicMessage(error, "الخادم غير متاح حالياً أو تعذر إكمال العملية.")
-    }
+    return ServerErrorMapper.toLocalizedMessage(error, language)
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

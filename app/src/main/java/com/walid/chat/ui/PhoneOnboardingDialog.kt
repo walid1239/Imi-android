@@ -3,8 +3,9 @@ package com.walid.chat.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,8 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PhoneDirectoryPreferences
-import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.ErrorColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
@@ -47,6 +48,7 @@ import com.walid.chat.ui.theme.TextPrimary
 
 private val presetCountryCodes = listOf("+212", "+213", "+216", "+20", "+966", "+971")
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PhoneOnboardingDialog(
     initialPhone: String = "",
@@ -54,10 +56,19 @@ internal fun PhoneOnboardingDialog(
     onSavePhone: (String) -> Unit,
     onSkip: () -> Unit
 ) {
-    var selectedCode by remember { mutableStateOf("+212") }
-    var localNumber by remember(initialPhone) {
+    val strings = LocalAppStrings.current
+    val initialDetectedPrefix = remember(initialPhone) {
+        val trimmed = initialPhone.trim()
+        presetCountryCodes
+            .sortedByDescending { it.length }
+            .firstOrNull { trimmed.startsWith(it) }
+            ?: "+212"
+    }
+    var selectedCode by remember(initialPhone) { mutableStateOf(initialDetectedPrefix) }
+    var localNumber by remember(initialPhone, initialDetectedPrefix) {
         mutableStateOf(
-            initialPhone.removePrefix("+212")
+            initialPhone.trim()
+                .removePrefix(initialDetectedPrefix)
                 .removePrefix("+")
                 .trim()
         )
@@ -75,7 +86,7 @@ internal fun PhoneOnboardingDialog(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Phone,
-                    contentDescription = "رقم الهاتف",
+                    contentDescription = strings.phoneSettingsTitle,
                     tint = Teal,
                     modifier = Modifier.padding(12.dp)
                 )
@@ -83,7 +94,7 @@ internal fun PhoneOnboardingDialog(
         },
         title = {
             Text(
-                text = if (isFirstTimePrompt) "مرحباً بك في IMI" else "رقم هاتفك للتواصل",
+                text = strings.phoneOnboardingTitle,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp
@@ -92,16 +103,17 @@ internal fun PhoneOnboardingDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "أضف رقم هاتفك لتسهيل التعرّف على أصدقائك المسجلين في جهات الاتصال ومطابقتهم في المحادثات والمكالمات (يُطلب في أول دخول فقط).",
+                    text = strings.phoneOnboardingBody,
                     color = TextMuted,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
                 )
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    presetCountryCodes.take(3).forEach { code ->
+                    presetCountryCodes.forEach { code ->
                         FilterChip(
                             selected = selectedCode == code,
                             onClick = { selectedCode = code },
@@ -132,8 +144,8 @@ internal fun PhoneOnboardingDialog(
                             localNumber = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(15)
                             validationError = null
                         },
-                        label = { Text("رقم الهاتف") },
-                        placeholder = { Text("612345678") },
+                        label = { Text(strings.phoneOnboardingLabel) },
+                        placeholder = { Text(strings.phoneOnboardingPlaceholder) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier
@@ -150,17 +162,17 @@ internal fun PhoneOnboardingDialog(
             Button(
                 onClick = {
                     val digits = localNumber.filter { it.isDigit() }.trimStart('0')
-                    if (digits.length < 7) {
-                        validationError = "أدخل رقم هاتف صحيحاً (7 أرقام على الأقل)."
+                    val full = PhoneDirectoryPreferences.normalizeToE164("$selectedCode$digits", selectedCode)
+                    if (full.isBlank()) {
+                        validationError = strings.phoneOnboardingInvalid
                         return@Button
                     }
-                    val full = PhoneDirectoryPreferences.normalizePhone("$selectedCode$digits")
                     onSavePhone(full)
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Teal),
                 modifier = Modifier.testTag("phone_onboarding_save_button")
             ) {
-                Text("حفظ الرقم", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(strings.phoneOnboardingSaveBtn, color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -168,7 +180,7 @@ internal fun PhoneOnboardingDialog(
                 onClick = onSkip,
                 modifier = Modifier.testTag("phone_onboarding_skip_button")
             ) {
-                Text(if (isFirstTimePrompt) "تخطي الآن" else "إلغاء", color = TextMuted)
+                Text(if (isFirstTimePrompt) strings.phoneOnboardingSkipBtn else strings.cancel, color = TextMuted)
             }
         }
     )

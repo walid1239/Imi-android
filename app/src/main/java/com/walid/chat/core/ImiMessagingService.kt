@@ -1,7 +1,6 @@
 package com.walid.chat.core
 
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -11,6 +10,10 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.walid.chat.MainActivity
 import com.walid.chat.R
+import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ImiMessagingService : FirebaseMessagingService() {
 
@@ -22,6 +25,7 @@ class ImiMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
+        val strings = ImiTranslations.get(LanguagePreferences.read(applicationContext))
 
         val data = remoteMessage.data
         val notification = remoteMessage.notification
@@ -29,14 +33,13 @@ class ImiMessagingService : FirebaseMessagingService() {
         val chatId = data["chatId"] ?: data["chat_id"] ?: data["conversationId"].orEmpty()
         val messageId = data["messageId"] ?: data["message_id"].orEmpty()
         val senderUid = data["senderUid"] ?: data["sender_uid"].orEmpty()
-        val senderName = data["senderName"] ?: data["sender_name"] ?: notification?.title ?: "مستخدم IMI"
-        val messageText = data["text"] ?: data["message"] ?: data["body"] ?: notification?.body ?: "رسالة جديدة"
+        val senderName = data["senderName"] ?: data["sender_name"] ?: data["title"] ?: notification?.title ?: strings.notifDefaultSenderName
+        val messageText = data["text"] ?: data["message"] ?: data["body"] ?: notification?.body ?: strings.notifDefaultNewMessage
         val type = data["type"] ?: "message"
 
         val callId = data["callId"] ?: data["call_id"].orEmpty()
         val callKind = data["callType"] ?: data["kind"] ?: "audio"
 
-        // Suppress notifications if the user is actively viewing this specific chat right now
         if (type != "call" && chatId.isNotBlank() && ActiveChatTracker.isChatActive(chatId)) {
             return
         }
@@ -44,13 +47,30 @@ class ImiMessagingService : FirebaseMessagingService() {
         ImiNotificationHelper.createNotificationChannels(applicationContext)
 
         when (type) {
-            "call" -> showCallNotification(chatId, callId, callKind, senderName, messageText)
+            "call" -> showCallNotification(strings, chatId, callId, callKind, senderName, messageText)
             "academy" -> showAcademyNotification(senderName, messageText)
-            else -> showChatNotification(chatId, messageId, senderUid, senderName, messageText)
+            else -> {
+                showChatNotification(strings, chatId, messageId, senderUid, senderName, messageText)
+                if (chatId.isNotBlank() && messageId.isNotBlank()) {
+                    runCatching {
+                        val bootstrap = FirebaseBootstrap.initialize(applicationContext)
+                        val myUid = bootstrap.auth?.currentUser?.takeIf { !it.isAnonymous }?.uid
+                        if (!myUid.isNullOrBlank() && myUid != senderUid) {
+                            runBlocking(Dispatchers.IO) {
+                                withTimeoutOrNull(2_500L) {
+                                    FirebaseChatRepositoryFactory.create(applicationContext)
+                                        .markMessageDelivered(chatId, messageId)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     private fun showChatNotification(
+        strings: ImiStrings,
         chatId: String,
         messageId: String,
         senderUid: String,
@@ -59,7 +79,6 @@ class ImiMessagingService : FirebaseMessagingService() {
     ) {
         val notificationId = if (chatId.isNotBlank()) chatId.hashCode() else System.currentTimeMillis().toInt()
 
-        // Content intent (tap opens the app & conversation)
         val contentIntent = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
@@ -71,8 +90,7 @@ class ImiMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // MessagingStyle with Person
-        val userPerson = Person.Builder().setName("أنا").build()
+        val userPerson = Person.Builder().setName(strings.notifMeName).build()
         val senderPerson = Person.Builder()
             .setName(senderName)
             .setKey(senderUid.ifBlank { senderName })
@@ -82,9 +100,8 @@ class ImiMessagingService : FirebaseMessagingService() {
             .setConversationTitle(if (chatId.startsWith("group_")) senderName else null)
             .addMessage(messageText, System.currentTimeMillis(), senderPerson)
 
-        // Direct Reply Action
         val remoteInput = RemoteInput.Builder(ImiNotificationHelper.KEY_TEXT_REPLY)
-            .setLabel("رد...")
+            .setLabel(strings.notifReplyHint)
             .build()
 
         val replyIntent = Intent(applicationContext, NotificationActionReceiver::class.java).apply {
@@ -101,11 +118,10 @@ class ImiMessagingService : FirebaseMessagingService() {
 
         val replyAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_send,
-            "رد",
+            strings.notifReplyAction,
             replyPendingIntent
         ).addRemoteInput(remoteInput).build()
 
-        // Mark as Read Action
         val markReadIntent = Intent(applicationContext, NotificationActionReceiver::class.java).apply {
             action = ImiNotificationHelper.ACTION_MARK_READ
             putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
@@ -120,7 +136,7 @@ class ImiMessagingService : FirebaseMessagingService() {
 
         val markReadAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_view,
-            "قراءة",
+            strings.notifMarkReadAction,
             markReadPendingIntent
         ).build()
 
@@ -141,6 +157,7 @@ class ImiMessagingService : FirebaseMessagingService() {
     }
 
     private fun showCallNotification(
+        strings: ImiStrings,
         chatId: String,
         callId: String,
         callKind: String,
@@ -172,10 +189,10 @@ class ImiMessagingService : FirebaseMessagingService() {
         )
 
         val callerPerson = Person.Builder()
-            .setName(senderName.ifBlank { "مستخدم IMI" })
+            .setName(senderName.ifBlank { strings.notifDefaultSenderName })
             .build()
 
-        val subtitle = if (callKind == "video") "مكالمة فيديو واردة عبر IMI" else messageText
+        val subtitle = if (callKind == "video") strings.notifIncomingVideoSubtitle else messageText
 
         val builder = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_CALLS)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -197,8 +214,16 @@ class ImiMessagingService : FirebaseMessagingService() {
                 ).setIsVideo(callKind == "video")
                 builder.setStyle(style)
             }.onFailure {
-                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "رفض", declinePendingIntent)
-                builder.addAction(android.R.drawable.ic_menu_call, "رد", answerPendingIntent)
+                builder.addAction(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    strings.notifDeclineCallAction,
+                    declinePendingIntent
+                )
+                builder.addAction(
+                    android.R.drawable.ic_menu_call,
+                    strings.notifReplyAction,
+                    answerPendingIntent
+                )
             }
         }
 

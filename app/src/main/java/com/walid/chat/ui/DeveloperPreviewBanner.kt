@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.walid.chat.core.DeveloperPreviewHelper
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
@@ -50,7 +51,7 @@ internal fun DeveloperPreviewCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val previewInfo = remember { DeveloperPreviewHelper.getLatestPreviewInfo() }
+    val strings = LocalAppStrings.current
 
     Surface(
         color = ImiSurface,
@@ -91,7 +92,7 @@ internal fun DeveloperPreviewCard(
                     }
                     Column {
                         Text(
-                            text = previewInfo.titleAr,
+                            text = strings.previewBannerTitle,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -119,12 +120,12 @@ internal fun DeveloperPreviewCard(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(48.dp)
                             .testTag("dismiss_developer_preview_button")
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "إخفاء التنبيه",
+                            contentDescription = strings.close,
                             tint = TextMuted,
                             modifier = Modifier.size(18.dp)
                         )
@@ -140,7 +141,7 @@ internal fun DeveloperPreviewCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = previewInfo.disclaimerAr,
+                    text = strings.previewDisclaimer,
                     color = TextMuted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
@@ -172,7 +173,7 @@ internal fun DeveloperPreviewCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = previewInfo.buttonLabelAr,
+                        text = strings.previewDownloadBtn,
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -195,7 +196,7 @@ internal fun DeveloperPreviewCard(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "سجل CI",
+                        text = strings.previewActionsBtn,
                         color = TextPrimary,
                         fontSize = 12.sp
                     )

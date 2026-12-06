@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 // Apply Firebase resource processing only when the app-specific config is present.
@@ -33,10 +34,13 @@ android {
         "Set all IMI_KEYSTORE_PATH, IMI_KEYSTORE_PASSWORD, IMI_KEY_ALIAS and IMI_KEY_PASSWORD values together."
     }
 
+    val defaultApiBaseUrl = "https://imi-api-preview.vercel.app"
     val imiApiBaseUrl = providers.gradleProperty("IMI_API_BASE_URL")
         .orElse(providers.environmentVariable("IMI_API_BASE_URL"))
-        .orElse("")
+        .orElse(defaultApiBaseUrl)
         .get()
+        .trim()
+        .ifBlank { defaultApiBaseUrl }
 
     signingConfigs {
         if (hasCompleteReleaseSigning) {
@@ -90,15 +94,6 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all {
-                // Robolectric downloads android-all-instrumented at test runtime,
-                // outside Gradle's repository resolution. Use Google's Maven Central
-                // mirror so CI is not dependent on repo1.maven.org availability.
-                it.systemProperty(
-                    "robolectric.dependency.repo.url",
-                    "https://maven-central.storage-download.googleapis.com/maven2"
-                )
-            }
         }
     }
 }
@@ -129,8 +124,13 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.room:room-runtime:2.7.0")
+    implementation("androidx.room:room-ktx:2.7.0")
+    ksp("androidx.room:room-compiler:2.7.0")
+    implementation("com.googlecode.libphonenumber:libphonenumber:8.13.52")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("androidx.room:room-testing:2.7.0")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.test.ext:junit:1.2.1")

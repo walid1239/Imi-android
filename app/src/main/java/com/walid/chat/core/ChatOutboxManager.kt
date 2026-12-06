@@ -90,12 +90,13 @@ class ChatOutboxManager(context: Context) {
     }
 
     @Synchronized
-    fun getPendingMessages(chatId: String? = null): List<OutboxMessageItem> {
-        val all = loadAll()
-        return if (chatId != null) {
-            all.filter { it.chatId == chatId }
-        } else {
-            all
+    fun getPendingMessages(
+        chatId: String? = null,
+        senderUid: String? = null
+    ): List<OutboxMessageItem> {
+        return loadAll().filter { item ->
+            (chatId == null || item.chatId == chatId) &&
+                (senderUid == null || item.senderUid == senderUid)
         }
     }
 

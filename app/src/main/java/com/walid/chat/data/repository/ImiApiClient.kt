@@ -23,12 +23,16 @@ class ImiApiException(
 
 /** Bearer-authenticated client for the IMI server API. */
 class ImiApiClient(
-    baseUrl: String = BuildConfig.IMI_API_BASE_URL,
+    baseUrl: String? = null,
     private val httpClient: OkHttpClient = OkHttpClient()
 ) {
-    private val baseUrl = baseUrl.trim().trimEnd('/')
+    private val effectiveBaseUrl = (baseUrl ?: BuildConfig.IMI_API_BASE_URL.ifBlank { DEFAULT_API_BASE_URL })
+        .trim()
+        .trimEnd('/')
 
-    fun isConfigured(): Boolean = baseUrl.isNotBlank()
+    private val baseUrl = if (baseUrl == "") "" else effectiveBaseUrl
+
+    fun isConfigured(): Boolean = baseUrl != "" && effectiveBaseUrl.isNotBlank()
 
     suspend fun post(path: String, idToken: String, payloadJson: String): JsonObject =
         withContext(Dispatchers.IO) {
@@ -109,9 +113,35 @@ class ImiApiClient(
         }
     }
 
+    /**
+     * Checks server capabilities via `/api/health`. Fails closed (`false`) if offline,
+     * unconfigured, or if media storage is not explicitly enabled on the backend.
+     */
+    suspend fun fetchReelsUploadAvailable(): Boolean = withContext(Dispatchers.IO) {
+        val cleanBase = baseUrl.trim().trimEnd('/')
+        if (cleanBase.isBlank()) return@withContext false
+        val root = cleanBase.toHttpUrlOrNull() ?: return@withContext false
+        if (!root.isHttps) return@withContext false
+        val url = root.newBuilder().addPathSegments("api/health").build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        runCatching {
+            httpClient.newCall(request).execute().use { response ->
+                if (response.code !in 200..299) return@use false
+                val body = response.body?.string().orEmpty()
+                val json = JsonParser.parseString(body).asJsonObject
+                json.get("reelsUploadAvailable")?.takeIf { !it.isJsonNull }?.asBoolean == true
+            }
+        }.getOrDefault(false)
+    }
+
     companion object {
+        const val DEFAULT_API_BASE_URL = "https://imi-api-preview.vercel.app"
         const val CALLS_BACKEND_SUPPORTED = true
-        const val NOTIFICATIONS_DISPATCH_SUPPORTED = false
+        const val NOTIFICATIONS_DISPATCH_SUPPORTED = true
     }
 }
 
@@ -123,20 +153,32 @@ internal object ImiApiHttp {
      */
     internal val allowedPaths = setOf(
         "/api/v1/status",
-        "/api/v1/calls/start",
-        "/api/v1/calls/offer",
-        "/api/v1/calls/transition",
-        "/api/v1/calls/turn-credentials",
         "/api/v1/account/delete",
         "/api/v1/friends/requests",
         "/api/v1/friends/requests/accept",
         "/api/v1/friends/requests/reject",
+        "/api/v1/friends/requests/cancel",
         "/api/v1/friends/remove",
         "/api/v1/users/block",
         "/api/v1/users/unblock",
+        "/api/v1/users/profile",
+        "/api/v1/contacts/match",
         "/api/v1/conversations/direct",
         "/api/v1/conversations/groups",
         "/api/v1/conversations/groups/members",
+        "/api/v1/conversations/groups/members/remove",
+        "/api/v1/conversations/notify",
+        "/api/v1/calls/create",
+        "/api/v1/calls/respond",
+        "/api/v1/calls/turn-credentials",
+        "/api/v1/reels/prepare",
+        "/api/v1/reels/submit",
+        "/api/v1/reels/like",
+        "/api/v1/reels/comment",
+        "/api/v1/reels/view",
+        "/api/v1/reels/report",
+        "/api/v1/reels/delete",
+        "/api/v1/reels/follow",
         "/api/v1/reels/review",
         "/api/v1/teachers/applications",
         "/api/v1/teachers/profile",

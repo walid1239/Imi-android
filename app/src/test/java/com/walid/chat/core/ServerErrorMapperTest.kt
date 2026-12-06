@@ -59,4 +59,38 @@ class ServerErrorMapperTest {
         val rawEnglish = IllegalStateException("Unexpected internal failure")
         assertEquals("الخادم غير متاح الآن", ServerErrorMapper.toArabicMessage(rawEnglish, "الخادم غير متاح الآن"))
     }
+
+    @Test
+    fun translatesFirestoreAuthAndRepositoryErrorsAcrossAllLanguagesWithoutArabicLeak() {
+        val arabicRegex = Regex("[\\u0600-\\u06FF]")
+        val errors = listOf(
+            FirebaseFirestoreException("Denied", FirebaseFirestoreException.Code.PERMISSION_DENIED),
+            FirebaseAuthException("ERROR_WRONG_PASSWORD", "Bad credentials"),
+            IllegalArgumentException("الاسم الظاهر يجب أن يكون بين حرفين و60 حرفاً"),
+            IllegalArgumentException("لا يمكن إرسال رسالة فارغة"),
+            UnsupportedOperationException("رفع مقاطع Reels عبر التخزين السحابي غير متاح حالياً."),
+            IllegalArgumentException("اكتب PUBLISH بالحروف الكبيرة للتأكيد.")
+        )
+
+        val nonArabic = listOf(
+            AppLanguage.ENGLISH,
+            AppLanguage.FRENCH,
+            AppLanguage.SPANISH,
+            AppLanguage.GERMAN,
+            AppLanguage.TURKISH
+        )
+
+        val mappedDenied = nonArabic.map { lang ->
+            ServerErrorMapper.toLocalizedMessage(errors[0], lang)
+        }.toSet()
+        assertEquals(5, mappedDenied.size)
+
+        for (lang in nonArabic) {
+            for (err in errors) {
+                val msg = ServerErrorMapper.toLocalizedMessage(err, lang)
+                assertTrue("Empty error mapping for $lang", msg.isNotBlank())
+                assertTrue("Leaked Arabic char for $lang: $msg", !arabicRegex.containsMatchIn(msg))
+            }
+        }
+    }
 }

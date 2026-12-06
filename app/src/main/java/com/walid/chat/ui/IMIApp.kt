@@ -89,8 +89,12 @@ internal fun IMIApp(
     callController: WebRtcCallController? = null,
     themeMode: AppThemeMode = AppThemeMode.LIGHT,
     onThemeChange: (AppThemeMode) -> Unit = {},
-    appLanguage: AppLanguage = AppLanguage.ARABIC,
-    onLanguageChange: (AppLanguage) -> Unit = {}
+    selectedLanguage: AppLanguage? = null,
+    onLanguageChange: (AppLanguage?) -> Unit = {},
+    launchChatId: String? = null,
+    onLaunchChatConsumed: () -> Unit = {},
+    launchCallId: String? = null,
+    onLaunchCallConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -151,11 +155,7 @@ internal fun IMIApp(
                 kind = pending.kind
             )
         } else {
-            callPermissionDialogMessage = if (pending.kind == CallKind.VIDEO) {
-                "مطلوب منح إذن الميكروفون والكاميرا لإجراء مكالمة الفيديو."
-            } else {
-                "مطلوب منح إذن الميكروفون لإجراء المكالمة الصوتية."
-            }
+            callPermissionDialogMessage = strings.webrtcPermissionNeeded
         }
     }
 
@@ -200,6 +200,21 @@ internal fun IMIApp(
     }
     var isFirstPrompt by remember(currentUid) {
         mutableStateOf(!PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid))
+    }
+
+    LaunchedEffect(launchCallId) {
+        val cid = launchCallId
+        if (!cid.isNullOrBlank()) {
+            activeCallController.openIncomingCallById(cid)
+            onLaunchCallConsumed()
+        }
+    }
+
+    LaunchedEffect(launchChatId) {
+        val cid = launchChatId
+        if (!cid.isNullOrBlank()) {
+            selected = ImiDestination.CHATS
+        }
     }
 
     val mainNavDestinations = remember {
@@ -309,7 +324,9 @@ internal fun IMIApp(
                                     isFirstPrompt = false
                                     showPhoneOnboarding = true
                                 },
-                                onStartWebRtcCall = startProtectedWebRtcCall
+                                onStartWebRtcCall = startProtectedWebRtcCall,
+                                launchChatId = launchChatId,
+                                onLaunchChatConsumed = onLaunchChatConsumed
                             )
                             ImiDestination.STATUS -> StatusScreen(repository = socialRepository)
                             ImiDestination.REELS -> ReelsScreen(repository = socialRepository)
@@ -331,7 +348,7 @@ internal fun IMIApp(
                                 repository = socialRepository,
                                 themeMode = themeMode,
                                 onThemeChange = onThemeChange,
-                                appLanguage = appLanguage,
+                                selectedLanguage = selectedLanguage,
                                 onLanguageChange = onLanguageChange,
                                 onOpenAcademy = { selected = ImiDestination.ACADEMY },
                                 myPhone = myPhone,
@@ -356,6 +373,19 @@ internal fun IMIApp(
                 myPhone = normalized
                 showPhoneOnboarding = false
                 isFirstPrompt = false
+                scope.launch {
+                    val existing = socialRepository.loadUserProfile().getOrNull() ?: return@launch
+                    val privacy = com.walid.chat.core.PrivacyPreferences.read(context, currentUid)
+                    socialRepository.saveProfileWithPrivacy(
+                        displayName = existing.displayName,
+                        username = existing.username,
+                        city = existing.city,
+                        bio = existing.bio,
+                        languagesText = existing.languages.joinToString(", "),
+                        privacy = privacy,
+                        preserveExistingUsernameIfEmpty = true
+                    )
+                }
             },
             onSkip = {
                 PhoneDirectoryPreferences.markPhonePromptCompleted(context, currentUid)
@@ -368,7 +398,7 @@ internal fun IMIApp(
     callPermissionDialogMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { callPermissionDialogMessage = null },
-            title = { Text("صلاحيات المكالمة") },
+            title = { Text(strings.callsHeader) },
             text = { Text(msg) },
             confirmButton = {
                 TextButton(onClick = {
@@ -381,12 +411,12 @@ internal fun IMIApp(
                         context.startActivity(intent)
                     }
                 }) {
-                    Text("فتح الإعدادات")
+                    Text(strings.confirm)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { callPermissionDialogMessage = null }) {
-                    Text("حسناً")
+                    Text(strings.okBtn)
                 }
             }
         )

@@ -8,6 +8,8 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import java.util.concurrent.TimeUnit
 
 /**
@@ -20,8 +22,16 @@ class PeriodicSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        val app = runCatching {
+            FirebaseApp.getApps(applicationContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        }.getOrNull() ?: return Result.success()
+        val session = SessionGuard.evaluate(
+            runCatching { FirebaseAuth.getInstance(app).currentUser }.getOrNull()
+        )
+        val activeUid = (session as? SessionCheckResult.Valid)?.uid ?: return Result.success()
+
         val outbox = ChatOutboxManager.getInstance(applicationContext)
-        val pending = outbox.getPendingMessages()
+        val pending = outbox.getPendingMessages(senderUid = activeUid)
         if (pending.isNotEmpty()) {
             OutboxSyncWorker.enqueueSync(applicationContext)
         }

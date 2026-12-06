@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,8 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +54,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.walid.chat.core.ContactsMatchState
 import com.walid.chat.core.DeviceContact
-import com.walid.chat.core.FeatureStatus
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
+import com.walid.chat.core.MatchedImiContact
 import com.walid.chat.core.PhoneContactsHelper
-import com.walid.chat.core.SafeIntentHelper
+import com.walid.chat.core.RegisteredContactsMatcher
+import com.walid.chat.core.RegisteredImiAccount
 import com.walid.chat.core.ServerErrorMapper
 import com.walid.chat.data.repository.ImiApiClient
 import com.walid.chat.data.repository.SocialAcademyRepository
@@ -74,13 +83,14 @@ internal fun CallsScreen(
     onStartWebRtcFriendCall: ((calleeUid: String, peerName: String, kind: CallKind) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val callsState by remember(repository) { repository.observeCalls() }
         .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
     val friendsState by remember(repository) { repository.observeFriends() }
         .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
     val calls = callsState.getOrDefault(emptyList())
     val friends = friendsState.getOrDefault(emptyList())
-    val status = FeatureStatus.BACKEND_NOT_CONFIGURED
 
     var hasContactsPermission by remember {
         mutableStateOf(
@@ -88,7 +98,7 @@ internal fun CallsScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
-    var contacts by remember { mutableStateOf<List<DeviceContact>>(emptyList()) }
+    var deviceContacts by remember { mutableStateOf<List<DeviceContact>>(emptyList()) }
     var loadingContacts by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var permissionDeniedNote by remember { mutableStateOf<String?>(null) }
@@ -97,24 +107,90 @@ internal fun CallsScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasContactsPermission = granted
-        permissionDeniedNote = if (granted) null else "يرجى منح إذن جهات الاتصال لعرض الأسماء المسجلة في هاتفك."
+        permissionDeniedNote = if (granted) null else strings.contactsPermissionDeniedError
     }
 
     LaunchedEffect(hasContactsPermission) {
         if (hasContactsPermission) {
             loadingContacts = true
-            contacts = PhoneContactsHelper.loadDeviceContacts(context)
+            deviceContacts = PhoneContactsHelper.loadDeviceContacts(context)
             loadingContacts = false
         }
     }
 
-    val filteredContacts = remember(contacts, searchQuery) {
-        if (searchQuery.isBlank()) contacts
-        else contacts.filter {
-            it.name.contains(searchQuery, ignoreCase = true) ||
-                it.rawPhone.contains(searchQuery)
-        }
+    var serverMatchedContacts by remember { mutableStateOf<List<MatchedImiContact>>(emptyList()) }
+    var serverBackendConfigured by remember {
+        mutableStateOf(RegisteredContactsMatcher.CONTACTS_MATCH_BACKEND_SUPPORTED)
     }
+    var contactsMatchError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(hasContactsPermission, deviceContacts, searchQuery) {
+        if (!hasContactsPermission || deviceContacts.isEmpty()) {
+            serverMatchedContacts = emptyList()
+            contactsMatchError = null
+            return@LaunchedEffect
+        }
+        loadingContacts = true
+        repository.matchRegisteredContacts(deviceContacts, searchQuery)
+            .onSuccess { (matches, configured) ->
+                serverMatchedContacts = matches
+                serverBackendConfigured = configured
+                contactsMatchError = null
+            }
+            .onFailure { err ->
+                contactsMatchError = ServerErrorMapper.toLocalizedMessage(
+                    err,
+                    language,
+                    strings.offlineBanner
+                )
+                serverMatchedContacts = emptyList()
+            }
+        loadingContacts = false
+    }
+
+    val contactsState: ContactsMatchState = when {
+        !hasContactsPermission ->
+            if (permissionDeniedNote != null) ContactsMatchState.PermissionDenied
+            else ContactsMatchState.PermissionRequired
+        loadingContacts -> ContactsMatchState.Loading
+        serverMatchedContacts.isEmpty() -> ContactsMatchState.EmptyNoMatches(
+            scannedContactsCount = deviceContacts.size,
+            backendMatchSupported = serverBackendConfigured
+        )
+        else -> ContactsMatchState.Matched(serverMatchedContacts)
+    }
+
+    CallsScreenContent(
+        calls = calls,
+        callsError = callsState.exceptionOrNull(),
+        friends = friends,
+        contactsState = contactsState,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQuery = it },
+        permissionDeniedNote = permissionDeniedNote,
+        onRequestContactsPermission = {
+            permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+        },
+        onStartWebRtcFriendCall = onStartWebRtcFriendCall,
+        contactsMatchError = contactsMatchError
+    )
+}
+
+@Composable
+internal fun CallsScreenContent(
+    calls: List<com.walid.chat.data.model.CallItem>,
+    callsError: Throwable?,
+    friends: List<com.walid.chat.data.model.FriendItem>,
+    contactsState: ContactsMatchState,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    permissionDeniedNote: String?,
+    onRequestContactsPermission: () -> Unit,
+    onStartWebRtcFriendCall: ((calleeUid: String, peerName: String, kind: CallKind) -> Unit)? = null,
+    contactsMatchError: String? = null
+) {
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
 
     LazyColumn(
         modifier = Modifier
@@ -124,8 +200,8 @@ internal fun CallsScreen(
     ) {
         item {
             Spacer(Modifier.height(6.dp))
-            Text("المكالمات وجهات الاتصال", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("أسماء الهاتف المسجلة لديك مع اتصال مباشر وسجل المكالمات.", color = TextMuted, fontSize = 12.sp)
+            Text(strings.callsHeader, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(strings.callsSubtitle, color = TextMuted, fontSize = 12.sp)
         }
 
         item {
@@ -138,14 +214,9 @@ internal fun CallsScreen(
                     .testTag("calls_backend_status_card")
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val statusHeadline = when (status) {
-                        FeatureStatus.BACKEND_NOT_CONFIGURED -> "مكالمات الإنترنت السحابية (WebRTC) غير متاحة حالياً"
-                        FeatureStatus.NOT_IMPLEMENTED -> "المكالمات قيد التطوير"
-                        FeatureStatus.UI_READY -> "مكالمات الإنترنت الآمنة (WebRTC) جاهزة"
-                    }
-                    Text(statusHeadline, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(strings.webrtcNoticeHeadline, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
-                        text = "لا يتوفر بعد مسار خادم /api/v1 لإنشاء المكالمات وإدارة حالتها؛ يمكنك الاتصال مباشرة بجهات اتصال هاتفك أدناه.",
+                        text = if (ImiApiClient.CALLS_BACKEND_SUPPORTED) strings.callsWebRtcActiveNotice else strings.webrtcNoticeDesc,
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 18.sp
@@ -157,7 +228,7 @@ internal fun CallsScreen(
         if (ImiApiClient.CALLS_BACKEND_SUPPORTED && friends.isNotEmpty() && onStartWebRtcFriendCall != null) {
             item {
                 Text(
-                    text = "مكالمة آمنة مع الأصدقاء (${friends.size})",
+                    text = "${strings.registeredPhoneNames} (${friends.size})",
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
@@ -198,17 +269,19 @@ internal fun CallsScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text("مكالمة WebRTC مشفّرة", color = TextMuted, fontSize = 11.sp)
+                            Text(strings.callsSecureWebRtcLabel, color = TextMuted, fontSize = 11.sp)
                         }
                         IconButton(
                             onClick = {
                                 onStartWebRtcFriendCall(friend.uid, friend.profile.displayName, CallKind.AUDIO)
                             },
-                            modifier = Modifier.testTag("calls_webrtc_audio_${friend.uid}")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("calls_webrtc_audio_${friend.uid}")
                         ) {
                             Icon(
                                 Icons.Filled.Call,
-                                contentDescription = "مكالمة صوتية مع ${friend.profile.displayName}",
+                                contentDescription = strings.callsVoiceCallMode,
                                 tint = Teal
                             )
                         }
@@ -216,11 +289,13 @@ internal fun CallsScreen(
                             onClick = {
                                 onStartWebRtcFriendCall(friend.uid, friend.profile.displayName, CallKind.VIDEO)
                             },
-                            modifier = Modifier.testTag("calls_webrtc_video_${friend.uid}")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("calls_webrtc_video_${friend.uid}")
                         ) {
                             Icon(
                                 Icons.Filled.Videocam,
-                                contentDescription = "مكالمة فيديو مع ${friend.profile.displayName}",
+                                contentDescription = strings.callsVideoCallMode,
                                 tint = Blue
                             )
                         }
@@ -230,152 +305,173 @@ internal fun CallsScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (hasContactsPermission) "الأسماء المسجلة في هاتفك (${filteredContacts.size})" else "الأسماء المسجلة في هاتفك",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-            }
+            val countSuffix = if (contactsState is ContactsMatchState.Matched) " (${contactsState.contacts.size})" else ""
+            Text(
+                text = "${strings.registeredPhoneNames}$countSuffix",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
         }
 
-        if (!hasContactsPermission) {
-            item {
-                Surface(
-                    color = ImiSurface,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, DividerColor),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "اعرض الأسماء والأرقام المحفوظة على هاتفك للاتصال بها أو دعوتها إلى IMI مباشرة.",
-                            color = TextMuted,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
-                        )
-                        permissionDeniedNote?.let {
-                            Text(it, color = ErrorColor, fontSize = 12.sp)
-                        }
-                        Button(
-                            onClick = { permissionLauncher.launch(Manifest.permission.READ_CONTACTS) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Teal),
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("calls_contacts_permission_button")
-                        ) {
-                            Icon(Icons.Filled.Contacts, contentDescription = null, tint = Color.White)
-                            Spacer(Modifier.size(8.dp))
-                            Text("عرض جهات اتصال الهاتف", color = Color.White, fontWeight = FontWeight.Bold)
+        when (contactsState) {
+            ContactsMatchState.PermissionRequired,
+            ContactsMatchState.PermissionDenied -> {
+                item {
+                    Surface(
+                        color = ImiSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, DividerColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calls_contacts_permission_card")
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = Teal, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = strings.contactsPrivacyNotice,
+                                    color = TextMuted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                            if (contactsState == ContactsMatchState.PermissionDenied || permissionDeniedNote != null) {
+                                Text(
+                                    text = permissionDeniedNote ?: strings.contactsPermissionDeniedError,
+                                    color = ErrorColor,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.testTag("calls_contacts_permission_denied_text")
+                                )
+                            }
+                            Button(
+                                onClick = onRequestContactsPermission,
+                                colors = ButtonDefaults.buttonColors(containerColor = Teal),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("calls_contacts_permission_button")
+                            ) {
+                                Icon(Icons.Filled.Contacts, contentDescription = null, tint = Color.White)
+                                Spacer(Modifier.size(8.dp))
+                                Text(strings.showContactsPermissionBtn, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             }
-        } else {
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
-                    placeholder = { Text("ابحث بالاسم أو رقم الهاتف...", fontSize = 13.sp) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().testTag("calls_contacts_search_input")
-                )
-            }
-            if (loadingContacts) {
+
+            ContactsMatchState.Loading -> {
                 item {
                     Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Teal)
                     }
                 }
-            } else if (filteredContacts.isEmpty()) {
+            }
+
+            is ContactsMatchState.EmptyNoMatches -> {
                 item {
-                    Surface(color = ImiSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "لا توجد أسماء مطابقة في دفتر الهاتف.",
-                            color = TextMuted,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
+                        placeholder = { Text(strings.searchContactsPlaceholder, fontSize = 13.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calls_contacts_search_input")
+                    )
                 }
-            } else {
-                items(filteredContacts.take(60), key = { it.id }) { contact ->
+                item {
                     Surface(
                         color = ImiSurface,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, DividerColor),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calls_contacts_empty_matches_card")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                color = Teal.copy(alpha = 0.2f),
-                                shape = CircleShape,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = strings.contactsNoMatchesTitle,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = strings.contactsNoMatchesBody,
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
+                            )
+                            Text(
+                                text = "${strings.contactsScannedCountPrefix} ${contactsState.scannedContactsCount}",
+                                color = Blue,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (!contactsState.backendMatchSupported) {
+                                Surface(
+                                    color = SurfaceRaised,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Text(
-                                        text = contact.name.take(1).uppercase(),
-                                        color = Teal,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 17.sp
+                                        text = strings.contactsNoMatchesSparkNote,
+                                        color = TextMuted,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp,
+                                        modifier = Modifier.padding(10.dp)
                                     )
                                 }
-                            }
-                            Column(Modifier.weight(1f)) {
+                            } else {
                                 Text(
-                                    text = contact.name,
-                                    color = TextPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = contact.rawPhone,
+                                    text = strings.contactsBackendMatchNote,
                                     color = TextMuted,
-                                    fontSize = 12.sp,
-                                    maxLines = 1
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp
                                 )
                             }
-                            IconButton(
-                                onClick = {
-                                    if (!SafeIntentHelper.dialPhoneNumber(context, contact.rawPhone)) {
-                                        permissionDeniedNote = "لا يوجد تطبيق هاتف متاح لإجراء الاتصال."
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Filled.Call, contentDescription = "اتصال بـ ${contact.name}", tint = Teal)
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (!SafeIntentHelper.sharePlainText(
-                                            context = context,
-                                            text = "مرحباً ${contact.name}، تواصل معي عبر تطبيق IMI للمحادثات والمكالمات!",
-                                            chooserTitle = "دعوة إلى IMI"
-                                        )
-                                    ) {
-                                        permissionDeniedNote = "لا يوجد تطبيق مشاركة متاح على هذا الجهاز."
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Filled.Share, contentDescription = "دعوة ${contact.name}", tint = Blue)
+                            contactsMatchError?.let { errText ->
+                                Text(
+                                    text = errText,
+                                    color = ErrorColor,
+                                    fontSize = 11.sp
+                                )
                             }
                         }
                     }
                 }
             }
+
+            is ContactsMatchState.Matched -> {
+                item {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextMuted) },
+                        placeholder = { Text(strings.searchContactsPlaceholder, fontSize = 13.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calls_contacts_search_input")
+                    )
+                }
+                items(contactsState.contacts.take(60), key = { it.uid }) { contact ->
+                    MatchedImiContactCard(
+                        contact = contact,
+                        onStartWebRtcCall = onStartWebRtcFriendCall
+                    )
+                }
+            }
         }
 
-        callsState.exceptionOrNull()?.let { err ->
+        callsError?.let { err ->
             item {
                 Surface(
                     color = SurfaceRaised,
@@ -386,7 +482,7 @@ internal fun CallsScreen(
                         .testTag("calls_server_error_banner")
                 ) {
                     Text(
-                        text = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لتحميل سجل المكالمات."),
+                        text = ServerErrorMapper.toLocalizedMessage(err, language, strings.academyServerErrorFallback),
                         color = ErrorColor,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(14.dp)
@@ -396,14 +492,19 @@ internal fun CallsScreen(
         }
 
         item {
-            Text("سجل المكالمات السحابي (${calls.size})", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("${strings.callHistoryHeader} (${calls.size})", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
 
         if (calls.isEmpty()) {
             item {
-                Surface(color = ImiSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = ImiSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DividerColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        "لا توجد مكالمات سحابية مسجلة لحسابك حتى الآن.",
+                        text = strings.noCallsHistory,
                         color = TextMuted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(16.dp)
@@ -412,7 +513,12 @@ internal fun CallsScreen(
             }
         } else {
             items(calls, key = { it.id }) { call ->
-                Surface(color = ImiSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = ImiSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DividerColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -425,19 +531,19 @@ internal fun CallsScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (call.mode == "video") "مكالمة فيديو" else "مكالمة صوتية",
+                                text = if (call.mode == "video") strings.callsVideoCallMode else strings.callsVoiceCallMode,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
                             val statusLabel = when (call.status) {
-                                "ringing" -> "يرن الآن"
-                                "connecting" -> "جارٍ الاتصال"
-                                "accepted", "connected" -> "مكالمة متصلة"
-                                "declined", "rejected" -> "رُفضت المكالمة"
-                                "missed" -> "غير متاح / لم يُرد"
-                                "failed" -> "تعذر الاتصال"
-                                "ended" -> "مكالمة منتهية"
+                                "ringing" -> strings.callsStatusRinging
+                                "connecting" -> strings.callsStatusConnecting
+                                "accepted", "connected" -> strings.callsStatusConnected
+                                "declined", "rejected" -> strings.callsStatusDeclined
+                                "missed" -> strings.callsStatusMissed
+                                "failed" -> strings.callsStatusFailed
+                                "ended" -> strings.callsStatusEnded
                                 else -> call.status
                             }
                             Text(
@@ -452,5 +558,109 @@ internal fun CallsScreen(
         }
 
         item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun MatchedImiContactCard(
+    contact: MatchedImiContact,
+    onStartWebRtcCall: ((calleeUid: String, peerName: String, kind: CallKind) -> Unit)?
+) {
+    val strings = LocalAppStrings.current
+    Surface(
+        color = ImiSurface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, DividerColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("matched_imi_contact_${contact.uid}")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                color = Teal.copy(alpha = 0.2f),
+                shape = CircleShape,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (!contact.photoPath.isNullOrBlank()) {
+                        AsyncImage(
+                            model = contact.photoPath,
+                            contentDescription = contact.displayName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Text(
+                            text = contact.displayName.take(1).uppercase().ifBlank { "I" },
+                            color = Teal,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 17.sp
+                        )
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = contact.displayName,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.VerifiedUser,
+                        contentDescription = strings.contactsVerifiedBadge,
+                        tint = Teal,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                val subtitle = buildString {
+                    if (contact.username.isNotBlank()) {
+                        append("@")
+                        append(contact.username)
+                        append(" • ")
+                    }
+                    append(strings.contactsVerifiedBadge)
+                    if (contact.localContactName.isNotBlank() &&
+                        !contact.localContactName.equals(contact.displayName, ignoreCase = true)
+                    ) {
+                        append(" • ")
+                        append(contact.localContactName)
+                    }
+                }
+                Text(
+                    text = subtitle,
+                    color = TextMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (ImiApiClient.CALLS_BACKEND_SUPPORTED && onStartWebRtcCall != null) {
+                IconButton(
+                    onClick = { onStartWebRtcCall(contact.uid, contact.displayName, CallKind.AUDIO) },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = strings.callsVoiceCallMode, tint = Teal)
+                }
+                IconButton(
+                    onClick = { onStartWebRtcCall(contact.uid, contact.displayName, CallKind.VIDEO) },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Filled.Videocam, contentDescription = strings.callsVideoCallMode, tint = Blue)
+                }
+            }
+        }
     }
 }

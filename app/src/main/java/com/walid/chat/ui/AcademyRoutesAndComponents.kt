@@ -34,10 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,10 +43,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.walid.chat.core.ServerErrorMapper
+import com.walid.chat.core.AppLanguage
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.data.model.CurriculumNode
+import com.walid.chat.data.model.LiveSessionStatus
 import com.walid.chat.data.model.ReactionSummary
 import com.walid.chat.data.model.ReactionType
+import com.walid.chat.data.model.TeacherVideoOrigin
 import com.walid.chat.data.repository.ReactionsRepository
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
@@ -61,13 +63,14 @@ import com.walid.chat.ui.theme.SurfaceRaised
 import com.walid.chat.ui.theme.Teal
 import com.walid.chat.ui.theme.TextMuted
 import com.walid.chat.ui.theme.TextPrimary
-import kotlinx.coroutines.launch
 
 sealed interface AcademyRoute {
     data object Levels : AcademyRoute
     data class LevelChildren(val nodePath: List<CurriculumNode>) : AcademyRoute
     data class SubjectLessons(val nodePath: List<CurriculumNode>) : AcademyRoute
     data class LessonPreparing(val nodePath: List<CurriculumNode>, val lessonTitle: String) : AcademyRoute
+    data class MathCollectionUnits(val collectionId: String, val initialSubject: String? = null) : AcademyRoute
+    data class MathLessonDetail(val collectionId: String, val lessonId: String) : AcademyRoute
     data class CreateTeacherPage(val redirectToLiveAfter: Boolean = true) : AcademyRoute
     data object TeacherLiveStudio : AcademyRoute
     data class LiveWatch(val sessionId: String) : AcademyRoute
@@ -76,8 +79,37 @@ sealed interface AcademyRoute {
 
 enum class AcademyHomeSection(val labelAr: String, val testTag: String) {
     LEVELS("المستويات", "academy_tab_levels"),
+    LESSONS("الدروس", "academy_tab_lessons"),
     LIVE("المباشر", "academy_tab_live"),
     TEACHERS("الأساتذة", "academy_tab_teachers")
+}
+
+internal fun CurriculumNode.localizedTitle(language: AppLanguage): String =
+    if (!language.isRtl && nameFr.isNotBlank()) nameFr else nameAr
+
+internal fun AcademyHomeSection.localizedLabel(strings: ImiStrings): String = when (this) {
+    AcademyHomeSection.LEVELS -> strings.academyHierarchyTab
+    AcademyHomeSection.LESSONS -> strings.academyLessonsTab
+    AcademyHomeSection.LIVE -> strings.academyLiveTab
+    AcademyHomeSection.TEACHERS -> strings.academyTeachersTab
+}
+
+internal fun LiveSessionStatus.localizedLabel(strings: ImiStrings): String = when (this) {
+    LiveSessionStatus.SCHEDULED -> strings.academyLiveStatusScheduled
+    LiveSessionStatus.LIVE -> strings.academyLiveStatusLive
+    LiveSessionStatus.ENDED -> strings.academyLiveStatusEnded
+}
+
+internal fun TeacherVideoOrigin.localizedLabel(strings: ImiStrings): String = when (this) {
+    TeacherVideoOrigin.LIVE -> strings.academyVideoOriginLive
+    TeacherVideoOrigin.UPLOAD -> strings.academyVideoOriginUpload
+}
+
+internal fun ReactionType.localizedLabel(strings: ImiStrings): String = when (this) {
+    ReactionType.LIKE -> strings.academyReactionLike
+    ReactionType.HEART -> strings.academyReactionHeart
+    ReactionType.USEFUL -> strings.academyReactionUseful
+    ReactionType.QUESTION -> strings.academyReactionQuestion
 }
 
 @Composable
@@ -86,17 +118,18 @@ internal fun AcademySectionTabs(
     onSelectSection: (AcademyHomeSection) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .testTag("academy_section_tabs"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         AcademyHomeSection.entries.forEach { section ->
             val selected = section == selectedSection
             Surface(
                 color = if (selected) Blue.copy(alpha = 0.16f) else SurfaceRaised,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, if (selected) Blue else DividerColor),
                 modifier = Modifier
                     .weight(1f)
@@ -105,14 +138,15 @@ internal fun AcademySectionTabs(
                     .testTag(section.testTag)
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = section.labelAr,
+                        text = section.localizedLabel(strings),
                         color = if (selected) Blue else TextPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 13.sp
+                        fontSize = 12.sp,
+                        maxLines = 1
                     )
                 }
             }
@@ -142,13 +176,14 @@ internal fun AcademyBreadcrumbBar(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (onBackClick != null) {
+                val strings = LocalAppStrings.current
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier.testTag("academy_route_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "رجوع",
+                        contentDescription = strings.back,
                         tint = Blue
                     )
                 }
@@ -189,6 +224,7 @@ internal fun AcademyBreadcrumbBar(
 
 @Composable
 internal fun AcademyOfflineCard(modifier: Modifier = Modifier) {
+    val strings = LocalAppStrings.current
     Surface(
         color = ErrorColor.copy(alpha = 0.1f),
         shape = RoundedCornerShape(14.dp),
@@ -202,11 +238,11 @@ internal fun AcademyOfflineCard(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Filled.CloudOff, contentDescription = "غير متصل", tint = ErrorColor)
+            Icon(Icons.Filled.CloudOff, contentDescription = strings.offlineNow, tint = ErrorColor)
             Column(Modifier.weight(1f)) {
-                Text("أنت غير متصل بالإنترنت", color = ErrorColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(strings.offlineNow, color = ErrorColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text(
-                    "بعض البيانات المباشرة والتفاعلات تتطلب اتصالاً نشطاً.",
+                    strings.offlineBanner,
                     color = TextMuted,
                     fontSize = 12.sp
                 )
@@ -220,6 +256,7 @@ internal fun AcademyErrorCard(
     message: String,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         color = SurfaceRaised,
         shape = RoundedCornerShape(14.dp),
@@ -233,7 +270,7 @@ internal fun AcademyErrorCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Filled.ErrorOutline, contentDescription = "خطأ", tint = ErrorColor)
+            Icon(Icons.Filled.ErrorOutline, contentDescription = strings.offlineNow, tint = ErrorColor)
             Text(
                 text = message,
                 color = ErrorColor,
@@ -246,11 +283,13 @@ internal fun AcademyErrorCard(
 
 @Composable
 internal fun AcademyEmptyCard(
-    title: String = "لم تُنشر بعد",
+    title: String? = null,
     subtitle: String,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
+    val resolvedTitle = title ?: strings.academyNotPublishedYet
     Surface(
         color = ImiSurface,
         shape = RoundedCornerShape(18.dp),
@@ -272,7 +311,7 @@ internal fun AcademyEmptyCard(
                 tint = TextMuted,
                 modifier = Modifier.size(34.dp)
             )
-            Text(title, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(resolvedTitle, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(subtitle, color = TextMuted, fontSize = 13.sp)
         }
     }
@@ -282,19 +321,20 @@ internal fun AcademyEmptyCard(
 @Composable
 internal fun ReactionsBar(
     targetId: String,
-    targetType: String,
+    @Suppress("UNUSED_PARAMETER") targetType: String,
     reactionsRepository: ReactionsRepository,
     currentUid: String?,
-    onError: (String) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val summaryState by remember(reactionsRepository, targetId, currentUid) {
         reactionsRepository.observeReactions(targetId, currentUid)
     }.collectAsStateWithLifecycle(initialValue = Result.success(ReactionSummary(targetId = targetId)))
 
     val summary = summaryState.getOrDefault(ReactionSummary(targetId = targetId))
-    var busyType by remember { mutableStateOf<ReactionType?>(null) }
-    val scope = rememberCoroutineScope()
+    val activeEntries = ReactionType.entries.filter { (summary.counts[it] ?: 0) > 0 }
+    if (activeEntries.isEmpty()) return
 
     FlowRow(
         modifier = modifier
@@ -303,9 +343,9 @@ internal fun ReactionsBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ReactionType.entries.forEach { reaction ->
-            val selected = summary.userReaction == reaction
+        activeEntries.forEach { reaction ->
             val count = summary.counts[reaction] ?: 0
+            val label = reaction.localizedLabel(strings)
             val accentColor = when (reaction) {
                 ReactionType.LIKE -> Blue
                 ReactionType.HEART -> ErrorColor
@@ -320,43 +360,27 @@ internal fun ReactionsBar(
             }
 
             Surface(
-                color = if (selected) accentColor.copy(alpha = 0.14f) else SurfaceRaised,
+                color = SurfaceRaised,
                 shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, if (selected) accentColor else DividerColor),
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable(enabled = busyType == null) {
-                        busyType = reaction
-                        scope.launch {
-                            reactionsRepository.toggleReaction(
-                                targetId = targetId,
-                                targetType = targetType,
-                                currentUserReaction = summary.userReaction,
-                                selectedReaction = reaction
-                            ).onFailure { err ->
-                                onError(ServerErrorMapper.toArabicMessage(err, "تعذر تسجيل التفاعل؛ الخادم غير متاح."))
-                            }
-                            busyType = null
-                        }
-                    }
-                    .testTag("reaction_btn_${targetId}_${reaction.wireValue}")
+                border = BorderStroke(1.dp, DividerColor),
+                modifier = Modifier.testTag("reaction_badge_${targetId}_${reaction.wireValue}")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = reaction.labelAr,
-                        tint = if (selected) accentColor else TextMuted,
-                        modifier = Modifier.size(16.dp)
+                        contentDescription = label,
+                        tint = accentColor,
+                        modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = if (count > 0) "${reaction.labelAr} ($count)" else reaction.labelAr,
-                        color = if (selected) accentColor else TextPrimary,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 12.sp
+                        text = "$label ($count)",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp
                     )
                 }
             }

@@ -112,11 +112,11 @@ interface LiveSessionsRepository {
     suspend fun loadCurrentUserProfile(): Result<UserProfileData>
     suspend fun saveTeacherPage(
         displayName: String,
-        photoUrl: String?,
-        coverUrl: String?,
         bio: String,
         subjectIds: List<String>,
-        levelIds: List<String>
+        levelIds: List<String>,
+        contentAgreement: Boolean,
+        childSafetyAgreement: Boolean
     ): Result<TeacherProfileItem>
 
     suspend fun createLiveSession(
@@ -233,29 +233,30 @@ internal class ApiBackedLiveSessionsRepository(
 
     override suspend fun saveTeacherPage(
         displayName: String,
-        photoUrl: String?,
-        coverUrl: String?,
         bio: String,
         subjectIds: List<String>,
-        levelIds: List<String>
+        levelIds: List<String>,
+        contentAgreement: Boolean,
+        childSafetyAgreement: Boolean
     ): Result<TeacherProfileItem> = runCatching {
-        val cleanName = displayName.trim()
         val cleanBio = bio.trim()
-        require(cleanName.length in 3..80) { "الاسم الكامل يجب أن يكون بين 3 و80 حرفاً." }
         require(cleanBio.length in 30..1200) { "النبذة التعريفية يجب أن تكون بين 30 و1200 حرف." }
         require(subjectIds.isNotEmpty() && levelIds.isNotEmpty()) {
             "اختر مستوى دراسياً ومادة منشورة واحدة على الأقل."
+        }
+        require(contentAgreement && childSafetyAgreement) {
+            "يجب الموافقة على اتفاقية المحتوى وحماية القاصرين."
         }
         social.saveTeacherProfile(
             bio = cleanBio,
             subjectIds = subjectIds,
             levelIds = levelIds,
-            contentAgreement = true,
-            childSafetyAgreement = true
+            contentAgreement = contentAgreement,
+            childSafetyAgreement = childSafetyAgreement
         ).getOrThrow()
         TeacherProfileItem(
             uid = social.currentUid().orEmpty(),
-            displayName = cleanName,
+            displayName = displayName.trim().ifBlank { "أستاذ IMI" },
             headline = "أستاذ موثّق",
             subjects = subjectIds,
             bio = cleanBio,

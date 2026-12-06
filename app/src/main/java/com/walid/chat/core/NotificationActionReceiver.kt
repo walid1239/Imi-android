@@ -15,16 +15,18 @@ import kotlinx.coroutines.launch
 class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val appContext = context.applicationContext ?: context
+        val bootstrap = FirebaseBootstrap.initialize(appContext)
+        val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
         if (action == ImiNotificationHelper.ACTION_DECLINE_CALL) {
             val callId = intent.getStringExtra(ImiNotificationHelper.EXTRA_CALL_ID) ?: return
-            ImiNotificationHelper.cancelCallNotification(context, callId)
+            ImiNotificationHelper.cancelCallNotification(appContext, callId)
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     runCatching {
-                        CallSignalingRepository.create(context).declineCallFromNotification(callId)
+                        CallSignalingRepository.create(appContext).declineCallFromNotification(callId)
                     }
                 } finally {
                     pendingResult.finish()
@@ -39,11 +41,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
         when (action) {
             ImiNotificationHelper.ACTION_MARK_READ -> {
                 notificationManager?.cancel(chatId.hashCode())
+                if (messageId.isBlank()) return
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         runCatching {
-                            val repo = FirebaseChatRepositoryFactory.create(context)
+                            val repo = FirebaseChatRepositoryFactory.create(appContext)
                             repo.markConversationRead(chatId, messageId)
                         }
                     } finally {
@@ -56,15 +59,17 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val replyText = remoteInput?.getCharSequence(ImiNotificationHelper.KEY_TEXT_REPLY)?.toString()?.trim()
                 if (!replyText.isNullOrBlank()) {
                     notificationManager?.cancel(chatId.hashCode())
-                    val uid = FirebaseAuth.getInstance().currentUser?.uid
+                    val currentUser = bootstrap.auth?.currentUser
+                        ?: runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+                    val uid = currentUser?.takeIf { !it.isAnonymous }?.uid
                     if (!uid.isNullOrBlank()) {
-                        val outbox = ChatOutboxManager.getInstance(context)
+                        val outbox = ChatOutboxManager.getInstance(appContext)
                         outbox.enqueue(
                             chatId = chatId,
                             senderUid = uid,
                             text = replyText
                         )
-                        OutboxSyncWorker.enqueueSync(context)
+                        OutboxSyncWorker.enqueueSync(appContext)
                     }
                 }
             }

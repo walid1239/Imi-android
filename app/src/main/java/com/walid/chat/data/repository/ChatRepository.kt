@@ -39,5 +39,7 @@ interface ChatRepository {
     suspend fun getMediaDownloadUrl(storagePath: String): Result<String>
     suspend fun setTyping(chatId: String, typing: Boolean): Result<Unit>
     suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit>
+    suspend fun removeGroupParticipant(chatId: String, targetUid: String? = null): Result<Unit> =
+        Result.failure(UnsupportedOperationException("إزالة عضو المجموعة غير مدعومة في هذا المزود."))
     suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String>
 }

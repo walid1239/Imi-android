@@ -1,0 +1,881 @@
+{
+  "collection": "level-tc",
+  "level": "الجذع المشترك",
+  "levelOrder": 4,
+  "subjects": [
+    "الرياضيات",
+    "اللغة الفرنسية",
+    "اللغة الإنجليزية"
+  ],
+  "count": 19,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u01-l01",
+      "unit": "الحسابيات في ℕ",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الحسابيات في ℕ",
+      "objectives": [
+        "فهم: الحسابيات في ℕ"
+      ],
+      "explanation": "القاسم المشترك الأكبر PGCD(a,b) هو أكبر عدد يقسم a وb، والمضاعف المشترك الأصغر PPCM(a,b) أصغر مضاعف موجب مشترك. لدينا a×b=PGCD(a,b)×PPCM(a,b). العدد الأولي له قاسمان فقط.",
+      "examples": [
+        "PGCD(12,18)=6 و PPCM(12,18)=36 لأن 12×18=216=6×36."
+      ],
+      "exercises": [
+        {
+          "question": "احسب PGCD(24,36).",
+          "answer": "12"
+        }
+      ],
+      "summary": "القاسم المشترك الأكبر PGCD(a,b) هو أكبر عدد يقسم a وb، والمضاعف المشترك الأصغر PPCM(a,b) أصغر مضاعف موجب مشترك.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Arithmétique dans IN",
+        "explanation": "Le PGCD de a et b est le plus grand entier qui les divise ; le PPCM est le plus petit multiple commun positif. On a a×b=PGCD(a,b)×PPCM(a,b). Un nombre premier n'a que deux diviseurs.",
+        "examples": [
+          "PGCD(12,18)=6 et PPCM(12,18)=36 car 12×18=216=6×36."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule PGCD(24,36).",
+            "answer": "12"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u02-l01",
+      "unit": "المجموعات ℕ و ℤ و ℚ و 𝔻 و ℝ",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "المجموعات ℕ و ℤ و ℚ و 𝔻 و ℝ",
+      "objectives": [
+        "فهم: المجموعات ℕ و ℤ و ℚ و 𝔻 و ℝ"
+      ],
+      "explanation": "ℕ⊂ℤ⊂𝔻⊂ℚ⊂ℝ. العدد 1/3 جذري غير عشري، و√2 حقيقي غير جذري.",
+      "examples": [
+        "0,25=1/4 ينتمي إلى 𝔻."
+      ],
+      "exercises": [
+        {
+          "question": "هل π ينتمي إلى ℚ؟",
+          "answer": "لا، π غير جذري"
+        }
+      ],
+      "summary": "ℕ⊂ℤ⊂𝔻⊂ℚ⊂ℝ.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Les ensembles de nombres N, Z, Q, D et R",
+        "explanation": "N⊂Z⊂D⊂Q⊂R. Le nombre 1/3 est rationnel non décimal, et √2 est réel non rationnel.",
+        "examples": [
+          "0,25=1/4 appartient à D."
+        ],
+        "exercises": [
+          {
+            "question": "π appartient-il à Q ?",
+            "answer": "لا، π غير جذري"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u03-l01",
+      "unit": "الترتيب في ℝ",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الترتيب في ℝ",
+      "objectives": [
+        "فهم: الترتيب في ℝ"
+      ],
+      "explanation": "القيمة المطلقة |x−a| هي المسافة بين x وa. |x−a|≤r تكافئ a−r≤x≤a+r.",
+      "examples": [
+        "|x−3|<2 ⇔ 1<x<5."
+      ],
+      "exercises": [
+        {
+          "question": "حل |2x+1|≤3.",
+          "answer": "−3≤2x+1≤3 ⇒ −2≤x≤1"
+        }
+      ],
+      "summary": "القيمة المطلقة |x−a| هي المسافة بين x وa.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "L'ordre dans IR",
+        "explanation": "La valeur absolue |x−a| est la distance de x à a. |x−a|≤r équivaut à a−r≤x≤a+r.",
+        "examples": [
+          "|x−3|<2 ⇔ 1<x<5."
+        ],
+        "exercises": [
+          {
+            "question": "Résous |2x+1|≤3.",
+            "answer": "−3≤2x+1≤3 ⇒ −2≤x≤1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u04-l01",
+      "unit": "الحدوديات",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الحدوديات",
+      "objectives": [
+        "فهم: الحدوديات"
+      ],
+      "explanation": "درجة الحدودية أكبر أس. إذا كان P(a)=0 فإن P(x) يقبل القسمة على (x−a).",
+      "examples": [
+        "P(x)=x²−5x+6: P(2)=0 إذن P(x)=(x−2)(x−3)."
+      ],
+      "exercises": [
+        {
+          "question": "عمّل x²−3x+2 علماً أن 1 جذر.",
+          "answer": "(x−1)(x−2)"
+        }
+      ],
+      "summary": "درجة الحدودية أكبر أس.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Les polynômes",
+        "explanation": "Le degré d'un polynôme est le plus grand exposant. Si P(a)=0, P(x) est divisible par (x−a).",
+        "examples": [
+          "P(x)=x²−5x+6 : P(2)=0 donc P(x)=(x−2)(x−3)."
+        ],
+        "exercises": [
+          {
+            "question": "Factorise x²−3x+2 sachant que 1 est racine.",
+            "answer": "(x−1)(x−2)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u05-l01",
+      "unit": "المعادلات والمتراجحات والنظمات",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "المعادلات والمتراجحات والنظمات",
+      "objectives": [
+        "فهم: المعادلات والمتراجحات والنظمات"
+      ],
+      "explanation": "نحل ax²+bx+c=0 بالمميز Δ=b²−4ac. ونحل نظمة معادلتين بالتأليف الخطي.",
+      "examples": [
+        "x²−3x+2=0: Δ=1 ⇒ x=1 أو 2. x+y=3 و 2x−y=0 ⇒ x=1 و y=2."
+      ],
+      "exercises": [
+        {
+          "question": "حل x²−4x+4=0.",
+          "answer": "Δ=0 ⇒ x=2"
+        }
+      ],
+      "summary": "نحل ax²+bx+c=0 بالمميز Δ=b²−4ac.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Équations, inéquations et systèmes",
+        "explanation": "On résout ax²+bx+c=0 avec Δ=b²−4ac. On résout un système par combinaison linéaire.",
+        "examples": [
+          "x²−3x+2=0 : Δ=1 ⇒ x=1 ou 2. x+y=3 et 2x−y=0 ⇒ x=1 et y=2."
+        ],
+        "exercises": [
+          {
+            "question": "Résous x²−4x+4=0.",
+            "answer": "Δ=0 ⇒ x=2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u06-l01",
+      "unit": "الحساب المتجهي في المستوى",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "الحساب المتجهي في المستوى",
+      "objectives": [
+        "فهم: الحساب المتجهي في المستوى"
+      ],
+      "explanation": "علاقة شال AB→+BC→=AC→. إذا كانت I منتصف [AB] فإن MA→+MB→=2MI→ لكل نقطة M.",
+      "examples": [
+        "في متوازي الأضلاع ABCD: AB→+AD→=AC→."
+      ],
+      "exercises": [
+        {
+          "question": "I منتصف [AB]. اكتب IA→+IB→.",
+          "answer": "0→"
+        }
+      ],
+      "summary": "علاقة شال AB→+BC→=AC→.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Calcul vectoriel dans le plan",
+        "explanation": "Relation de Chasles : AB→+BC→=AC→. Si I est le milieu de [AB], MA→+MB→=2MI→ pour tout point M.",
+        "examples": [
+          "Dans le parallélogramme ABCD : AB→+AD→=AC→."
+        ],
+        "exercises": [
+          {
+            "question": "I est le milieu de [AB]. Écris IA→+IB→.",
+            "answer": "0→"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u07-l01",
+      "unit": "الإسقاط في المستوى",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الإسقاط في المستوى",
+      "objectives": [
+        "فهم: الإسقاط في المستوى"
+      ],
+      "explanation": "إسقاط النقطة M على المستقيم (D) بتوازي مع Δ هو النقطة M' من (D) بحيث (MM')//Δ. الإسقاط يحافظ على منتصف قطعة وعلى نسب الأطوال.",
+      "examples": [
+        "إسقاط منتصف [AB] هو منتصف [A'B']."
+      ],
+      "exercises": [
+        {
+          "question": "هل يحافظ الإسقاط على المنتصف؟",
+          "answer": "نعم"
+        }
+      ],
+      "summary": "إسقاط النقطة M على المستقيم (D) بتوازي مع Δ هو النقطة M' من (D) بحيث (MM')//Δ.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "La projection dans le plan",
+        "explanation": "La projection de M sur (D) parallèlement à Δ est le point M' de (D) tel que (MM')//Δ. Elle conserve le milieu d'un segment et les rapports de longueurs.",
+        "examples": [
+          "Le projeté du milieu de [AB] est le milieu de [A'B']."
+        ],
+        "exercises": [
+          {
+            "question": "La projection conserve-t-elle le milieu ?",
+            "answer": "نعم"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u08-l01",
+      "unit": "المستقيم في المستوى",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "المستقيم في المستوى",
+      "objectives": [
+        "فهم: المستقيم في المستوى"
+      ],
+      "explanation": "معادلة مستقيم ax+by+c=0 ومتجهة توجيهه (−b,a). يتوازى مستقيمان إذا ab'−a'b=0.",
+      "examples": [
+        "2x−y+1=0 و 4x−2y+5=0 متوازيان."
+      ],
+      "exercises": [
+        {
+          "question": "أوجد معادلة المستقيم المار من A(1,2) ومتجهة توجيهه (1,3).",
+          "answer": "3x−y−1=0"
+        }
+      ],
+      "summary": "معادلة مستقيم ax+by+c=0 ومتجهة توجيهه (−b,a).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "La droite dans le plan",
+        "explanation": "Une droite a une équation ax+by+c=0 et un vecteur directeur (−b,a). Deux droites sont parallèles si ab'−a'b=0.",
+        "examples": [
+          "2x−y+1=0 et 4x−2y+5=0 sont parallèles."
+        ],
+        "exercises": [
+          {
+            "question": "Équation de la droite passant par A(1,2) de vecteur directeur (1,3) ?",
+            "answer": "3x−y−1=0"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u09-l01",
+      "unit": "حساب المثلثات 1: قواعد",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "حساب المثلثات 1: قواعد",
+      "objectives": [
+        "فهم: حساب المثلثات 1: قواعد"
+      ],
+      "explanation": "π راديان=180°. cos²x+sin²x=1. cos(π/3)=1/2 و sin(π/6)=1/2.",
+      "examples": [
+        "150°=5π/6."
+      ],
+      "exercises": [
+        {
+          "question": "احسب sin(π).",
+          "answer": "0"
+        }
+      ],
+      "summary": "π راديان=180°.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Trigonométrie 1 (Règles du calcul trigonométrique)",
+        "explanation": "π radians=180°. cos²x+sin²x=1. cos(π/3)=1/2 et sin(π/6)=1/2.",
+        "examples": [
+          "150°=5π/6."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule sin(π).",
+            "answer": "0"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u10-l01",
+      "unit": "التحويلات في المستوى",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "التحويلات في المستوى",
+      "objectives": [
+        "فهم: التحويلات في المستوى"
+      ],
+      "explanation": "من التحويلات: الإزاحة والتماثل المركزي والتحاكي h(O,k) حيث OM'→=k·OM→. التحاكي يضرب الأطوال في |k|.",
+      "examples": [
+        "k=2 و OM=3 ⇒ OM'=6."
+      ],
+      "exercises": [
+        {
+          "question": "ما التحاكي الذي نسبته −1؟",
+          "answer": "التماثل المركزي"
+        }
+      ],
+      "summary": "من التحويلات: الإزاحة والتماثل المركزي والتحاكي h(O,k) حيث OM'→=k·OM→.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Transformations du plan",
+        "explanation": "Transformations : translation, symétrie centrale et homothétie h(O,k) où OM'→=k·OM→. L'homothétie multiplie les longueurs par |k|.",
+        "examples": [
+          "k=2 et OM=3 ⇒ OM'=6."
+        ],
+        "exercises": [
+          {
+            "question": "Quelle homothétie a pour rapport −1 ?",
+            "answer": "التماثل المركزي"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u11-l01",
+      "unit": "الجداء السلمي",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "الجداء السلمي",
+      "objectives": [
+        "فهم: الجداء السلمي"
+      ],
+      "explanation": "u·v=xx'+yy'=‖u‖‖v‖cosθ. u⊥v ⇔ u·v=0.",
+      "examples": [
+        "u(1,2) و v(4,−2): u·v=0 فهما متعامدتان."
+      ],
+      "exercises": [
+        {
+          "question": "u(3,4) و v(2,1): احسب ‖u‖ وu·v.",
+          "answer": "‖u‖=5 و u·v=10"
+        }
+      ],
+      "summary": "u·v=xx'+yy'=‖u‖‖v‖cosθ.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Le produit scalaire",
+        "explanation": "u·v=xx'+yy'=‖u‖‖v‖cosθ. u⊥v ⇔ u·v=0.",
+        "examples": [
+          "u(1,2) et v(4,−2) : u·v=0 donc orthogonaux."
+        ],
+        "exercises": [
+          {
+            "question": "u(3,4) et v(2,1) : calcule ‖u‖ et u·v.",
+            "answer": "‖u‖=5 و u·v=10"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u12-l01",
+      "unit": "عموميات حول الدوال",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "عموميات حول الدوال",
+      "objectives": [
+        "فهم: عموميات حول الدوال"
+      ],
+      "explanation": "مجموعة تعريف دالة، والزوجية (f(−x)=f(x))، والفردية (f(−x)=−f(x))، والرتابة.",
+      "examples": [
+        "f(x)=1/(x−2): D=ℝ∖{2}. x² زوجية."
+      ],
+      "exercises": [
+        {
+          "question": "هل x³ زوجية أم فردية؟",
+          "answer": "فردية"
+        }
+      ],
+      "summary": "مجموعة تعريف دالة، والزوجية (f(−x)=f(x))، والفردية (f(−x)=−f(x))، والرتابة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Généralités sur les fonctions",
+        "explanation": "Ensemble de définition, parité (f(−x)=f(x)), imparité (f(−x)=−f(x)) et monotonie.",
+        "examples": [
+          "f(x)=1/(x−2) : D=R∖{2}. x² est paire."
+        ],
+        "exercises": [
+          {
+            "question": "x³ est-elle paire ou impaire ?",
+            "answer": "فردية"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u13-l01",
+      "unit": "حساب المثلثات 2: معادلات ومتراجحات",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "حساب المثلثات 2: معادلات ومتراجحات",
+      "objectives": [
+        "فهم: حساب المثلثات 2: معادلات ومتراجحات"
+      ],
+      "explanation": "cos x=1/2 ⇔ x=±π/3+2kπ. sin x=1/2 ⇔ x=π/6+2kπ أو 5π/6+2kπ. tan x=1 ⇔ x=π/4+kπ.",
+      "examples": [
+        "cos x=1/2 ⇒ x=π/3+2kπ أو x=−π/3+2kπ."
+      ],
+      "exercises": [
+        {
+          "question": "حل tan x=1.",
+          "answer": "x=π/4+kπ (k∈ℤ)"
+        }
+      ],
+      "summary": "cos x=1/2 ⇔ x=±π/3+2kπ.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Trigonométrie 2 (Équations et inéquations trigonométriques)",
+        "explanation": "cos x=1/2 ⇔ x=±π/3+2kπ. sin x=1/2 ⇔ x=π/6+2kπ ou 5π/6+2kπ. tan x=1 ⇔ x=π/4+kπ.",
+        "examples": [
+          "cos x=1/2 ⇒ x=π/3+2kπ ou x=−π/3+2kπ."
+        ],
+        "exercises": [
+          {
+            "question": "Résous tan x=1.",
+            "answer": "x=π/4+kπ (k∈ℤ)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u14-l01",
+      "unit": "الهندسة في الفضاء",
+      "unitOrder": 14,
+      "order": 1,
+      "title": "الهندسة في الفضاء",
+      "objectives": [
+        "فهم: الهندسة في الفضاء"
+      ],
+      "explanation": "مستويان متمايزان إما متقاطعان وفق مستقيم أو متوازيان. مستقيم عمودي على مستقيمين متقاطعين من مستوى فهو عمودي على المستوى.",
+      "examples": [
+        "ثلاث نقاط غير مستقيمية تحدد مستوى واحداً."
+      ],
+      "exercises": [
+        {
+          "question": "كم مستوى يحوي 3 نقط غير مستقيمية؟",
+          "answer": "واحد"
+        }
+      ],
+      "summary": "مستويان متمايزان إما متقاطعان وفق مستقيم أو متوازيان.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Géométrie dans l'espace",
+        "explanation": "Deux plans distincts sont sécants selon une droite ou parallèles. Une droite orthogonale à deux droites sécantes d'un plan est orthogonale à ce plan.",
+        "examples": [
+          "Trois points non alignés déterminent un seul plan."
+        ],
+        "exercises": [
+          {
+            "question": "Combien de plans contiennent 3 points non alignés ?",
+            "answer": "واحد"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك (علمي)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-tc-u15-l01",
+      "unit": "الإحصاء",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "الإحصاء",
+      "objectives": [
+        "فهم: الإحصاء"
+      ],
+      "explanation": "المعدل x̄ والتباين V=مجموع (x−x̄)²÷العدد والانحراف المعياري σ=√V.",
+      "examples": [
+        "2 و4 و6: المعدل 4 والتباين 8/3."
+      ],
+      "exercises": [
+        {
+          "question": "احسب تباين 1 و3 و5.",
+          "answer": "8/3"
+        }
+      ],
+      "summary": "المعدل x̄ والتباين V=مجموع (x−x̄)²÷العدد والانحراف المعياري σ=√V.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Statistiques",
+        "explanation": "Moyenne x̄, variance V=somme (x−x̄)²÷effectif et écart-type σ=√V.",
+        "examples": [
+          "2, 4, 6 : moyenne 4 et variance 8/3."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule la variance de 1, 3 et 5.",
+            "answer": "8/3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الجذع المشترك",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-tc-u01-l01",
+      "unit": "La langue",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "Le subjonctif présent",
+      "objectives": [
+        "Employer le subjonctif"
+      ],
+      "explanation": "Après « il faut que », « vouloir que », « bien que »: que + subjonctif. Terminaisons: -e, -es, -e, -ions, -iez, -ent (que je parle). Irréguliers: être (que je sois), avoir (que j'aie), aller (que j'aille), faire (que je fasse).",
+      "examples": [
+        "Il faut que tu fasses tes devoirs."
+      ],
+      "exercises": [
+        {
+          "question": "Complète : « Il faut que nous (finir) ce travail. »",
+          "answer": "finissions"
+        }
+      ],
+      "summary": "Que + subjonctif après certaines expressions.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الجذع المشترك",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-tc-u01-l02",
+      "unit": "La langue",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "Les pronoms relatifs",
+      "objectives": [
+        "Choisir qui, que, dont, où"
+      ],
+      "explanation": "qui = sujet, que = COD, dont = complément introduit par de, où = lieu ou temps.",
+      "examples": [
+        "Le livre que je lis. L'homme dont je parle. La ville où j'habite."
+      ],
+      "exercises": [
+        {
+          "question": "Complète : « Le film ___ j'ai vu hier. »",
+          "answer": "que"
+        }
+      ],
+      "summary": "On choisit le pronom selon sa fonction dans la proposition.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الجذع المشترك",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-tc-u01-l01",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "The second conditional",
+      "objectives": [
+        "Express unreal present conditions"
+      ],
+      "explanation": "If + past simple, would + base verb. It expresses something unlikely or imaginary in the present or future.",
+      "examples": [
+        "If I had more time, I would learn Spanish."
+      ],
+      "exercises": [
+        {
+          "question": "Complete: If she ___ (be) rich, she ___ (travel) the world.",
+          "answer": "were / would travel"
+        }
+      ],
+      "summary": "Past in the if-clause, would in the main clause.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الجذع المشترك",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-tc-u01-l02",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "Reported speech",
+      "objectives": [
+        "Report statements"
+      ],
+      "explanation": "We shift the tenses back: am/is → was, do → did, will → would. 'I am tired' → He said (that) he was tired.",
+      "examples": [
+        "She said, 'I will help.' → She said she would help."
+      ],
+      "exercises": [
+        {
+          "question": "Report: 'We are late,' they said.",
+          "answer": "They said they were late."
+        }
+      ],
+      "summary": "Backshift the tense in reported speech.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

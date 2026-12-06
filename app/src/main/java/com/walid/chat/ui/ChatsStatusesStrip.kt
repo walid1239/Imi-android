@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.walid.chat.core.AppLanguage
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.ServerErrorMapper
 import com.walid.chat.data.model.StatusItem
 import com.walid.chat.data.repository.SocialAcademyRepository
@@ -90,16 +95,18 @@ internal fun ChatsStatusesStrip(
     val friendsState by remember(socialRepository) { socialRepository.observeFriendStatuses() }
         .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
 
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val ownStatuses = ownState.getOrDefault(emptyList())
     val friendStatuses = friendsState.getOrDefault(emptyList())
 
-    val groupedFriends = remember(friendStatuses) {
+    val groupedFriends = remember(friendStatuses, strings) {
         friendStatuses
             .groupBy { it.ownerUid }
             .map { (uid, list) ->
                 FriendStatusGroup(
                     ownerUid = uid,
-                    displayName = list.firstOrNull()?.displayName?.ifBlank { "صديق" } ?: "صديق",
+                    displayName = list.firstOrNull()?.displayName?.ifBlank { strings.chatsMyFriends } ?: strings.chatsMyFriends,
                     statuses = list.sortedByDescending { it.createdAtMillis }
                 )
             }
@@ -151,14 +158,15 @@ internal fun ChatsStatusesStrip(
                         .onSuccess {
                             draft = ""
                             publishFeedbackError = false
-                            publishFeedback = "تم نشر الحالة وتحديد انتهائها بعد 28 ساعة."
+                            publishFeedback = strings.statusAddedSuccess
                             showPublishDialog = false
                         }
                         .onFailure { err ->
                             publishFeedbackError = true
-                            publishFeedback = ServerErrorMapper.toArabicMessage(
+                            publishFeedback = ServerErrorMapper.toLocalizedMessage(
                                 err,
-                                "الخادم غير متاح حالياً لنشر الحالة."
+                                language,
+                                strings.offlineBanner
                             )
                         }
                     publishing = false
@@ -187,9 +195,10 @@ internal fun ChatsStatusesStrip(
                         socialRepository.deleteOwnStatus(status.id)
                             .onFailure { err ->
                                 publishFeedbackError = true
-                                publishFeedback = ServerErrorMapper.toArabicMessage(
+                                publishFeedback = ServerErrorMapper.toLocalizedMessage(
                                     err,
-                                    "الخادم غير متاح حالياً لحذف الحالة."
+                                    language,
+                                    strings.offlineBanner
                                 )
                             }
                     }
@@ -209,6 +218,7 @@ internal fun ChatsStatusesStripContent(
     onFriendGroupClick: (FriendStatusGroup) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -244,14 +254,14 @@ internal fun ChatsStatusesStripContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
-                                contentDescription = "إضافة حالة جديدة",
+                                contentDescription = strings.statusAddBadgeDesc,
                                 tint = Teal,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "إضافة",
+                            text = strings.add,
                             color = TextPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
@@ -300,7 +310,7 @@ internal fun ChatsStatusesStripContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (hasOwn) ownStatuses.size.toString() else "أنت",
+                                text = if (hasOwn) ownStatuses.size.toString() else strings.notifMeName,
                                 color = Teal,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = if (hasOwn) 16.sp else 13.sp
@@ -329,7 +339,7 @@ internal fun ChatsStatusesStripContent(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "حالتي",
+                        text = strings.statusMyLabel,
                         color = TextPrimary,
                         fontSize = 11.sp,
                         fontWeight = if (ownStatuses.isNotEmpty()) FontWeight.Bold else FontWeight.Medium,
@@ -364,13 +374,13 @@ internal fun ChatsStatusesStripContent(
                             )
                             Column {
                                 Text(
-                                    text = "حالات الأصدقاء (28 ساعة)",
+                                    text = "${strings.friendsStatuses} (${strings.statusHoursSuffix})",
                                     color = TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "شارك لحظاتك النصية مع أصدقائك",
+                                    text = strings.statusSubtitle,
                                     color = TextMuted,
                                     fontSize = 10.sp
                                 )
@@ -458,24 +468,49 @@ internal fun PublishStatusDialog(
     onPublish: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ImiSurface,
         modifier = Modifier.testTag("publish_status_dialog"),
         title = {
-            Text("نشر حالة جديدة (28 ساعة)", color = TextPrimary, fontWeight = FontWeight.Bold)
+            Text(
+                text = "${strings.publishStatusBtn} (${strings.statusHoursSuffix})",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "تظهر حالتك للأصدقاء المؤكدين وتنتهي تلقائياً بعد 28 ساعة.",
+                    text = strings.statusSubtitle,
                     color = TextMuted,
                     fontSize = 12.sp
                 )
+                Surface(
+                    color = Blue.copy(alpha = 0.08f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Blue.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(8.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Filled.Info, contentDescription = null, tint = Blue, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = strings.statusTextOnlySparkNote,
+                            color = TextMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = onDraftChange,
-                    label = { Text("اكتب حالتك النصية...") },
+                    label = { Text(strings.newStatusPrompt) },
                     maxLines = 4,
                     enabled = !publishing,
                     modifier = Modifier
@@ -505,7 +540,7 @@ internal fun PublishStatusDialog(
                 } else {
                     Icon(Icons.Filled.AddCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("نشر الحالة", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(strings.publishStatusBtn, color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         },
@@ -515,7 +550,7 @@ internal fun PublishStatusDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إلغاء", color = TextMuted)
+                Text(strings.cancel, color = TextMuted)
             }
         }
     )
@@ -529,6 +564,8 @@ internal fun StatusStoryViewerDialog(
     onDeleteStatus: (StatusItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     var index by remember(statuses.size) { mutableIntStateOf(0) }
     val safeIndex = index.coerceIn(0, (statuses.size - 1).coerceAtLeast(0))
     val current = statuses.getOrNull(safeIndex) ?: return
@@ -562,13 +599,17 @@ internal fun StatusStoryViewerDialog(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = if (isOwn) "حالتي (${safeIndex + 1}/${statuses.size})" else current.displayName,
+                            text = if (isOwn) {
+                                "${strings.statusMyLabel} (${safeIndex + 1}/${statuses.size})"
+                            } else {
+                                current.displayName.ifBlank { strings.chatsMyFriends }
+                            },
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
                         Text(
-                            text = statusRemainingLabel(current.expiresAtMillis),
+                            text = statusRemainingLabel(current.expiresAtMillis, strings, language),
                             color = TextMuted,
                             fontSize = 11.sp
                         )
@@ -582,7 +623,7 @@ internal fun StatusStoryViewerDialog(
                         ) {
                             Icon(
                                 Icons.Filled.DeleteOutline,
-                                contentDescription = "حذف الحالة",
+                                contentDescription = strings.delete,
                                 tint = ErrorColor
                             )
                         }
@@ -617,18 +658,18 @@ internal fun StatusStoryViewerDialog(
                             onClick = { index = (safeIndex - 1).coerceAtLeast(0) },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "السابق", modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(4.dp))
-                            Text("السابق")
+                            Text(strings.back)
                         }
                         OutlinedButton(
                             enabled = safeIndex < statuses.lastIndex,
                             onClick = { index = (safeIndex + 1).coerceAtMost(statuses.lastIndex) },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text("التالي")
+                            Text(strings.nextBtn)
                             Spacer(Modifier.size(4.dp))
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "التالي", modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = strings.nextBtn, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -644,7 +685,7 @@ internal fun StatusStoryViewerDialog(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White)
                         Spacer(Modifier.size(6.dp))
-                        Text("إضافة حالة جديدة", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(strings.statusAddBadgeDesc, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -654,15 +695,27 @@ internal fun StatusStoryViewerDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text("إغلاق", color = TextMuted)
+                Text(strings.close, color = TextMuted)
             }
         }
     )
 }
 
-private fun statusRemainingLabel(expiresAtMillis: Long): String {
+private fun statusRemainingLabel(
+    expiresAtMillis: Long,
+    strings: ImiStrings,
+    language: AppLanguage
+): String {
     val diff = max(0L, expiresAtMillis - System.currentTimeMillis())
     val hours = diff / (60L * 60L * 1000L)
     val minutes = (diff % (60L * 60L * 1000L)) / (60L * 1000L)
-    return if (diff == 0L) "منتهية" else "متبقٍ $hours س و$minutes د (من أصل 28 ساعة)"
+    return when {
+        diff == 0L -> strings.offlineNow
+        language == AppLanguage.ARABIC -> "متبقٍ $hours س و$minutes د (${strings.statusHoursSuffix})"
+        language == AppLanguage.FRENCH -> "$hours h $minutes min (${strings.statusHoursSuffix})"
+        language == AppLanguage.SPANISH -> "${hours}h ${minutes}m (${strings.statusHoursSuffix})"
+        language == AppLanguage.GERMAN -> "${hours} Std. ${minutes} Min. (${strings.statusHoursSuffix})"
+        language == AppLanguage.TURKISH -> "${hours} sa ${minutes} dk (${strings.statusHoursSuffix})"
+        else -> "${hours}h ${minutes}m (${strings.statusHoursSuffix})"
+    }
 }

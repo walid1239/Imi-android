@@ -6,8 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaPlayer
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +17,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -49,9 +58,17 @@ import com.walid.chat.core.ActiveChatTracker
 import com.walid.chat.core.ChatDateUtils
 import com.walid.chat.core.ChatOutboxManager
 import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.LocalMessagePreferences
 import com.walid.chat.core.LocationShareHelper
+import com.walid.chat.core.MediaKind
+import com.walid.chat.core.MediaUploadManager
+import com.walid.chat.core.MediaUploadUiState
+import com.walid.chat.core.MediaValidationError
+import com.walid.chat.core.NetworkMonitor
 import com.walid.chat.core.OutboxSyncWorker
+import com.walid.chat.core.PickedMediaMetadata
 import com.walid.chat.core.SafeIntentHelper
 import com.walid.chat.core.ServerErrorMapper
 import com.walid.chat.data.model.Chat
@@ -62,7 +79,10 @@ import com.walid.chat.data.repository.FirebaseChatRepository
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Background
 import com.walid.chat.ui.theme.Blue
+import com.walid.chat.ui.theme.Surface as ImiSurface
 import com.walid.chat.ui.theme.Teal
+import com.walid.chat.ui.theme.TextMuted
+import com.walid.chat.ui.theme.TextPrimary
 import com.walid.chat.webrtc.CallKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,7 +103,11 @@ internal fun ChatRoomScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val outboxManager = remember { ChatOutboxManager.getInstance(context) }
+    val isOnline by remember(context) { NetworkMonitor.observeOnline(context) }
+        .collectAsStateWithLifecycle(initialValue = true)
 
     val messagesState by remember(chat.id) { chatRepository.observeMessages(chat.id) }
         .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
@@ -106,7 +130,12 @@ internal fun ChatRoomScreen(
         val serverClientIds = serverCombined.mapNotNull { it.clientMessageId }.toSet()
 
         val pendingFromOutbox = outboxItems
-            .filter { it.chatId == chat.id && it.clientMessageId !in serverClientIds && it.clientMessageId !in hiddenMessageIds }
+            .filter {
+                it.chatId == chat.id &&
+                    it.senderUid == currentUid &&
+                    it.clientMessageId !in serverClientIds &&
+                    it.clientMessageId !in hiddenMessageIds
+            }
             .map { it.toChatMessage() }
 
         (serverCombined + pendingFromOutbox).distinctBy { it.clientMessageId ?: it.id }
@@ -118,18 +147,69 @@ internal fun ChatRoomScreen(
     var lastTypingSentMs by remember { mutableLongStateOf(0L) }
     var mediaUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var showAddMemberDialog by remember { mutableStateOf(false) }
+    var showGroupInfoDialog by remember { mutableStateOf(false) }
     var activeVideoUrl by remember { mutableStateOf<String?>(null) }
     var activeVideoTitle by remember { mutableStateOf<String?>(null) }
     var pendingCallMode by remember { mutableStateOf<String?>(null) }
 
+    var pickedChatMedia by remember { mutableStateOf<PickedMediaMetadata?>(null) }
+    var chatMediaUploadState by remember { mutableStateOf<MediaUploadUiState>(MediaUploadUiState.Idle) }
+    var showMediaPreviewDialog by remember { mutableStateOf(false) }
+
     var replyingTo by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedMessageForAction by remember { mutableStateOf<ChatMessage?>(null) }
 
-    val lastSeenFormatter = remember { SimpleDateFormat("HH:mm", Locale.forLanguageTag("ar")) }
+    val lastSeenFormatter = remember(language) { SimpleDateFormat("HH:mm", Locale.forLanguageTag(language.code)) }
     val listState = rememberLazyListState()
 
     var playingAudioId by remember { mutableStateOf<String?>(null) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    val chatMediaPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            chatMediaUploadState = MediaUploadUiState.Validating
+            showMediaPreviewDialog = true
+            val resolvedMime = context.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
+            val guessedKind = if (resolvedMime.startsWith("video/") ||
+                uri.toString().lowercase(Locale.US).let { u ->
+                    u.endsWith(".mp4") || u.endsWith(".webm") || u.endsWith(".mov") || u.endsWith(".3gp")
+                }
+            ) {
+                MediaKind.VIDEO
+            } else {
+                MediaKind.IMAGE
+            }
+            MediaUploadManager.inspectUri(context, uri, guessedKind)
+                .onSuccess { meta ->
+                    pickedChatMedia = meta
+                    val validationErr = MediaUploadManager.validateMetadata(
+                        metadata = meta,
+                        expectedKind = meta.kind,
+                        isOnline = isOnline
+                    )
+                    chatMediaUploadState = if (validationErr != null) {
+                        MediaUploadUiState.Error(
+                            metadata = meta,
+                            error = validationErr,
+                            message = MediaUploadManager.errorMessage(validationErr, meta.kind, strings)
+                        )
+                    } else {
+                        MediaUploadUiState.BlockedBySpark(meta, strings.sparkMediaBlockerBody)
+                    }
+                }
+                .onFailure {
+                    pickedChatMedia = null
+                    chatMediaUploadState = MediaUploadUiState.Error(
+                        metadata = null,
+                        error = MediaValidationError.UNREADABLE_URI,
+                        message = strings.mediaErrorUnreadable
+                    )
+                }
+        }
+    }
 
     DisposableEffect(chat.id) {
         ActiveChatTracker.setActiveChat(chat.id)
@@ -159,13 +239,13 @@ internal fun ChatRoomScreen(
             chatRepository.markMessageDelivered(chat.id, lastIncoming.id)
             chatRepository.markConversationRead(chat.id, lastIncoming.id)
         }
-        allMessages.filter { !it.mediaPath.isNullOrBlank() && it.mediaPath !in mediaUrls }
-            .forEach { msg ->
-                val path = msg.mediaPath ?: return@forEach
-                chatRepository.getMediaDownloadUrl(path).onSuccess { url ->
-                    mediaUrls = mediaUrls + (path to url)
-                }
-            }
+        val newHttpsPaths = allMessages
+            .mapNotNull { it.mediaPath }
+            .distinct()
+            .filter { path -> path !in mediaUrls && InputSanitizer.isAllowedExternalHttpsUrl(path) }
+        if (newHttpsPaths.isNotEmpty()) {
+            mediaUrls = mediaUrls + newHttpsPaths.associateWith { it }
+        }
     }
 
     LaunchedEffect(allMessages.size) {
@@ -202,10 +282,13 @@ internal fun ChatRoomScreen(
             text = clean,
             replyToId = quote?.id,
             replyToText = quote?.text?.take(120),
-            replyToSender = if (quote?.senderUid == currentUid) "أنت" else chat.title
+            replyToSender = if (quote?.senderUid == currentUid) strings.notifMeName else chat.title
         )
 
-        OutboxSyncWorker.enqueueSync(context)
+        if (!NetworkMonitor.isOnline(context)) {
+            OutboxSyncWorker.enqueueSync(context)
+            return
+        }
 
         scope.launch {
             chatRepository.setTyping(chat.id, false)
@@ -221,6 +304,7 @@ internal fun ChatRoomScreen(
                 outboxManager.remove(outboxItem.clientMessageId)
             } else {
                 outboxManager.markFailed(outboxItem.clientMessageId)
+                OutboxSyncWorker.enqueueSync(context)
             }
         }
     }
@@ -232,10 +316,14 @@ internal fun ChatRoomScreen(
         scope.launch {
             val loc = LocationShareHelper.getCurrentCoarseLocation(context)
             if (loc == null) {
-                errorMsg = "تعذر تحديد الموقع الحالي: تأكد من تفعيل خدمة الموقع على الهاتف ثم أعد المحاولة."
+                errorMsg = strings.chatRoomLocationUnavailable
                 sending = false
             } else {
-                val payload = LocationShareHelper.formatLocationMessage(loc.latitude, loc.longitude)
+                val payload = LocationShareHelper.formatLocationMessage(
+                    latitude = loc.latitude,
+                    longitude = loc.longitude,
+                    label = strings.sendLocation
+                )
                 executeSendMessage(payload)
                 sending = false
             }
@@ -246,7 +334,7 @@ internal fun ChatRoomScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) sendCurrentLocation()
-        else errorMsg = "مطلوب إذن الموقع الجغرافي لمشاركة موقعك في المحادثة."
+        else errorMsg = strings.chatRoomLocationPermission
     }
 
     fun toggleAudioPlayback(msgId: String, downloadedUrl: String) {
@@ -257,7 +345,7 @@ internal fun ChatRoomScreen(
             return
         }
         if (!InputSanitizer.isAllowedExternalHttpsUrl(downloadedUrl)) {
-            errorMsg = "رابط الرسالة الصوتية غير صالح."
+            errorMsg = strings.mediaErrorUnreadable
             return
         }
         runCatching { mediaPlayer?.release() }
@@ -275,7 +363,7 @@ internal fun ChatRoomScreen(
                 playingAudioId = null
                 runCatching { player.release() }
                 mediaPlayer = null
-                errorMsg = "تعذر تشغيل الرسالة الصوتية."
+                errorMsg = strings.mediaErrorUnreadable
                 true
             }
             mp.prepareAsync()
@@ -285,7 +373,7 @@ internal fun ChatRoomScreen(
         }.onFailure {
             runCatching { mp.release() }
             playingAudioId = null
-            errorMsg = "تعذر تشغيل الرسالة الصوتية."
+            errorMsg = strings.mediaErrorUnreadable
         }
     }
 
@@ -317,12 +405,13 @@ internal fun ChatRoomScreen(
                 }
             },
             onAddMember = { showAddMemberDialog = true },
+            onOpenGroupInfo = { showGroupInfoDialog = true },
             onBlockUser = { targetUid ->
                 scope.launch {
                     socialRepository.blockUser(targetUid)
                         .onSuccess { onBack() }
                         .onFailure { err ->
-                            errorMsg = ServerErrorMapper.toArabicMessage(err, "تعذر حظر المستخدم حالياً.")
+                            errorMsg = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner)
                         }
                 }
             }
@@ -350,12 +439,18 @@ internal fun ChatRoomScreen(
                                 scope.launch {
                                     chatRepository.loadOlderMessages(chat.id, oldest)
                                         .onSuccess { older -> olderMessages = (older + olderMessages).distinctBy { it.id } }
-                                        .onFailure { errorMsg = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً لتحميل الرسائل الأقدم.") }
+                                        .onFailure {
+                                            errorMsg = ServerErrorMapper.toLocalizedMessage(
+                                                it,
+                                                language,
+                                                strings.offlineBanner
+                                            )
+                                        }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("تحميل رسائل أقدم", color = Blue, fontSize = 12.sp)
+                            Text(strings.refreshBtn, color = Blue, fontSize = 12.sp)
                         }
                     }
                 }
@@ -371,11 +466,12 @@ internal fun ChatRoomScreen(
                     val prevMsg = if (index > 0) allMessages[index - 1] else null
                     val currentMsgTime = msg.createdAt?.toDate()?.time ?: System.currentTimeMillis()
                     val prevMsgTime = prevMsg?.createdAt?.toDate()?.time ?: 0L
-                    val showDateDivider = index == 0 ||
-                        ChatDateUtils.getDateDividerLabel(currentMsgTime) != ChatDateUtils.getDateDividerLabel(prevMsgTime)
+                    val currentDividerLabel = ChatDateUtils.getDateDividerLabel(currentMsgTime, strings)
+                    val prevDividerLabel = ChatDateUtils.getDateDividerLabel(prevMsgTime, strings)
+                    val showDateDivider = index == 0 || currentDividerLabel != prevDividerLabel
 
                     if (showDateDivider) {
-                        ChatDateDivider(label = ChatDateUtils.getDateDividerLabel(currentMsgTime))
+                        ChatDateDivider(label = currentDividerLabel)
                     }
 
                     ChatMessageBubble(
@@ -395,12 +491,14 @@ internal fun ChatRoomScreen(
                         },
                         onOpenLocation = { mapsUrl ->
                             if (!SafeIntentHelper.openExternalHttpsUrl(context, mapsUrl)) {
-                                errorMsg = "لا يوجد تطبيق خرائط أو متصفح متاح لفتح الموقع."
+                                errorMsg = strings.chatRoomLocationUnavailable
                             }
                         },
                         onRetryFailed = {
-                            outboxManager.retry(msg.id)
-                            OutboxSyncWorker.enqueueSync(context)
+                            if (msg.senderUid == currentUid) {
+                                outboxManager.retry(msg.id)
+                                OutboxSyncWorker.enqueueSync(context)
+                            }
                         }
                     )
                 }
@@ -420,12 +518,12 @@ internal fun ChatRoomScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 16.dp, bottom = 12.dp)
-                        .size(42.dp)
+                        .size(48.dp)
                         .testTag("chat_scroll_bottom_fab")
                 ) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = "الانتقال لأسفل",
+                        contentDescription = strings.nextBtn,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -437,11 +535,12 @@ internal fun ChatRoomScreen(
             currentUid = currentUid,
             draft = draft,
             sending = sending,
-            recording = false,
             replyingTo = replyingTo,
             onCancelReply = { replyingTo = null },
             onAttachMedia = {
-                errorMsg = "إرسال المرفقات غير متاح حالياً."
+                chatMediaPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                )
             },
             onShareLocation = {
                 if (!sending) {
@@ -452,9 +551,6 @@ internal fun ChatRoomScreen(
                     else locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }
             },
-            onToggleVoiceRecord = {
-                errorMsg = "إرسال التسجيلات الصوتية غير متاح حالياً."
-            },
             onDraftChange = { value ->
                 draft = value.take(1_000)
                 val now = System.currentTimeMillis()
@@ -464,6 +560,64 @@ internal fun ChatRoomScreen(
                 }
             },
             onSend = { executeSendMessage(draft) }
+        )
+    }
+
+    if (showMediaPreviewDialog) {
+        val currentMeta = pickedChatMedia
+        val isValidating = chatMediaUploadState is MediaUploadUiState.Validating
+        AlertDialog(
+            onDismissRequest = { if (!isValidating) showMediaPreviewDialog = false },
+            containerColor = ImiSurface,
+            modifier = Modifier.testTag("chat_media_preview_dialog"),
+            title = {
+                Text(
+                    text = strings.chatMediaPreviewTitle,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(strings.chatMediaPreviewSubtitle, color = TextMuted, fontSize = 12.sp)
+                    if (currentMeta != null) {
+                        LocalMediaPreviewCard(
+                            metadata = currentMeta,
+                            strings = strings,
+                            onClear = {
+                                pickedChatMedia = null
+                                chatMediaUploadState = MediaUploadUiState.Idle
+                                showMediaPreviewDialog = false
+                            }
+                        )
+                    }
+                    MediaUploadStatusCard(
+                        state = chatMediaUploadState,
+                        strings = strings,
+                        onRetry = if (!isValidating && chatMediaUploadState is MediaUploadUiState.Error) {
+                            {
+                                chatMediaPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                )
+                            }
+                        } else null
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isValidating,
+                    onClick = { showMediaPreviewDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(strings.close)
+                }
+            }
         )
     }
 
@@ -505,11 +659,30 @@ internal fun ChatRoomScreen(
             } else null,
             onDialPhone = { rawPhone ->
                 if (!SafeIntentHelper.dialPhoneNumber(context, rawPhone)) {
-                    errorMsg = "لا يوجد تطبيق هاتف متاح لإجراء الاتصال."
+                    errorMsg = strings.offlineBanner
                 }
                 pendingCallMode = null
             },
             onDismiss = { pendingCallMode = null }
+        )
+    }
+
+    if (showGroupInfoDialog && chat.type == "group") {
+        ChatGroupInfoDialog(
+            chat = chat,
+            currentUid = currentUid,
+            friends = friends,
+            chatRepository = chatRepository,
+            socialRepository = socialRepository,
+            onRequestAddMember = {
+                showGroupInfoDialog = false
+                showAddMemberDialog = true
+            },
+            onLeftGroup = {
+                showGroupInfoDialog = false
+                onBack()
+            },
+            onDismiss = { showGroupInfoDialog = false }
         )
     }
 
@@ -520,7 +693,7 @@ internal fun ChatRoomScreen(
                 scope.launch {
                     chatRepository.addGroupParticipants(chat.id, listOf(friend.uid))
                         .onFailure { err ->
-                            errorMsg = ServerErrorMapper.toArabicMessage(err, "تعذر إضافة العضو للمجموعة.")
+                            errorMsg = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner)
                         }
                     showAddMemberDialog = false
                 }
@@ -532,7 +705,7 @@ internal fun ChatRoomScreen(
     val videoUrlToPlay = activeVideoUrl
     if (videoUrlToPlay != null) {
         ChatVideoPlayerDialog(
-            title = activeVideoTitle ?: "تشغيل الفيديو",
+            title = activeVideoTitle ?: strings.videoAttachmentLabel,
             videoUrl = videoUrlToPlay,
             onDismiss = {
                 activeVideoUrl = null

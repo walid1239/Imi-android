@@ -3,6 +3,7 @@ package com.walid.chat.data.repository
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import java.util.UUID
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.exceptions.ClearCredentialException
@@ -17,11 +18,19 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.gson.Gson
 import com.walid.chat.R
+import com.walid.chat.core.ChatOutboxManager
+import com.walid.chat.core.DeviceContact
 import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.MatchedImiContact
 import com.walid.chat.core.OperationType
+import com.walid.chat.core.PrivacyAndNotificationSettings
+import com.walid.chat.core.PrivacyPreferences
+import com.walid.chat.core.ProfileSearchMatcher
+import com.walid.chat.core.ReelComment
 import com.walid.chat.core.UserProfileCachePreferences
 import com.walid.chat.core.handleFirestoreError
 import com.walid.chat.core.isOfflineFirestoreException
+import com.walid.chat.data.local.ImiChatDatabase
 import com.walid.chat.data.model.CallItem
 import com.walid.chat.data.model.CourseItem
 import com.walid.chat.data.model.CurriculumNode
@@ -39,26 +48,73 @@ import com.walid.chat.data.model.TeacherApplicationItem
 import com.walid.chat.data.model.TeacherContentItem
 import com.walid.chat.data.model.TeacherProfileItem
 import com.walid.chat.data.model.UserProfileData
+import com.google.gson.JsonParser
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.Response
+import okio.BufferedSink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class SocialAcademyRepository(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val apiClient: ImiApiClient = ImiApiClient()
+    private val apiClient: ImiApiClient = ImiApiClient(),
+    private val profileCache: PublicProfileCache = SharedPublicProfileCache.instance,
+    private val appContext: Context? = null,
+    private val uploadHttpClient: OkHttpClient? = null
 ) {
     internal val gson = Gson()
     internal val firestoreDb: FirebaseFirestore get() = firestore
     internal val imiApi: ImiApiClient get() = apiClient
 
+    private val delegate by lazy {
+        SocialMediaAndContactsDelegate(
+            auth = auth,
+            firestore = firestore,
+            apiClient = apiClient,
+            profileCache = profileCache,
+            gson = gson,
+            fetchIdToken = { force -> fetchIdToken(force) }
+        )
+    }
+
     fun currentUid(): String? = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
     fun currentEmail(): String? = auth.currentUser?.takeIf { !it.isAnonymous }?.email
+    fun isCurrentEmailVerified(): Boolean = auth.currentUser?.takeIf { !it.isAnonymous }?.isEmailVerified == true
+
+    suspend fun sendPasswordResetForCurrentEmail(): Result<String> = safeFirestoreResult(
+        op = OperationType.UPDATE,
+        path = "auth/passwordReset"
+    ) {
+        val email = currentEmail()?.takeIf { it.isNotBlank() }
+            ?: error("البريد الإلكتروني غير متاح لهذا الحساب.")
+        auth.sendPasswordResetEmail(email).await()
+        email
+    }
 
     internal suspend fun fetchIdToken(forceRefresh: Boolean): String? {
         requireUid()
@@ -67,12 +123,21 @@ class SocialAcademyRepository(
 
     suspend fun signOut(context: Context) {
         withContext(NonCancellable) {
+            val previousUid = currentUid().orEmpty()
             try {
                 CredentialManager.create(context.applicationContext)
                     .clearCredentialState(ClearCredentialStateRequest())
             } catch (e: ClearCredentialException) {
                 Log.w("Auth", "Credential clear failed", e)
             } finally {
+                com.walid.chat.core.ActiveChatTracker.setActiveChat(null)
+                profileCache.clear()
+                if (previousUid.isNotBlank()) {
+                    UserProfileCachePreferences.clear(context.applicationContext, previousUid)
+                }
+                PrivacyPreferences.clearAll(context.applicationContext)
+                ChatOutboxManager.getInstance(context.applicationContext).clearAll()
+                ImiChatDatabase.clearAllTablesSafely(context.applicationContext)
                 auth.signOut()
             }
         }
@@ -112,7 +177,7 @@ class SocialAcademyRepository(
         val appContext = runCatching { firestore.app.applicationContext }.getOrNull()
         val fallbackName = auth.currentUser?.displayName?.takeIf { it.isNotBlank() }
             ?: auth.currentUser?.email?.substringBefore("@")
-            ?: "مستخدم"
+            ?: uid.take(8)
         val snap = firestore.collection("users").document(uid).getPreferServerWithCacheFallback()
         if (snap == null) {
             val cached = appContext?.let { UserProfileCachePreferences.read(it, uid) }
@@ -137,17 +202,49 @@ class SocialAcademyRepository(
             ?.filterIsInstance<String>()
             ?.takeIf { it.isNotEmpty() }
             ?: listOf("العربية")
+        val resolvedName = snap.getString("displayName")?.takeIf { it.isNotBlank() } ?: fallbackName
+        val resolvedUsername = snap.getString("username").orEmpty()
+        val resolvedCity = snap.getString("city").orEmpty()
+        val privacy = PrivacyAndNotificationSettings(
+            showOnlineStatus = snap.getBoolean("showOnlineStatus") ?: true,
+            showLastSeen = snap.getBoolean("showLastSeen") ?: true,
+            showReadReceipts = snap.getBoolean("showReadReceipts") ?: true,
+            phoneDiscoverable = snap.getBoolean("phoneDiscoverable") ?: true,
+            pushMessagesEnabled = snap.getBoolean("pushMessagesEnabled") ?: true,
+            pushCallsEnabled = snap.getBoolean("pushCallsEnabled") ?: true
+        )
         val profile = UserProfileData(
             uid = uid,
-            displayName = snap.getString("displayName")?.takeIf { it.isNotBlank() } ?: fallbackName,
-            city = snap.getString("city").orEmpty(),
+            displayName = resolvedName,
+            username = resolvedUsername,
+            city = resolvedCity,
             bio = snap.getString("bio").orEmpty(),
             languages = languages,
             photoPath = snap.getString("photoPath"),
             role = resolvedRole,
-            isTeacher = isTeacherFlag
+            isTeacher = isTeacherFlag,
+            showOnlineStatus = privacy.showOnlineStatus,
+            showLastSeen = privacy.showLastSeen,
+            showReadReceipts = privacy.showReadReceipts,
+            phoneDiscoverable = privacy.phoneDiscoverable,
+            pushMessagesEnabled = privacy.pushMessagesEnabled,
+            pushCallsEnabled = privacy.pushCallsEnabled
         )
-        appContext?.let { UserProfileCachePreferences.save(it, profile) }
+        profileCache.put(
+            uid,
+            PublicProfile(
+                uid = uid,
+                displayName = resolvedName,
+                photoPath = profile.photoPath,
+                city = resolvedCity.takeIf { it.isNotBlank() },
+                username = resolvedUsername.takeIf { it.isNotBlank() }
+            )
+        )
+        ensurePublicProfileExists(uid = uid, displayName = resolvedName, city = resolvedCity)
+        appContext?.let {
+            PrivacyPreferences.save(it, uid, privacy)
+            UserProfileCachePreferences.save(it, profile)
+        }
         profile
     }
 
@@ -157,70 +254,68 @@ class SocialAcademyRepository(
         bio: String,
         languagesText: String,
         photoPath: String?
-    ): Result<Unit> = safeFirestoreResult(
+    ): Result<Unit> = saveProfileWithPrivacy(
+        displayName = displayName,
+        username = "",
+        city = city,
+        bio = bio,
+        languagesText = languagesText,
+        privacy = runCatching {
+            val uid = currentUid().orEmpty()
+            val ctx = firestore.app.applicationContext
+            PrivacyPreferences.read(ctx, uid)
+        }.getOrDefault(PrivacyAndNotificationSettings()),
+        preserveExistingUsernameIfEmpty = true
+    ).map { Unit }
+
+    suspend fun saveProfileWithPrivacy(
+        displayName: String,
+        username: String,
+        city: String,
+        bio: String,
+        languagesText: String,
+        privacy: PrivacyAndNotificationSettings,
+        preserveExistingUsernameIfEmpty: Boolean = false
+    ): Result<UserProfileData> = safeFirestoreResult(
         op = OperationType.WRITE,
         path = "users"
     ) {
         val uid = requireUid()
-        val cleanName = displayName.trim()
-        require(cleanName.length in 2..60) { "الاسم الظاهر يجب أن يكون بين حرفين و60 حرفاً" }
-        val cleanCity = city.trim().take(80)
-        val cleanBio = bio.trim().take(300)
+        val appContext = runCatching { firestore.app.applicationContext }.getOrNull()
+        val previous = appContext?.let { UserProfileCachePreferences.read(it, uid) }
+        val resolvedUsername = if (preserveExistingUsernameIfEmpty && username.isBlank()) {
+            previous?.username.orEmpty()
+        } else {
+            username
+        }
         val languagesList = languagesText.split(",", "،")
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .distinct()
             .take(10)
             .ifEmpty { listOf("العربية") }
-
-        val userRef = firestore.collection("users").document(uid)
-        val publicRef = firestore.collection("publicProfiles").document(uid)
-        val userExists = userRef.getPreferServerWithCacheFallback()?.exists() == true
-        val now = FieldValue.serverTimestamp()
-        val validPhotoPath = photoPath?.trim()
-            ?.takeIf { it.startsWith("users/$uid/avatars/") && it.length > "users/$uid/avatars/".length }
-
-        val batch = firestore.batch()
-        val userData = mutableMapOf<String, Any>(
-            "displayName" to cleanName,
-            "city" to cleanCity,
-            "bio" to cleanBio,
-            "languages" to languagesList,
-            "updatedAt" to now
+        delegate.syncFullProfile(
+            context = appContext,
+            uid = uid,
+            displayName = displayName,
+            username = resolvedUsername,
+            city = city,
+            bio = bio,
+            languages = languagesList,
+            privacy = privacy,
+            previousProfile = previous
         )
-        if (validPhotoPath != null) userData["photoPath"] = validPhotoPath
-        if (userExists) {
-            batch.update(userRef, userData)
-        } else {
-            batch.set(userRef, userData)
-        }
+    }
 
-        val publicData = mutableMapOf<String, Any>(
-            "uid" to uid,
-            "displayName" to cleanName,
-            "city" to cleanCity,
-            "updatedAt" to now
-        )
-        if (validPhotoPath != null) publicData["photoPath"] = validPhotoPath
-        batch.set(publicRef, publicData)
-        batch.commit().await()
-        runCatching {
-            val appContext = firestore.app.applicationContext
-            val prev = UserProfileCachePreferences.read(appContext, uid)
-            UserProfileCachePreferences.save(
-                appContext,
-                UserProfileData(
-                    uid = uid,
-                    displayName = cleanName,
-                    city = cleanCity,
-                    bio = cleanBio,
-                    languages = languagesList,
-                    photoPath = validPhotoPath ?: prev?.photoPath,
-                    role = prev?.role ?: "student",
-                    isTeacher = prev?.isTeacher ?: false
-                )
-            )
-        }
+    suspend fun matchRegisteredContacts(
+        deviceContacts: List<DeviceContact>,
+        query: String = ""
+    ): Result<Pair<List<MatchedImiContact>, Boolean>> = safeFirestoreResult(
+        op = OperationType.LIST,
+        path = "contacts/match"
+    ) {
+        requireUid()
+        delegate.matchContactsWithServer(deviceContacts, query)
     }
 
     suspend fun uploadAvatar(uri: Uri, contentType: String = "image/jpeg"): Result<String> =
@@ -253,9 +348,12 @@ class SocialAcademyRepository(
                             .filter { it.getString("status") == "accepted" }
                             .map { it.id }
                         launch {
+                            val profilesByUid = profileCache.getMany(acceptedIds) { friendUid ->
+                                fetchPublicProfileFromStore(friendUid)
+                            }
                             val items = acceptedIds.map { friendUid ->
-                                val profile = fetchPublicProfile(friendUid)
-                                    ?: PublicProfile(uid = friendUid, displayName = "مستخدم ${friendUid.take(6)}")
+                                val profile = profilesByUid[friendUid]
+                                    ?: PublicProfile(uid = friendUid, displayName = friendUid.take(8))
                                 FriendItem(uid = friendUid, profile = profile)
                             }
                             trySend(Result.success(items))
@@ -291,18 +389,19 @@ class SocialAcademyRepository(
                         trySend(Result.failure(err))
                     } else if (snap != null) {
                         launch {
-                            incoming = snap.documents
-                                .filter { it.getString("status") == "pending" }
-                                .map { doc ->
-                                    val fromUid = doc.getString("fromUid").orEmpty()
-                                    FriendRequestItem(
-                                        id = doc.id,
-                                        fromUid = fromUid,
-                                        toUid = uid,
-                                        status = "pending",
-                                        otherProfile = fetchPublicProfile(fromUid)
-                                    )
-                                }
+                            val pendingDocs = snap.documents.filter { it.getString("status") == "pending" }
+                            val fromUids = pendingDocs.mapNotNull { it.getString("fromUid")?.takeIf(String::isNotBlank) }.distinct()
+                            val profilesByUid = profileCache.getMany(fromUids) { fetchPublicProfileFromStore(it) }
+                            incoming = pendingDocs.map { doc ->
+                                val fromUid = doc.getString("fromUid").orEmpty()
+                                FriendRequestItem(
+                                    id = doc.id,
+                                    fromUid = fromUid,
+                                    toUid = uid,
+                                    status = "pending",
+                                    otherProfile = profilesByUid[fromUid]
+                                )
+                            }
                             emitCombined()
                         }
                     }
@@ -316,18 +415,19 @@ class SocialAcademyRepository(
                         trySend(Result.failure(err))
                     } else if (snap != null) {
                         launch {
-                            outgoing = snap.documents
-                                .filter { it.getString("status") == "pending" }
-                                .map { doc ->
-                                    val toUid = doc.getString("toUid").orEmpty()
-                                    FriendRequestItem(
-                                        id = doc.id,
-                                        fromUid = uid,
-                                        toUid = toUid,
-                                        status = "pending",
-                                        otherProfile = fetchPublicProfile(toUid)
-                                    )
-                                }
+                            val pendingDocs = snap.documents.filter { it.getString("status") == "pending" }
+                            val toUids = pendingDocs.mapNotNull { it.getString("toUid")?.takeIf(String::isNotBlank) }.distinct()
+                            val profilesByUid = profileCache.getMany(toUids) { fetchPublicProfileFromStore(it) }
+                            outgoing = pendingDocs.map { doc ->
+                                val toUid = doc.getString("toUid").orEmpty()
+                                FriendRequestItem(
+                                    id = doc.id,
+                                    fromUid = uid,
+                                    toUid = toUid,
+                                    status = "pending",
+                                    otherProfile = profilesByUid[toUid]
+                                )
+                            }
                             emitCombined()
                         }
                     }
@@ -353,9 +453,11 @@ class SocialAcademyRepository(
                         trySend(Result.failure(err))
                     } else if (snap != null) {
                         launch {
-                            val list = snap.documents.map { doc ->
-                                fetchPublicProfile(doc.id)
-                                    ?: PublicProfile(uid = doc.id, displayName = "مستخدم ${doc.id.take(6)}")
+                            val blockedIds = snap.documents.map { it.id }
+                            val profilesByUid = profileCache.getMany(blockedIds) { fetchPublicProfileFromStore(it) }
+                            val list = blockedIds.map { blockedUid ->
+                                profilesByUid[blockedUid]
+                                    ?: PublicProfile(uid = blockedUid, displayName = blockedUid.take(8))
                             }
                             trySend(Result.success(list))
                         }
@@ -411,6 +513,19 @@ class SocialAcademyRepository(
         )
     }
 
+    suspend fun cancelFriendRequest(requestId: String): Result<Unit> = safeFirestoreResult(
+        op = OperationType.UPDATE,
+        path = "friendRequests/$requestId"
+    ) {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(requestId)) { "معرّف الطلب غير صالح" }
+        apiClient.postWithTokenRefresh(
+            path = "/api/v1/friends/requests/cancel",
+            payloadJson = gson.toJson(mapOf("requestId" to requestId)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+    }
+
     suspend fun removeFriend(friendUid: String): Result<Unit> = safeFirestoreResult(
         op = OperationType.DELETE,
         path = "users/friends/$friendUid"
@@ -461,8 +576,11 @@ class SocialAcademyRepository(
         var registration: ListenerRegistration? = null
         try {
             val uid = requireUid()
+            val minValidExpiry = com.google.firebase.Timestamp(
+                java.util.Date(System.currentTimeMillis() + 60_000L)
+            )
             registration = firestore.collection("users").document(uid).collection("statuses")
-                .whereEqualTo("ownerUid", uid)
+                .whereGreaterThan("expiresAt", minValidExpiry)
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
                         handleFirestoreError(err, OperationType.LIST, "users/$uid/statuses")
@@ -474,7 +592,7 @@ class SocialAcademyRepository(
                             StatusItem(
                                 id = doc.id,
                                 ownerUid = uid,
-                                displayName = "حالتي",
+                                displayName = "",
                                 text = doc.getString("text").orEmpty(),
                                 mediaPath = doc.getString("mediaPath"),
                                 expiresAtMillis = doc.getTimestamp("expiresAt")?.toDate()?.time ?: 0L,
@@ -496,7 +614,7 @@ class SocialAcademyRepository(
     }
 
     fun observeFriendStatuses(): Flow<Result<List<StatusItem>>> = callbackFlow {
-        val statusRegistrations = mutableListOf<ListenerRegistration>()
+        val statusRegistrations = mutableMapOf<String, ListenerRegistration>()
         var friendsReg: ListenerRegistration? = null
         val byFriend = mutableMapOf<String, List<StatusItem>>()
 
@@ -509,23 +627,39 @@ class SocialAcademyRepository(
                         trySend(Result.failure(err))
                         return@addSnapshotListener
                     }
-                    statusRegistrations.forEach { it.remove() }
-                    statusRegistrations.clear()
-                    byFriend.clear()
 
                     val friendIds = snap?.documents
                         ?.filter { it.getString("status") == "accepted" }
                         ?.map { it.id }
+                        ?.distinct()
                         .orEmpty()
+                    val friendSet = friendIds.toSet()
+
+                    // Remove listeners only for removed friends
+                    val removedFriends = statusRegistrations.keys.filter { it !in friendSet }
+                    removedFriends.forEach { removedUid ->
+                        statusRegistrations.remove(removedUid)?.remove()
+                        byFriend.remove(removedUid)
+                    }
 
                     if (friendIds.isEmpty()) {
                         trySend(Result.success(emptyList()))
                         return@addSnapshotListener
                     }
 
-                    friendIds.forEach { friendUid ->
+                    val newFriends = friendIds.filter { it !in statusRegistrations }
+                    if (newFriends.isNotEmpty()) {
+                        launch {
+                            profileCache.getMany(newFriends) { fetchPublicProfileFromStore(it) }
+                        }
+                    }
+
+                    newFriends.forEach { friendUid ->
+                        val minValidExpiry = com.google.firebase.Timestamp(
+                            java.util.Date(System.currentTimeMillis() + 60_000L)
+                        )
                         val reg = firestore.collection("users").document(friendUid).collection("statuses")
-                            .whereArrayContains("viewerUids", uid)
+                            .whereGreaterThan("expiresAt", minValidExpiry)
                             .addSnapshotListener { statusSnap, statusErr ->
                                 if (statusErr != null) {
                                     handleFirestoreError(statusErr, OperationType.LIST, "users/$friendUid/statuses")
@@ -534,7 +668,7 @@ class SocialAcademyRepository(
                                 if (statusSnap == null) return@addSnapshotListener
                                 launch {
                                     val profile = fetchPublicProfile(friendUid)
-                                    val displayName = profile?.displayName ?: "صديق"
+                                    val displayName = profile?.displayName ?: friendUid.take(8)
                                     val nowMillis = System.currentTimeMillis()
                                     byFriend[friendUid] = statusSnap.documents.map { doc ->
                                         val createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -554,7 +688,7 @@ class SocialAcademyRepository(
                                     trySend(Result.success(merged))
                                 }
                             }
-                        statusRegistrations += reg
+                        statusRegistrations[friendUid] = reg
                     }
                 }
         } catch (e: CancellationException) {
@@ -566,7 +700,7 @@ class SocialAcademyRepository(
         }
         awaitClose {
             friendsReg?.remove()
-            statusRegistrations.forEach { it.remove() }
+            statusRegistrations.values.forEach { it.remove() }
         }
     }
 
@@ -589,7 +723,7 @@ class SocialAcademyRepository(
         StatusItem(
             id = statusId,
             ownerUid = uid,
-            displayName = "حالتي",
+            displayName = "",
             text = clean,
             expiresAtMillis = expiresAtMillis,
             createdAtMillis = nowMillis
@@ -625,7 +759,7 @@ class SocialAcademyRepository(
                             val createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                             NotificationItem(
                                 id = doc.id,
-                                title = doc.getString("title") ?: "إشعار IMI",
+                                title = doc.getString("title")?.takeIf { it.isNotBlank() } ?: "IMI",
                                 body = doc.getString("body") ?: "",
                                 type = doc.getString("type") ?: "info",
                                 read = doc.getTimestamp("readAt") != null,
@@ -666,39 +800,118 @@ class SocialAcademyRepository(
         path = "reels"
     ) {
         val uid = requireUid()
-        val approved = firestore.collection("reels")
-            .whereEqualTo("status", "approved")
-            .limit(20)
-            .getPreferServerWithCacheFallback()
-        val mine = firestore.collection("reels")
-            .whereEqualTo("ownerUid", uid)
-            .limit(10)
-            .getPreferServerWithCacheFallback()
-        val pending = if (includePendingForAdmin) {
-            runCatching {
+        val (approved, mine, pending) = coroutineScope {
+            val approvedDeferred = async {
                 firestore.collection("reels")
-                    .whereEqualTo("status", "pending")
+                    .whereEqualTo("status", "approved")
                     .limit(20)
                     .getPreferServerWithCacheFallback()
-            }.getOrDefault(emptyList())
-        } else emptyList()
-        (approved + mine + pending)
-            .distinctBy { it.id }
-            .mapNotNull { doc ->
-                val mediaPath = (doc.getString("storagePath") ?: doc.getString("mediaPath"))
-                    ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                ReelItem(
-                    id = doc.id,
-                    ownerUid = doc.getString("ownerUid").orEmpty(),
-                    caption = doc.getString("caption").orEmpty(),
-                    mediaPath = mediaPath,
-                    status = doc.getString("status") ?: "approved",
-                    likesCount = (doc.getLong("likesCount") ?: 0L).toInt(),
-                    commentsCount = (doc.getLong("commentsCount") ?: 0L).toInt(),
-                    viewsCount = (doc.getLong("viewsCount") ?: 0L).toInt(),
-                    durationSec = (doc.getLong("durationSec") ?: 0L).toInt()
-                )
             }
+            val mineDeferred = async {
+                firestore.collection("reels")
+                    .whereEqualTo("ownerUid", uid)
+                    .limit(10)
+                    .getPreferServerWithCacheFallback()
+            }
+            val pendingDeferred: Deferred<List<DocumentSnapshot>>? = if (includePendingForAdmin) {
+                async {
+                    runCatching {
+                        firestore.collection("reels")
+                            .whereEqualTo("status", "pending")
+                            .limit(20)
+                            .getPreferServerWithCacheFallback()
+                    }.getOrDefault(emptyList())
+                }
+            } else {
+                null
+            }
+            Triple(
+                approvedDeferred.await(),
+                mineDeferred.await(),
+                pendingDeferred?.await().orEmpty()
+            )
+        }
+        val docs = (approved + mine + pending).distinctBy { it.id }
+        delegate.enrichReelsWithUserState(uid, docs)
+    }
+
+    suspend fun toggleReelLike(reelId: String): Result<Pair<Boolean, Int>> = safeFirestoreResult(
+        op = OperationType.UPDATE,
+        path = "reels/$reelId/likes"
+    ) {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(reelId)) { "معرّف المقطع غير صالح." }
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/like",
+            payloadJson = gson.toJson(mapOf("reelId" to reelId)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        val liked = data.get("liked")?.asBoolean == true
+        val likesCount = (data.get("likesCount")?.asInt ?: 0).coerceAtLeast(0)
+        liked to likesCount
+    }
+
+    suspend fun addReelComment(reelId: String, text: String): Result<Int> = safeFirestoreResult(
+        op = OperationType.CREATE,
+        path = "reels/$reelId/comments"
+    ) {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(reelId)) { "معرّف المقطع غير صالح." }
+        val clean = text.trim()
+        require(clean.isNotEmpty() && clean.length <= 400) { "التعليق يجب أن يكون بين حرف واحد و400 حرف." }
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/comment",
+            payloadJson = gson.toJson(mapOf("reelId" to reelId, "text" to clean)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        (data.get("commentsCount")?.asInt ?: 0).coerceAtLeast(0)
+    }
+
+    fun observeReelComments(reelId: String): Flow<List<ReelComment>> = delegate.observeReelComments(reelId)
+
+    suspend fun recordReelView(reelId: String): Result<Int> = safeFirestoreResult(
+        op = OperationType.CREATE,
+        path = "reels/$reelId/views"
+    ) {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(reelId)) { "معرّف المقطع غير صالح." }
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/view",
+            payloadJson = gson.toJson(mapOf("reelId" to reelId)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        (data.get("viewsCount")?.asInt ?: 0).coerceAtLeast(0)
+    }
+
+    suspend fun reportReel(reelId: String, reason: String): Result<Unit> = safeFirestoreResult(
+        op = OperationType.CREATE,
+        path = "contentReports"
+    ) {
+        requireUid()
+        require(InputSanitizer.isSafeDocumentId(reelId)) { "معرّف المقطع غير صالح." }
+        val clean = reason.trim()
+        require(clean.length in 3..400) { "سبب البلاغ يجب أن يكون بين 3 و400 حرف." }
+        apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/report",
+            payloadJson = gson.toJson(mapOf("reelId" to reelId, "reason" to clean)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+    }
+
+    suspend fun toggleFollowCreator(targetUid: String): Result<Pair<Boolean, Int>> = safeFirestoreResult(
+        op = OperationType.UPDATE,
+        path = "users/following/$targetUid"
+    ) {
+        val uid = requireUid()
+        require(InputSanitizer.isSafeDocumentId(targetUid) && targetUid != uid) { "معرّف المبدع غير صالح." }
+        val data = apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/follow",
+            payloadJson = gson.toJson(mapOf("targetUid" to targetUid)),
+            fetchToken = { force -> fetchIdToken(force) }
+        )
+        val following = data.get("following")?.asBoolean == true
+        val followersCount = (data.get("followersCount")?.asInt ?: 0).coerceAtLeast(0)
+        following to followersCount
     }
 
     suspend fun reviewReel(reelId: String, approved: Boolean, note: String = ""): Result<Unit> = safeFirestoreResult(
@@ -720,13 +933,290 @@ class SocialAcademyRepository(
         )
     }
 
+    suspend fun checkReelsUploadAvailability(): Boolean = apiClient.fetchReelsUploadAvailable()
+
     suspend fun uploadAndSubmitReel(
         videoUri: Uri,
         contentType: String,
-        caption: String
-    ): Result<String> = Result.failure(
-        UnsupportedOperationException("رفع مقاطع Reels عبر التخزين السحابي غير متاح حالياً.")
+        caption: String,
+        onProgress: (Float) -> Unit = {}
+    ): Result<String> = safeFirestoreResult(
+        op = OperationType.CREATE,
+        path = "reels"
+    ) {
+        if (!apiClient.isConfigured()) {
+            throw UnsupportedOperationException("رفع مقاطع Reels عبر التخزين السحابي غير متاح حالياً.")
+        }
+        requireUid()
+        val context = appContext ?: runCatching { firestore.app.applicationContext }.getOrNull()
+            ?: throw IOException("تعذر الوصول إلى سياق الجهاز لقراءة ملف الفيديو.")
+        executeReelUploadPipeline(
+            context = context,
+            videoUri = videoUri,
+            contentType = contentType,
+            caption = caption,
+            fetchToken = { force -> fetchIdToken(force) },
+            onProgress = onProgress
+        )
+    }
+
+    internal suspend fun executeReelUploadPipeline(
+        context: Context,
+        videoUri: Uri,
+        contentType: String,
+        caption: String,
+        fetchToken: suspend (Boolean) -> String?,
+        onProgress: (Float) -> Unit = {}
+    ): String {
+        val cleanCaption = caption.trim().take(300)
+        val rawMime = contentType.lowercase().trim()
+        val serverContentType = when (rawMime) {
+            "video/webm" -> "video/webm"
+            else -> "video/mp4"
+        }
+        val uploadPartMime = when (rawMime) {
+            "video/webm", "video/mp4", "video/quicktime", "video/3gpp" -> rawMime
+            else -> serverContentType
+        }
+
+        val source = withContext(Dispatchers.IO) {
+            inspectReelSource(context, videoUri, serverContentType)
+        }
+        val reelId = UUID.randomUUID().toString().replace("-", "")
+        onProgress(0.02f)
+
+        // 1. Register upload intent & obtain signed upload parameters from Next.js server
+        val preparePayload = gson.toJson(
+            mapOf(
+                "reelId" to reelId,
+                "caption" to cleanCaption,
+                "contentType" to serverContentType
+            )
+        )
+        val prepareResponse = apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/prepare",
+            payloadJson = preparePayload,
+            fetchToken = fetchToken
+        )
+        val storagePath = prepareResponse.get("storagePath")?.takeIf { !it.isJsonNull }?.asString.orEmpty()
+        val uploadUrl = prepareResponse.get("uploadUrl")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val uploadParams = prepareResponse.get("uploadParams")?.takeIf { it.isJsonObject }?.asJsonObject
+
+        // 2. Ensure cloud upload target is enabled and HTTPS
+        if (uploadUrl.isBlank() || uploadParams == null) {
+            throw ImiApiException(
+                message = "رفع مقاطع Reels عبر Cloudinary غير مفعّل حالياً على الخادم.",
+                statusCode = 409
+            )
+        }
+        val parsedUploadUrl = uploadUrl.toHttpUrlOrNull()
+            ?.takeIf { it.isHttps }
+            ?: throw ImiApiException("عنوان الرفع السحابي غير صالح.", statusCode = 409)
+
+        val apiKey = uploadParams.get("apiKey")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val timestamp = uploadParams.get("timestamp")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val folder = uploadParams.get("folder")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val publicId = uploadParams.get("publicId")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val signature = uploadParams.get("signature")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        if (apiKey.isBlank() || timestamp.isBlank() || folder.isBlank() || publicId.isBlank() || signature.isBlank()) {
+            throw ImiApiException("بيانات التوقيع السحابي لرفع الفيديو غير مكتملة.", statusCode = 409)
+        }
+
+        // 3. Stream multipart binary upload to Cloudinary with live progress & coroutine cancellation
+        val activeCoroutineContext = kotlin.coroutines.coroutineContext
+        val fileMediaType = uploadPartMime.toMediaType()
+        val streamingFileBody = object : RequestBody() {
+            override fun contentType(): MediaType = fileMediaType
+            override fun contentLength(): Long = source.sizeBytes
+            override fun isOneShot(): Boolean = true
+
+            override fun writeTo(sink: BufferedSink) {
+                val input = context.contentResolver.openInputStream(videoUri)
+                    ?: throw IOException("تعذر فتح ملف الفيديو للقراءة من الجهاز.")
+                input.use { stream ->
+                    val buffer = ByteArray(DEFAULT_UPLOAD_CHUNK_BYTES)
+                    var totalSent = 0L
+                    var lastEmitted = 0.02f
+                    val expectedTotal = source.sizeBytes.coerceAtLeast(1L)
+                    while (true) {
+                        if (!activeCoroutineContext.isActive || Thread.currentThread().isInterrupted) {
+                            throw CancellationException("تم إلغاء رفع الفيديو.")
+                        }
+                        val read = stream.read(buffer)
+                        if (read <= 0) break
+                        sink.write(buffer, 0, read)
+                        totalSent += read
+                        val fraction = (totalSent.toFloat() / expectedTotal.toFloat()).coerceIn(0f, 1f)
+                        val mapped = 0.05f + 0.90f * fraction
+                        if (mapped - lastEmitted >= 0.01f || totalSent >= expectedTotal) {
+                            lastEmitted = mapped
+                            onProgress(mapped)
+                        }
+                    }
+                    if (totalSent <= 0L) {
+                        throw IOException("ملف الفيديو فارغ أو غير صالح للرفع.")
+                    }
+                }
+            }
+        }
+
+        val multipartBody = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("api_key", apiKey)
+            .addFormDataPart("timestamp", timestamp)
+            .addFormDataPart("folder", folder)
+            .addFormDataPart("public_id", publicId)
+            .addFormDataPart("signature", signature)
+            .addFormDataPart("file", source.fileName, streamingFileBody)
+            .build()
+
+        val uploadRequest = Request.Builder()
+            .url(parsedUploadUrl)
+            .post(multipartBody)
+            .build()
+
+        val client = uploadHttpClient ?: defaultMediaUploadHttpClient
+        val uploadBodyText = withContext(Dispatchers.IO) {
+            suspendCancellableCoroutine<String> { cont ->
+                val call = client.newCall(uploadRequest)
+                cont.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (cont.isActive) {
+                            cont.resumeWithException(
+                                ImiApiException(
+                                    message = "تعذر رفع الفيديو؛ تحقق من الاتصال ثم أعد المحاولة.",
+                                    isServerUnavailable = true,
+                                    cause = e
+                                )
+                            )
+                        }
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        response.use { res ->
+                            val rawBody = res.body?.string().orEmpty()
+                            if (!res.isSuccessful) {
+                                if (cont.isActive) {
+                                    cont.resumeWithException(
+                                        ImiApiException(
+                                            message = "فشل رفع الفيديو إلى Cloudinary (HTTP ${res.code}).",
+                                            statusCode = res.code,
+                                            isServerUnavailable = res.code >= 500
+                                        )
+                                    )
+                                }
+                            } else if (cont.isActive) {
+                                cont.resume(rawBody)
+                            }
+                        }
+                    }
+                })
+            }
+        }
+
+        val uploadJson = runCatching { JsonParser.parseString(uploadBodyText).asJsonObject }.getOrNull()
+        val secureUrl = uploadJson?.get("secure_url")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+        val parsedSecureUrl = secureUrl.toHttpUrlOrNull()
+        if (secureUrl.isBlank() || parsedSecureUrl == null || !parsedSecureUrl.isHttps) {
+            throw ImiApiException("لم يُرجع مزود التخزين رابط فيديو HTTPS صالحاً.", statusCode = 502)
+        }
+
+        onProgress(0.97f)
+
+        // 4. Finalize submission on Next.js server with the verified Cloudinary secure_url
+        val submitPayload = gson.toJson(
+            mapOf(
+                "reelId" to reelId,
+                "caption" to cleanCaption,
+                "contentType" to serverContentType,
+                "storagePath" to storagePath,
+                "videoUrl" to secureUrl
+            )
+        )
+        apiClient.postWithTokenRefresh(
+            path = "/api/v1/reels/submit",
+            payloadJson = submitPayload,
+            fetchToken = fetchToken
+        )
+        onProgress(1.0f)
+        return reelId
+    }
+
+    private data class ReelUploadSource(
+        val fileName: String,
+        val sizeBytes: Long
     )
+
+    private fun inspectReelSource(context: Context, uri: Uri, defaultMime: String): ReelUploadSource {
+        val resolver = context.contentResolver
+        var fileName = uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty()
+        var sizeBytes = -1L
+
+        runCatching {
+            resolver.query(
+                uri,
+                arrayOf(
+                    android.provider.OpenableColumns.DISPLAY_NAME,
+                    android.provider.OpenableColumns.SIZE
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                    if (nameIdx >= 0) {
+                        cursor.getString(nameIdx)?.trim()?.takeIf { it.isNotEmpty() }?.let { fileName = it }
+                    }
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                        sizeBytes = cursor.getLong(sizeIdx)
+                    }
+                }
+            }
+        }
+
+        if (sizeBytes <= 0L) {
+            runCatching {
+                resolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                    if (afd.length > 0L) sizeBytes = afd.length
+                }
+            }
+        }
+
+        val maxBytes = com.walid.chat.core.MediaUploadManager.MAX_VIDEO_BYTES
+        if (sizeBytes <= 0L) {
+            val stream = resolver.openInputStream(uri)
+                ?: throw IOException("تعذر قراءة ملف الفيديو من الجهاز.")
+            stream.use { input ->
+                val buf = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > maxBytes) {
+                        throw IllegalArgumentException("حجم الفيديو يتجاوز الحد الأقصى المسموح (100 ميغابايت).")
+                    }
+                }
+                sizeBytes = total
+            }
+        }
+
+        if (sizeBytes <= 0L) {
+            throw IOException("تعذر قراءة ملف الفيديو أو أن حجمه فارغ.")
+        }
+        if (sizeBytes > maxBytes) {
+            throw IllegalArgumentException("حجم الفيديو يتجاوز الحد الأقصى المسموح (100 ميغابايت).")
+        }
+
+        val fallbackName = if (defaultMime == "video/webm") "reel.webm" else "reel.mp4"
+        return ReelUploadSource(
+            fileName = fileName.ifBlank { fallbackName },
+            sizeBytes = sizeBytes
+        )
+    }
 
     suspend fun deleteOwnReel(reelId: String): Result<Unit> = safeFirestoreResult(
         op = OperationType.DELETE,
@@ -734,7 +1224,15 @@ class SocialAcademyRepository(
     ) {
         requireUid()
         require(InputSanitizer.isSafeDocumentId(reelId)) { "معرّف المقطع غير صالح." }
-        firestore.collection("reels").document(reelId).delete().await()
+        if (apiClient.isConfigured()) {
+            apiClient.postWithTokenRefresh(
+                path = "/api/v1/reels/delete",
+                payloadJson = gson.toJson(mapOf("reelId" to reelId)),
+                fetchToken = { force -> fetchIdToken(force) }
+            )
+        } else {
+            firestore.collection("reels").document(reelId).delete().await()
+        }
     }
 
     fun observeOwnTeacherApplication(): Flow<Result<TeacherApplicationItem?>> = callbackFlow {
@@ -1195,7 +1693,34 @@ class SocialAcademyRepository(
 
     // endregion
 
-    private suspend fun fetchPublicProfile(uid: String): PublicProfile? {
+    private suspend fun ensurePublicProfileExists(uid: String, displayName: String, city: String) {
+        runCatching {
+            val cleanName = displayName.trim().take(60)
+            if (cleanName.length < 2) return
+            val publicRef = firestore.collection("publicProfiles").document(uid)
+            val existing = publicRef.getPreferServerWithCacheFallback()
+            if (existing == null || !existing.exists() || existing.getString("displayName").isNullOrBlank()) {
+                val payload = mapOf(
+                    "uid" to uid,
+                    "displayName" to cleanName,
+                    "city" to city.trim().take(80),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                publicRef.set(payload).await()
+            }
+        }
+    }
+
+    suspend fun fetchPublicProfile(uid: String): PublicProfile? {
+        if (uid.isBlank()) return null
+        when (val cached = profileCache.getIfFresh(uid)) {
+            is PublicProfileCache.LookupResult.Hit -> return cached.profile
+            PublicProfileCache.LookupResult.Miss -> Unit
+        }
+        return fetchPublicProfileFromStore(uid).also { profileCache.put(uid, it) }
+    }
+
+    private suspend fun fetchPublicProfileFromStore(uid: String): PublicProfile? {
         if (uid.isBlank()) return null
         return try {
             val snap = firestore.collection("publicProfiles")
@@ -1208,7 +1733,9 @@ class SocialAcademyRepository(
                 uid = uid,
                 displayName = name,
                 photoPath = snap.getString("photoPath"),
-                city = snap.getString("city")
+                city = snap.getString("city"),
+                username = snap.getString("username")?.takeIf { it.isNotBlank() },
+                followersCount = (snap.getLong("followersCount") ?: 0L).toInt().coerceAtLeast(0)
             )
         } catch (e: CancellationException) {
             throw e
@@ -1276,14 +1803,25 @@ class SocialAcademyRepository(
     }
 
     companion object {
+        private const val DEFAULT_UPLOAD_CHUNK_BYTES = 32 * 1024
+
+        private val defaultMediaUploadHttpClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(180, TimeUnit.SECONDS)
+                .readTimeout(120, TimeUnit.SECONDS)
+                .build()
+        }
+
         fun create(context: Context): SocialAcademyRepository {
             val appContext = context.applicationContext
             check(FirebaseApp.getApps(appContext).isNotEmpty()) {
                 "Firebase غير مهيأ. أضف google-services.json لتطبيق com.walid.chat."
             }
             return SocialAcademyRepository(
-                FirebaseAuth.getInstance(),
-                com.walid.chat.core.FirestoreProvider.get(appContext)
+                auth = FirebaseAuth.getInstance(),
+                firestore = com.walid.chat.core.FirestoreProvider.get(appContext),
+                appContext = appContext
             )
         }
     }

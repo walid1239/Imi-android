@@ -3,10 +3,9 @@ package com.walid.chat.ui
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -70,6 +70,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.walid.chat.core.InputSanitizer
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.SharedLocationPayload
 import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.FriendItem
@@ -109,7 +110,6 @@ internal fun ChatDateDivider(label: String) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatMessageBubble(
     msg: ChatMessage,
@@ -126,6 +126,7 @@ internal fun ChatMessageBubble(
     onOpenLocation: (String) -> Unit,
     onRetryFailed: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val bubbleColor = if (isMine) Teal else ImiSurface
     val bubbleTextColor = if (isMine) Color.White else TextPrimary
     val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.8f) else TextMuted
@@ -156,13 +157,15 @@ internal fun ChatMessageBubble(
             tonalElevation = if (isMine) 0.dp else 1.dp,
             modifier = Modifier
                 .widthIn(max = 290.dp)
-                .combinedClickable(
-                    onClick = { /* normal tap */ },
-                    onLongClick = onLongClick
-                )
+                .pointerInput(onLongClick) {
+                    detectTapGestures(onLongPress = { onLongClick() })
+                }
                 .testTag("chat_bubble_${msg.clientMessageId ?: msg.id}")
         ) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 if (!msg.replyToText.isNullOrBlank()) {
                     Surface(
                         color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
@@ -182,7 +185,7 @@ internal fun ChatMessageBubble(
                             Spacer(Modifier.width(6.dp))
                             Column {
                                 Text(
-                                    text = msg.replyToSender ?: "رسالة سابقة",
+                                    text = msg.replyToSender ?: strings.chatRoomReplyLabel,
                                     color = if (isMine) Color.White else Teal,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
@@ -199,48 +202,83 @@ internal fun ChatMessageBubble(
                     }
                 }
 
-                if (msg.type == "image" && downloadedUrl != null) {
-                    AsyncImage(
-                        model = downloadedUrl,
-                        contentDescription = "صورة مرسلة",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 200.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                } else if (msg.type == "audio" && downloadedUrl != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onToggleAudio(downloadedUrl) }) {
-                            Icon(
-                                imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                contentDescription = "تشغيل رسالة صوتية",
-                                tint = bubbleTextColor
+                when (msg.type) {
+                    "image" -> {
+                        if (downloadedUrl != null) {
+                            AsyncImage(
+                                model = downloadedUrl,
+                                contentDescription = strings.attachMedia,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 200.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                        } else {
+                            UnavailableAttachmentBadge(
+                                label = strings.attachMedia,
+                                subtitle = strings.attachmentUnavailableLabel,
+                                isMine = isMine,
+                                tagId = msg.clientMessageId ?: msg.id
                             )
                         }
-                        Text("رسالة صوتية", color = bubbleTextColor, fontSize = 13.sp)
                     }
-                } else if (msg.type == "video") {
-                    if (downloadedUrl != null) {
-                        TextButton(
-                            onClick = { onPlayVideo(msg.fileName ?: "فيديو مرفق", downloadedUrl) }
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = "تشغيل الفيديو", tint = bubbleTextColor)
-                            Spacer(Modifier.size(4.dp))
-                            Text("تشغيل: ${msg.fileName ?: "فيديو مرفق"}", color = bubbleTextColor, fontSize = 13.sp)
+                    "audio" -> {
+                        if (downloadedUrl != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { onToggleAudio(downloadedUrl) }) {
+                                    Icon(
+                                        imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                        contentDescription = strings.voiceMessageLabel,
+                                        tint = bubbleTextColor
+                                    )
+                                }
+                                Text(strings.voiceMessageLabel, color = bubbleTextColor, fontSize = 13.sp)
+                            }
+                        } else {
+                            UnavailableAttachmentBadge(
+                                label = strings.voiceMessageLabel,
+                                subtitle = strings.attachmentUnavailableLabel,
+                                isMine = isMine,
+                                tagId = msg.clientMessageId ?: msg.id
+                            )
                         }
-                    } else {
-                        Text("🎬 ${msg.fileName ?: "فيديو مرفق"} (جارٍ التجهيز...)", color = bubbleTextColor, fontSize = 13.sp)
+                    }
+                    "video" -> {
+                        if (downloadedUrl != null) {
+                            TextButton(
+                                onClick = { onPlayVideo(msg.fileName ?: strings.videoAttachmentLabel, downloadedUrl) },
+                                modifier = Modifier.testTag("chat_play_video_${msg.clientMessageId ?: msg.id}")
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = strings.playPreviewBtn, tint = bubbleTextColor)
+                                Spacer(Modifier.size(4.dp))
+                                Text(msg.fileName ?: strings.videoAttachmentLabel, color = bubbleTextColor, fontSize = 13.sp)
+                            }
+                        } else {
+                            UnavailableAttachmentBadge(
+                                label = msg.fileName?.takeIf { it.isNotBlank() } ?: strings.videoAttachmentLabel,
+                                subtitle = strings.attachmentUnavailableLabel,
+                                isMine = isMine,
+                                tagId = msg.clientMessageId ?: msg.id
+                            )
+                        }
                     }
                 }
 
+                val cleanCaption = msg.text.trim()
+                val rawMediaPath = msg.mediaPath?.trim().orEmpty()
+                val looksLikeInternalStoragePath = msg.type in setOf("image", "video", "audio") &&
+                    ((rawMediaPath.isNotEmpty() && cleanCaption == rawMediaPath) ||
+                        cleanCaption.startsWith("chats/") ||
+                        cleanCaption.startsWith("reels/") ||
+                        cleanCaption.startsWith("gs://"))
                 if (locationPayload != null) {
                     LocationBubbleCard(
                         location = locationPayload,
                         isMine = isMine,
                         onOpenMaps = { onOpenLocation(locationPayload.mapsUrl) }
                     )
-                } else if (msg.text.isNotBlank()) {
+                } else if (cleanCaption.isNotEmpty() && !looksLikeInternalStoragePath) {
                     Text(msg.text, color = bubbleTextColor, fontSize = 14.sp)
                 }
 
@@ -263,12 +301,12 @@ internal fun ChatMessageBubble(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.ErrorOutline,
-                                        contentDescription = "فشل الإرسال",
+                                        contentDescription = strings.retryBtn,
                                         tint = ErrorColor,
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Text(
-                                        text = "إعادة المحاولة",
+                                        text = strings.retryBtn,
                                         color = ErrorColor,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
@@ -278,7 +316,7 @@ internal fun ChatMessageBubble(
                             MessageDeliveryStatus.SENDING -> {
                                 Icon(
                                     imageVector = Icons.Filled.Schedule,
-                                    contentDescription = "قيد الإرسال",
+                                    contentDescription = strings.loadingLabel,
                                     tint = Color.White.copy(alpha = 0.65f),
                                     modifier = Modifier.size(13.dp)
                                 )
@@ -286,7 +324,7 @@ internal fun ChatMessageBubble(
                             else -> {
                                 Icon(
                                     imageVector = if (isDelivered || isRead) Icons.Filled.DoneAll else Icons.Filled.Done,
-                                    contentDescription = if (isRead) "مقروءة" else if (isDelivered) "وصلت" else "أُرسلت",
+                                    contentDescription = null,
                                     tint = when {
                                         isRead -> Color(0xFFA7F3D0)
                                         isDelivered -> Color.White
@@ -311,10 +349,11 @@ internal fun ChatMessageActionsDialog(
     onDeleteForMe: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ImiSurface,
-        title = { Text("خيارات الرسالة", fontWeight = FontWeight.Bold, color = TextPrimary) },
+        title = { Text(strings.edit, fontWeight = FontWeight.Bold, color = TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onReply, modifier = Modifier.fillMaxWidth()) {
@@ -324,7 +363,7 @@ internal fun ChatMessageActionsDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = Teal)
-                        Text("رد على الرسالة", color = TextPrimary)
+                        Text(strings.chatRoomReplyLabel, color = TextPrimary)
                     }
                 }
 
@@ -336,7 +375,7 @@ internal fun ChatMessageActionsDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = Blue)
-                            Text("نسخ النص", color = TextPrimary)
+                            Text(strings.profileCopyUidBtn, color = TextPrimary)
                         }
                     }
                 }
@@ -348,14 +387,14 @@ internal fun ChatMessageActionsDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = ErrorColor)
-                        Text("حذف لدي", color = ErrorColor)
+                        Text(strings.chatRoomDeleteForMe, color = ErrorColor)
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("إغلاق", color = TextMuted)
+                Text(strings.close, color = TextMuted)
             }
         }
     )
@@ -367,23 +406,24 @@ internal fun ChatAddMemberDialog(
     onAddMember: (FriendItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("إضافة عضو للمجموعة") },
+        title = { Text(strings.chatsGroupBadge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (candidates.isEmpty()) {
-                    Text("جميع أصدقائك المؤكدين موجودون بالفعل في المجموعة.", color = TextMuted, fontSize = 13.sp)
+                    Text(strings.chatsNoFriendsYet, color = TextMuted, fontSize = 13.sp)
                 } else {
                     candidates.forEach { friend ->
                         TextButton(onClick = { onAddMember(friend) }) {
-                            Text("إضافة ${friend.profile.displayName}", color = Blue)
+                            Text("${strings.add}: ${friend.profile.displayName}", color = Blue)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } }
     )
 }
 
@@ -393,6 +433,7 @@ internal fun LocationBubbleCard(
     isMine: Boolean,
     onOpenMaps: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
         shape = RoundedCornerShape(12.dp),
@@ -436,7 +477,7 @@ internal fun LocationBubbleCard(
                     fontSize = 11.sp
                 )
                 Text(
-                    text = "اضغط لفتح الموقع في الخرائط",
+                    text = strings.openInMaps,
                     color = if (isMine) Color(0xFFA7F3D0) else Blue,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp
@@ -454,13 +495,14 @@ internal fun ChatCallOptionsDialog(
     onDialPhone: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var phoneInput by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ImiSurface,
         title = {
             Text(
-                text = if (mode == "video") "مكالمة فيديو مع $contactTitle" else "مكالمة صوتية مع $contactTitle",
+                text = if (mode == "video") "${strings.videoCallTitle} • $contactTitle" else "${strings.audioCallTitle} • $contactTitle",
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -485,7 +527,7 @@ internal fun ChatCallOptionsDialog(
                         )
                         Spacer(Modifier.size(8.dp))
                         Text(
-                            text = if (mode == "video") "بدء مكالمة فيديو آمنة (WebRTC)" else "بدء مكالمة صوتية آمنة (WebRTC)",
+                            text = if (mode == "video") strings.callsVideoCallMode else strings.callsVoiceCallMode,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
@@ -493,14 +535,14 @@ internal fun ChatCallOptionsDialog(
                     HorizontalDivider(color = DividerColor.copy(alpha = 0.6f))
                 } else {
                     Text(
-                        text = "مكالمات WebRTC المباشرة متاحة داخل المحادثات الثنائية فقط. يمكنك الاتصال هاتفياً:",
+                        text = strings.webrtcNoticeDesc,
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 18.sp
                     )
                 }
                 Text(
-                    text = "أو اتصل هاتفياً بشكل مباشر إذا كان لديك رقم $contactTitle:",
+                    text = strings.directPhoneCall,
                     color = TextMuted,
                     fontSize = 12.sp,
                     lineHeight = 18.sp
@@ -508,7 +550,7 @@ internal fun ChatCallOptionsDialog(
                 OutlinedTextField(
                     value = phoneInput,
                     onValueChange = { phoneInput = it.filter { ch -> ch.isDigit() || ch == '+' }.take(18) },
-                    label = { Text("رقم الهاتف للاتصال المباشر") },
+                    label = { Text(strings.phoneOnboardingLabel) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth()
@@ -523,10 +565,10 @@ internal fun ChatCallOptionsDialog(
             ) {
                 Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(6.dp))
-                Text("اتصال بالهاتف", color = Color.White)
+                Text(strings.directPhoneCall, color = Color.White)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.close) } }
     )
 }
 
@@ -537,6 +579,7 @@ internal fun ChatVideoPlayerDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val player = remember(videoUrl) {
         ExoPlayer.Builder(context).build().apply {
             if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
@@ -568,6 +611,51 @@ internal fun ChatVideoPlayerDialog(
                     .height(240.dp)
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } }
     )
+}
+
+@Composable
+private fun UnavailableAttachmentBadge(
+    label: String,
+    subtitle: String,
+    isMine: Boolean,
+    tagId: String
+) {
+    Surface(
+        color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("chat_unavailable_attachment_$tagId")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.ErrorOutline,
+                contentDescription = subtitle,
+                tint = if (isMine) Color.White.copy(alpha = 0.9f) else TextMuted,
+                modifier = Modifier.size(18.dp)
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = label,
+                    color = if (isMine) Color.White else TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    color = if (isMine) Color.White.copy(alpha = 0.85f) else TextMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+        }
+    }
 }

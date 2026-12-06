@@ -1,0 +1,3774 @@
+{
+  "collection": "level-1ac",
+  "level": "الأولى إعدادي",
+  "levelOrder": 1,
+  "subjects": [
+    "الرياضيات",
+    "الفيزياء والكيمياء",
+    "علوم الحياة والأرض",
+    "اللغة العربية",
+    "اللغة الفرنسية",
+    "اللغة الإنجليزية"
+  ],
+  "count": 85,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u01-l01",
+      "unit": "العمليات على الأعداد الصحيحة الطبيعية والعشرية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "العمليات على الأعداد الصحيحة الطبيعية والعشرية",
+      "objectives": [
+        "فهم: العمليات على الأعداد الصحيحة الطبيعية والعشرية"
+      ],
+      "explanation": "نجمع ونطرح ونضرب ونقسم مع احترام أسبقية العمليات (الأقواس ثم الضرب والقسمة ثم الجمع والطرح). الضرب في 10 أو 100 أو 1000 يزيح الفاصلة بعدد الأصفار.",
+      "examples": [
+        "3,6×100=360 و 12,5+7,75=20,25."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 4,2+3,85.",
+          "answer": "8,05"
+        }
+      ],
+      "summary": "نجمع ونطرح ونضرب ونقسم مع احترام أسبقية العمليات (الأقواس ثم الضرب والقسمة ثم الجمع والطرح).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Opérations sur les entiers naturels et les décimaux",
+        "explanation": "On additionne, soustrait, multiplie et divise en respectant les priorités (parenthèses, puis × et ÷, puis + et −). Multiplier par 10, 100 ou 1000 décale la virgule.",
+        "examples": [
+          "3,6×100=360 et 12,5+7,75=20,25."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule 4,2+3,85.",
+            "answer": "8,05"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u02-l01",
+      "unit": "الأعداد الكسرية",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الأعداد الكسرية",
+      "objectives": [
+        "فهم: الأعداد الكسرية"
+      ],
+      "explanation": "الكسر a/b: a البسط وb المقام (غير منعدم). a/b من كمية يساوي (الكمية÷b)×a.",
+      "examples": [
+        "3/4 من 20 يساوي 15."
+      ],
+      "exercises": [
+        {
+          "question": "ما الكسر الذي يمثل 3 أجزاء من 8؟",
+          "answer": "3/8"
+        }
+      ],
+      "summary": "الكسر a/b: a البسط وb المقام (غير منعدم).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les nombres fractionnaires",
+        "explanation": "Dans la fraction a/b, a est le numérateur et b le dénominateur (non nul). a/b d'une quantité vaut (quantité÷b)×a.",
+        "examples": [
+          "3/4 de 20 égale 15."
+        ],
+        "exercises": [
+          {
+            "question": "Quelle fraction représente 3 parts sur 8 ?",
+            "answer": "3/8"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u03-l01",
+      "unit": "العمليات على الأعداد الكسرية",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "العمليات على الأعداد الكسرية",
+      "objectives": [
+        "فهم: العمليات على الأعداد الكسرية"
+      ],
+      "explanation": "لجمع وطرح كسرين لهما نفس المقام نجمع أو نطرح البسطين. وللضرب: a/b×c/d=ac/bd.",
+      "examples": [
+        "2/7+3/7=5/7."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 3/4×2/3.",
+          "answer": "1/2"
+        }
+      ],
+      "summary": "لجمع وطرح كسرين لهما نفس المقام نجمع أو نطرح البسطين.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Opérations sur les fractions",
+        "explanation": "Pour additionner ou soustraire deux fractions de même dénominateur, on opère sur les numérateurs. Pour multiplier : a/b×c/d=ac/bd.",
+        "examples": [
+          "2/7+3/7=5/7."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule 3/4×2/3.",
+            "answer": "1/2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u04-l01",
+      "unit": "الكتابات الكسرية ومقارنة الأعداد الكسرية",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الكتابات الكسرية ومقارنة الأعداد الكسرية",
+      "objectives": [
+        "فهم: الكتابات الكسرية ومقارنة الأعداد الكسرية"
+      ],
+      "explanation": "نختزل الكسر بقسمة بسطه ومقامه على نفس العدد. لمقارنة كسرين نوحد المقامين ثم نقارن البسطين.",
+      "examples": [
+        "3/5 و2/3: 9/15<10/15 إذن 3/5<2/3."
+      ],
+      "exercises": [
+        {
+          "question": "قارن 5/8 و3/4.",
+          "answer": "5/8<6/8"
+        }
+      ],
+      "summary": "نختزل الكسر بقسمة بسطه ومقامه على نفس العدد.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Écritures fractionnaires et comparaison",
+        "explanation": "On simplifie une fraction en divisant numérateur et dénominateur par un même nombre. Pour comparer deux fractions, on les met au même dénominateur.",
+        "examples": [
+          "3/5 et 2/3 : 9/15<10/15 donc 3/5<2/3."
+        ],
+        "exercises": [
+          {
+            "question": "Compare 5/8 et 3/4.",
+            "answer": "5/8<6/8"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u05-l01",
+      "unit": "الأعداد العشرية النسبية",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "الأعداد العشرية النسبية",
+      "objectives": [
+        "فهم: الأعداد العشرية النسبية"
+      ],
+      "explanation": "العدد العشري النسبي عدد عشري مسبوق بإشارة + أو −. مقابل العدد a هو −a، والمسافة إلى الصفر هي القيمة المطلقة.",
+      "examples": [
+        "مقابل 3,5 هو −3,5 والمسافة إلى الصفر للعدد −4 هي 4."
+      ],
+      "exercises": [
+        {
+          "question": "ما مقابل −7؟",
+          "answer": "7"
+        }
+      ],
+      "summary": "العدد العشري النسبي عدد عشري مسبوق بإشارة + أو −.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les nombres décimaux relatifs",
+        "explanation": "Un nombre décimal relatif est un décimal précédé de + ou −. L'opposé de a est −a ; la distance à zéro est sa valeur absolue.",
+        "examples": [
+          "L'opposé de 3,5 est −3,5 et la distance à zéro de −4 est 4."
+        ],
+        "exercises": [
+          {
+            "question": "Quel est l'opposé de −7 ?",
+            "answer": "7"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u06-l01",
+      "unit": "تقديم ومقارنة الأعداد العشرية النسبية",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "تقديم ومقارنة الأعداد العشرية النسبية",
+      "objectives": [
+        "فهم: تقديم ومقارنة الأعداد العشرية النسبية"
+      ],
+      "explanation": "كل عدد سالب أصغر من الصفر، والصفر أصغر من كل عدد موجب. بين عددين سالبين الأصغر هو الأكبر مسافة عن الصفر.",
+      "examples": [
+        "−3<−1 و−1<0."
+      ],
+      "exercises": [
+        {
+          "question": "رتب تصاعدياً: −2 و0 و−5 و1.",
+          "answer": "−5<−2<0<1"
+        }
+      ],
+      "summary": "كل عدد سالب أصغر من الصفر، والصفر أصغر من كل عدد موجب.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Comparaison des décimaux relatifs",
+        "explanation": "Tout nombre négatif est inférieur à 0, et 0 est inférieur à tout positif. Entre deux négatifs, le plus petit est le plus éloigné de zéro.",
+        "examples": [
+          "−3<−1 et −1<0."
+        ],
+        "exercises": [
+          {
+            "question": "Range dans l'ordre croissant : −2, 0, −5, 1.",
+            "answer": "−5<−2<0<1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u07-l01",
+      "unit": "جمع وطرح الأعداد العشرية النسبية",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "جمع وطرح الأعداد العشرية النسبية",
+      "objectives": [
+        "فهم: جمع وطرح الأعداد العشرية النسبية"
+      ],
+      "explanation": "لجمع عددين لهما نفس الإشارة نجمع المسافتين ونحتفظ بالإشارة. وإن اختلفت نطرح الصغرى من الكبرى ونأخذ إشارة الأبعد عن الصفر. الطرح هو جمع المقابل.",
+      "examples": [
+        "(−3)+(−4)=−7 و(−5)+8=3 و4−9=−5."
+      ],
+      "exercises": [
+        {
+          "question": "احسب (−2,5)+1,5.",
+          "answer": "−1"
+        }
+      ],
+      "summary": "لجمع عددين لهما نفس الإشارة نجمع المسافتين ونحتفظ بالإشارة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Addition et soustraction des relatifs",
+        "explanation": "Même signe : on additionne les distances et on garde le signe. Signes différents : on soustrait et on garde le signe du plus éloigné de zéro. Soustraire, c'est ajouter l'opposé.",
+        "examples": [
+          "(−3)+(−4)=−7 ; (−5)+8=3 ; 4−9=−5."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule (−2,5)+1,5.",
+            "answer": "−1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u08-l01",
+      "unit": "ضرب وقسمة الأعداد العشرية النسبية",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "ضرب وقسمة الأعداد العشرية النسبية",
+      "objectives": [
+        "فهم: ضرب وقسمة الأعداد العشرية النسبية"
+      ],
+      "explanation": "جداء عددين لهما نفس الإشارة موجب، وإشارتان مختلفتان سالب. وكذلك الخارج.",
+      "examples": [
+        "(−3)×4=−12 و(−12)÷(−4)=3."
+      ],
+      "exercises": [
+        {
+          "question": "احسب (−2)×(−5)×(−1).",
+          "answer": "−10"
+        }
+      ],
+      "summary": "جداء عددين لهما نفس الإشارة موجب، وإشارتان مختلفتان سالب.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Multiplication et division des relatifs",
+        "explanation": "Deux nombres de même signe ont un produit positif ; de signes différents, négatif. Même règle pour le quotient.",
+        "examples": [
+          "(−3)×4=−12 et (−12)÷(−4)=3."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule (−2)×(−5)×(−1).",
+            "answer": "−10"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u09-l01",
+      "unit": "القوى",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "القوى",
+      "objectives": [
+        "فهم: القوى"
+      ],
+      "explanation": "a^n جداء n عاملاً كل منها يساوي a. a^1=a و a^0=1 لكل a≠0. قوة عدد سالب بأس زوجي موجبة وبأس فردي سالبة.",
+      "examples": [
+        "2^5=32 و(−2)^3=−8 و10^3=1000."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 3^4.",
+          "answer": "81"
+        }
+      ],
+      "summary": "a^n جداء n عاملاً كل منها يساوي a.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les puissances",
+        "explanation": "a^n est le produit de n facteurs égaux à a. a^1=a et a^0=1 (a≠0). Une puissance d'un négatif est positive si l'exposant est pair, négative s'il est impair.",
+        "examples": [
+          "2^5=32, (−2)^3=−8, 10^3=1000."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule 3^4.",
+            "answer": "81"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u10-l01",
+      "unit": "المستقيم وأجزاؤه",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "المستقيم وأجزاؤه",
+      "objectives": [
+        "فهم: المستقيم وأجزاؤه"
+      ],
+      "explanation": "المستقيم لا نهائي من الجهتين. نصف المستقيم له أصل ولا نهاية له. القطعة [AB] محدودة بنقطتين وطولها AB.",
+      "examples": [
+        "النقطة O على مستقيم تحدد نصفي مستقيمين."
+      ],
+      "exercises": [
+        {
+          "question": "كم نصف مستقيم تحدده نقطة على مستقيم؟",
+          "answer": "اثنان"
+        }
+      ],
+      "summary": "المستقيم لا نهائي من الجهتين.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La droite et ses parties",
+        "explanation": "Une droite est illimitée des deux côtés. Une demi-droite a une origine. Un segment [AB] est limité par deux points et a pour longueur AB.",
+        "examples": [
+          "Un point O d'une droite détermine deux demi-droites."
+        ],
+        "exercises": [
+          {
+            "question": "Combien de demi-droites un point d'une droite détermine-t-il ?",
+            "answer": "Deux"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u11-l01",
+      "unit": "المساحات والمحيطات",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "المساحات والمحيطات",
+      "objectives": [
+        "فهم: المساحات والمحيطات"
+      ],
+      "explanation": "محيط المستطيل P=2(L+l) ومساحته A=L×l. محيط المربع 4c ومساحته c².",
+      "examples": [
+        "مستطيل 8 و5: P=26 و A=40."
+      ],
+      "exercises": [
+        {
+          "question": "مربع ضلعه 6. احسب محيطه ومساحته.",
+          "answer": "24 و36"
+        }
+      ],
+      "summary": "محيط المستطيل P=2(L+l) ومساحته A=L×l.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Aires et périmètres",
+        "explanation": "Périmètre du rectangle : P=2(L+l), aire : A=L×l. Carré : 4c et c².",
+        "examples": [
+          "Rectangle 8 sur 5 : P=26, A=40."
+        ],
+        "exercises": [
+          {
+            "question": "Un carré de côté 6. Calcule son périmètre et son aire.",
+            "answer": "24 et 36"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u12-l01",
+      "unit": "الزوايا",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "الزوايا",
+      "objectives": [
+        "فهم: الزوايا"
+      ],
+      "explanation": "الزاوية القائمة 90° والحادة أقل منها والمنفرجة أكبر منها وأقل من 180°. المتتامتان مجموعهما 90° والمتكاملتان 180°. الزاويتان المتقابلتان بالرأس متقايستان.",
+      "examples": [
+        "متممة 35° هي 55°."
+      ],
+      "exercises": [
+        {
+          "question": "ما مكملة الزاوية 120°؟",
+          "answer": "60°"
+        }
+      ],
+      "summary": "الزاوية القائمة 90° والحادة أقل منها والمنفرجة أكبر منها وأقل من 180°.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les angles",
+        "explanation": "L'angle droit mesure 90°, l'aigu moins, l'obtus plus (et moins de 180°). Complémentaires : 90° ; supplémentaires : 180°. Deux angles opposés par le sommet sont égaux.",
+        "examples": [
+          "Le complémentaire de 35° est 55°."
+        ],
+        "exercises": [
+          {
+            "question": "Quel est le supplémentaire de 120° ?",
+            "answer": "60°"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u13-l01",
+      "unit": "واسط قطعة والمتفاوتة المثلثية",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "واسط قطعة والمتفاوتة المثلثية",
+      "objectives": [
+        "فهم: واسط قطعة والمتفاوتة المثلثية"
+      ],
+      "explanation": "واسط قطعة هو المستقيم العمودي عليها في منتصفها، وكل نقطة منه تبعد بنفس المسافة عن طرفيها. المتفاوتة المثلثية: AB≤AC+CB.",
+      "examples": [
+        "لا يوجد مثلث أضلاعه 3 و4 و8 لأن 3+4<8."
+      ],
+      "exercises": [
+        {
+          "question": "M تنتمي إلى واسط [AB] و MA=5. ما MB؟",
+          "answer": "5"
+        }
+      ],
+      "summary": "واسط قطعة هو المستقيم العمودي عليها في منتصفها، وكل نقطة منه تبعد بنفس المسافة عن طرفيها.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Médiatrice d'un segment et inégalité triangulaire",
+        "explanation": "La médiatrice d'un segment est la droite perpendiculaire en son milieu ; chacun de ses points est équidistant des extrémités. Inégalité triangulaire : AB≤AC+CB.",
+        "examples": [
+          "Il n'existe pas de triangle de côtés 3, 4 et 8 car 3+4<8."
+        ],
+        "exercises": [
+          {
+            "question": "M est sur la médiatrice de [AB] et MA=5. Combien vaut MB ?",
+            "answer": "5"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u14-l01",
+      "unit": "المثلث",
+      "unitOrder": 14,
+      "order": 1,
+      "title": "المثلث",
+      "objectives": [
+        "فهم: المثلث"
+      ],
+      "explanation": "مجموع زوايا مثلث 180°. المثلث المتساوي الساقين زاويتا قاعدته متقايستان، والمتساوي الأضلاع زواياه 60°.",
+      "examples": [
+        "زاويتان 50° و60° ⇒ الثالثة 70°."
+      ],
+      "exercises": [
+        {
+          "question": "متساوي الساقين رأسه 80°. ما زاوية كل قاعدة؟",
+          "answer": "50°"
+        }
+      ],
+      "summary": "مجموع زوايا مثلث 180°.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le triangle",
+        "explanation": "La somme des angles d'un triangle est 180°. Un triangle isocèle a deux angles à la base égaux ; un équilatéral a trois angles de 60°.",
+        "examples": [
+          "Angles de 50° et 60° ⇒ le troisième vaut 70°."
+        ],
+        "exercises": [
+          {
+            "question": "Triangle isocèle de sommet 80°. Combien mesure chaque angle de base ?",
+            "answer": "50°"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u15-l01",
+      "unit": "المنصفات والارتفاعات في مثلث",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "المنصفات والارتفاعات في مثلث",
+      "objectives": [
+        "فهم: المنصفات والارتفاعات في مثلث"
+      ],
+      "explanation": "ارتفاع مثلث هو المستقيم المار من رأس والعمودي على الضلع المقابل. المنصف يقسم الزاوية إلى زاويتين متقايستين، ومنصفات المثلث تتقاطع في نقطة واحدة.",
+      "examples": [
+        "في مثلث قائم في A الارتفاع المنطلق من B هو (BA)."
+      ],
+      "exercises": [
+        {
+          "question": "ما الارتفاع المنطلق من C في مثلث قائم في A؟",
+          "answer": "(CA)"
+        }
+      ],
+      "summary": "ارتفاع مثلث هو المستقيم المار من رأس والعمودي على الضلع المقابل.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Bissectrices et hauteurs d'un triangle",
+        "explanation": "Une hauteur est la droite passant par un sommet et perpendiculaire au côté opposé. Une bissectrice partage un angle en deux angles égaux ; les trois bissectrices sont concourantes.",
+        "examples": [
+          "Dans un triangle rectangle en A, la hauteur issue de B est (BA)."
+        ],
+        "exercises": [
+          {
+            "question": "Quelle est la hauteur issue de C dans un triangle rectangle en A ?",
+            "answer": "(CA)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u16-l01",
+      "unit": "النشر والتعميل",
+      "unitOrder": 16,
+      "order": 1,
+      "title": "النشر والتعميل",
+      "objectives": [
+        "فهم: النشر والتعميل"
+      ],
+      "explanation": "خاصية التوزيع: k(a+b)=ka+kb. عكسها تعميل: ka+kb=k(a+b).",
+      "examples": [
+        "3(x+2)=3x+6."
+      ],
+      "exercises": [
+        {
+          "question": "عمّل 5x+10.",
+          "answer": "5(x+2)"
+        }
+      ],
+      "summary": "خاصية التوزيع: k(a+b)=ka+kb.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Développement et factorisation",
+        "explanation": "Distributivité : k(a+b)=ka+kb. Factoriser, c'est faire l'inverse : ka+kb=k(a+b).",
+        "examples": [
+          "3(x+2)=3x+6."
+        ],
+        "exercises": [
+          {
+            "question": "Factorise 5x+10.",
+            "answer": "5(x+2)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u17-l01",
+      "unit": "المعادلات",
+      "unitOrder": 17,
+      "order": 1,
+      "title": "المعادلات",
+      "objectives": [
+        "فهم: المعادلات"
+      ],
+      "explanation": "حل معادلة هو إيجاد قيمة المجهول التي تحقق المساواة، بإجراء نفس العملية على طرفيها.",
+      "examples": [
+        "x+4=9 ⇒ x=5 و3x=12 ⇒ x=4."
+      ],
+      "exercises": [
+        {
+          "question": "حل 2x+1=9.",
+          "answer": "x=4"
+        }
+      ],
+      "summary": "حل معادلة هو إيجاد قيمة المجهول التي تحقق المساواة، بإجراء نفس العملية على طرفيها.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les équations",
+        "explanation": "Résoudre une équation, c'est trouver la valeur de l'inconnue qui vérifie l'égalité, en faisant la même opération des deux côtés.",
+        "examples": [
+          "x+4=9 ⇒ x=5 ; 3x=12 ⇒ x=4."
+        ],
+        "exercises": [
+          {
+            "question": "Résous 2x+1=9.",
+            "answer": "x=4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u18-l01",
+      "unit": "التماثل المركزي",
+      "unitOrder": 18,
+      "order": 1,
+      "title": "التماثل المركزي",
+      "objectives": [
+        "فهم: التماثل المركزي"
+      ],
+      "explanation": "مماثل M بالنسبة لـ O هو M' بحيث O منتصف [MM']. يحافظ التماثل المركزي على المسافات والزوايا والاستقامية.",
+      "examples": [
+        "إذا كان OA=3 فإن OA'=3."
+      ],
+      "exercises": [
+        {
+          "question": "مماثلة النقطة O بالنسبة لـ O هي؟",
+          "answer": "O نفسها"
+        }
+      ],
+      "summary": "مماثل M بالنسبة لـ O هو M' بحيث O منتصف [MM'].",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La symétrie centrale",
+        "explanation": "Le symétrique de M par rapport à O est M' tel que O soit le milieu de [MM']. La symétrie centrale conserve les distances, les angles et l'alignement.",
+        "examples": [
+          "Si OA=3 alors OA'=3."
+        ],
+        "exercises": [
+          {
+            "question": "Quel est le symétrique de O par rapport à O ?",
+            "answer": "O lui-même"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u19-l01",
+      "unit": "الزوايا المكونة من متوازيين وقاطع لهما",
+      "unitOrder": 19,
+      "order": 1,
+      "title": "الزوايا المكونة من متوازيين وقاطع لهما",
+      "objectives": [
+        "فهم: الزوايا المكونة من متوازيين وقاطع لهما"
+      ],
+      "explanation": "إذا قطع مستقيم مستقيمين متوازيين فالزاويتان المتبادلتان داخلياً متقايستان والمتناظرتان متقايستان.",
+      "examples": [
+        "زاوية 70° ⇒ المتبادلة داخلياً 70°."
+      ],
+      "exercises": [
+        {
+          "question": "زاويتان متناظرتان إحداهما 65°. ما الأخرى؟",
+          "answer": "65°"
+        }
+      ],
+      "summary": "إذا قطع مستقيم مستقيمين متوازيين فالزاويتان المتبادلتان داخلياً متقايستان والمتناظرتان متقايستان.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Angles formés par deux parallèles et une sécante",
+        "explanation": "Si une sécante coupe deux parallèles, les angles alternes-internes sont égaux, ainsi que les angles correspondants.",
+        "examples": [
+          "Un angle de 70° ⇒ son alterne-interne mesure 70°."
+        ],
+        "exercises": [
+          {
+            "question": "Deux angles correspondants dont l'un mesure 65°. Combien mesure l'autre ?",
+            "answer": "65°"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u20-l01",
+      "unit": "متوازي الأضلاع",
+      "unitOrder": 20,
+      "order": 1,
+      "title": "متوازي الأضلاع",
+      "objectives": [
+        "فهم: متوازي الأضلاع"
+      ],
+      "explanation": "في متوازي الأضلاع الأضلاع المتقابلة متوازية ومتقايسة والزوايا المتقابلة متقايسة والقطران يتقاطعان في المنتصف.",
+      "examples": [
+        "AB=7 ⇒ DC=7."
+      ],
+      "exercises": [
+        {
+          "question": "ضلعاه 6 و4. ما محيطه؟",
+          "answer": "20"
+        }
+      ],
+      "summary": "في متوازي الأضلاع الأضلاع المتقابلة متوازية ومتقايسة والزوايا المتقابلة متقايسة والقطران يتقاطعان في المنتصف.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le parallélogramme",
+        "explanation": "Dans un parallélogramme, les côtés opposés sont parallèles et égaux, les angles opposés sont égaux et les diagonales se coupent en leur milieu.",
+        "examples": [
+          "AB=7 ⇒ DC=7."
+        ],
+        "exercises": [
+          {
+            "question": "Côtés 6 et 4. Quel est son périmètre ?",
+            "answer": "20"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u21-l01",
+      "unit": "الرباعيات الخاصة",
+      "unitOrder": 21,
+      "order": 1,
+      "title": "الرباعيات الخاصة",
+      "objectives": [
+        "فهم: الرباعيات الخاصة"
+      ],
+      "explanation": "المستطيل أربع زوايا قائمة وقطراه متقايسان. المعين أضلاعه الأربعة متقايسة وقطراه متعامدان. المربع مستطيل ومعين معاً.",
+      "examples": [
+        "رباعي أضلاعه متقايسة وفيه زاوية قائمة هو مربع."
+      ],
+      "exercises": [
+        {
+          "question": "ما الرباعي الذي قطراه متعامدان وأضلاعه متقايسة؟",
+          "answer": "المعين"
+        }
+      ],
+      "summary": "المستطيل أربع زوايا قائمة وقطراه متقايسان.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les quadrilatères particuliers",
+        "explanation": "Le rectangle a quatre angles droits et des diagonales égales. Le losange a quatre côtés égaux et des diagonales perpendiculaires. Le carré est à la fois rectangle et losange.",
+        "examples": [
+          "Un quadrilatère à quatre côtés égaux avec un angle droit est un carré."
+        ],
+        "exercises": [
+          {
+            "question": "Quel quadrilatère a des diagonales perpendiculaires et quatre côtés égaux ?",
+            "answer": "Le losange"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u22-l01",
+      "unit": "الدائرة",
+      "unitOrder": 22,
+      "order": 1,
+      "title": "الدائرة",
+      "objectives": [
+        "فهم: الدائرة"
+      ],
+      "explanation": "الشعاع نصف القطر، والوتر قطعة تصل نقطتين من الدائرة. محيط الدائرة 2πr ومساحة القرص πr².",
+      "examples": [
+        "r=7 ⇒ P≈44 (بـ π≈22/7)."
+      ],
+      "exercises": [
+        {
+          "question": "قطر دائرة 10. ما محيطها؟",
+          "answer": "10π≈31,4"
+        }
+      ],
+      "summary": "الشعاع نصف القطر، والوتر قطعة تصل نقطتين من الدائرة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le cercle",
+        "explanation": "Le rayon est la moitié du diamètre ; une corde relie deux points du cercle. Périmètre : 2πr ; aire du disque : πr².",
+        "examples": [
+          "r=7 ⇒ P≈44 (avec π≈22/7)."
+        ],
+        "exercises": [
+          {
+            "question": "Un cercle a pour diamètre 10. Quel est son périmètre ?",
+            "answer": "10π≈31,4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u23-l01",
+      "unit": "الموشور القائم والأسطوانة القائمة",
+      "unitOrder": 23,
+      "order": 1,
+      "title": "الموشور القائم والأسطوانة القائمة",
+      "objectives": [
+        "فهم: الموشور القائم والأسطوانة القائمة"
+      ],
+      "explanation": "حجم الموشور القائم=مساحة القاعدة×الارتفاع. حجم الأسطوانة=πr²h. المساحة الجانبية للأسطوانة=2πrh.",
+      "examples": [
+        "B=12 و h=5 ⇒ V=60."
+      ],
+      "exercises": [
+        {
+          "question": "موشور قاعدته مستطيل 3×2 وارتفاعه 4. ما حجمه؟",
+          "answer": "24"
+        }
+      ],
+      "summary": "حجم الموشور القائم=مساحة القاعدة×الارتفاع.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Prisme droit et cylindre droit",
+        "explanation": "Volume du prisme droit = aire de la base × hauteur. Volume du cylindre = πr²h ; aire latérale = 2πrh.",
+        "examples": [
+          "B=12 et h=5 ⇒ V=60."
+        ],
+        "exercises": [
+          {
+            "question": "Prisme à base rectangulaire 3×2 et de hauteur 4. Quel est son volume ?",
+            "answer": "24"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u24-l01",
+      "unit": "المستقيم المدرج والمعلم في المستوى",
+      "unitOrder": 24,
+      "order": 1,
+      "title": "المستقيم المدرج والمعلم في المستوى",
+      "objectives": [
+        "فهم: المستقيم المدرج والمعلم في المستوى"
+      ],
+      "explanation": "على مستقيم مدرج لكل نقطة أفصول. المسافة AB=|xB−xA|. أفصول منتصف [AB] هو (xA+xB)/2.",
+      "examples": [
+        "A(−2) و B(3): AB=5."
+      ],
+      "exercises": [
+        {
+          "question": "ما أفصول منتصف [AB] مع A(−2) و B(4)؟",
+          "answer": "1"
+        }
+      ],
+      "summary": "على مستقيم مدرج لكل نقطة أفصول.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Droite graduée et repère du plan",
+        "explanation": "Sur une droite graduée, chaque point a une abscisse. AB=|xB−xA|. L'abscisse du milieu de [AB] est (xA+xB)/2.",
+        "examples": [
+          "A(−2) et B(3) : AB=5."
+        ],
+        "exercises": [
+          {
+            "question": "Quelle est l'abscisse du milieu de [AB] avec A(−2) et B(4) ?",
+            "answer": "1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u25-l01",
+      "unit": "التناسبية",
+      "unitOrder": 25,
+      "order": 1,
+      "title": "التناسبية",
+      "objectives": [
+        "فهم: التناسبية"
+      ],
+      "explanation": "تكون كميتان متناسبتين إذا حصلنا على إحداهما بضرب الأخرى في عدد ثابت (معامل التناسب).",
+      "examples": [
+        "3 دفاتر بـ 12 درهماً ⇒ 5 دفاتر بـ 20 درهماً."
+      ],
+      "exercises": [
+        {
+          "question": "4 kg ثمنها 28 درهماً. ما ثمن 1 kg؟",
+          "answer": "7 دراهم"
+        }
+      ],
+      "summary": "تكون كميتان متناسبتين إذا حصلنا على إحداهما بضرب الأخرى في عدد ثابت (معامل التناسب).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La proportionnalité",
+        "explanation": "Deux grandeurs sont proportionnelles si on passe de l'une à l'autre en multipliant par un nombre constant (coefficient de proportionnalité).",
+        "examples": [
+          "3 cahiers à 12 dirhams ⇒ 5 cahiers à 20 dirhams."
+        ],
+        "exercises": [
+          {
+            "question": "4 kg coûtent 28 dirhams. Combien coûte 1 kg ?",
+            "answer": "7 dirhams"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الرياضيات",
+      "id": "math-1ac-u26-l01",
+      "unit": "الإحصاء",
+      "unitOrder": 26,
+      "order": 1,
+      "title": "الإحصاء",
+      "objectives": [
+        "فهم: الإحصاء"
+      ],
+      "explanation": "نجمع المعطيات في جدول تكرارات. معدل سلسلة=مجموع القيم÷عددها.",
+      "examples": [
+        "القيم 2 و3 و3 و5: تكرار القيمة 3 هو 2."
+      ],
+      "exercises": [
+        {
+          "question": "احسب معدل 4 و6 و8.",
+          "answer": "6"
+        }
+      ],
+      "summary": "نجمع المعطيات في جدول تكرارات.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Statistiques",
+        "explanation": "On regroupe les données dans un tableau d'effectifs. Moyenne = somme des valeurs ÷ nombre de valeurs.",
+        "examples": [
+          "Valeurs 2, 3, 3, 5 : l'effectif de 3 est 2."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule la moyenne de 4, 6 et 8.",
+            "answer": "6"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u01-l01",
+      "unit": "الماء من حولنا",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الماء من حولنا",
+      "objectives": [
+        "فهم: الماء من حولنا"
+      ],
+      "explanation": "الماء يغطي حوالي ثلاثة أرباع سطح الأرض ويوجد في الطبيعة في حالاته الثلاث.",
+      "examples": [
+        "الجليد والماء السائل وبخار الماء."
+      ],
+      "exercises": [
+        {
+          "question": "اذكر الحالات الفيزيائية الثلاث للماء.",
+          "answer": "صلبة وسائلة وغازية"
+        }
+      ],
+      "summary": "الماء يغطي حوالي ثلاثة أرباع سطح الأرض ويوجد في الطبيعة في حالاته الثلاث.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "L'eau autour de nous",
+        "explanation": "L'eau couvre environ les trois quarts de la surface de la Terre et existe dans la nature sous trois états.",
+        "examples": [
+          "Glace, eau liquide et vapeur d'eau."
+        ],
+        "exercises": [
+          {
+            "question": "Cite les trois états physiques de l'eau.",
+            "answer": "Solide, liquide, gazeux"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u02-l01",
+      "unit": "الأجسام الصلبة والسوائل والغازات",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الأجسام الصلبة والسوائل والغازات",
+      "objectives": [
+        "فهم: الأجسام الصلبة والسوائل والغازات"
+      ],
+      "explanation": "للجسم الصلب شكل خاص ثابت. السائل له حجم ثابت ويأخذ شكل الإناء. الغاز ينتشر ويشغل كل الحيز المتاح.",
+      "examples": [
+        "الحجر صلب والزيت سائل والهواء غاز."
+      ],
+      "exercises": [
+        {
+          "question": "صنف الحليب والخشب والأوكسجين.",
+          "answer": "سائل وصلب وغاز"
+        }
+      ],
+      "summary": "للجسم الصلب شكل خاص ثابت.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Solides, liquides et gaz",
+        "explanation": "Un solide a une forme propre. Un liquide a un volume fixe et prend la forme du récipient. Un gaz occupe tout l'espace disponible.",
+        "examples": [
+          "La pierre est solide, l'huile liquide, l'air gazeux."
+        ],
+        "exercises": [
+          {
+            "question": "Classe le lait, le bois et l'oxygène.",
+            "answer": "Liquide, solide, gaz"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u03-l01",
+      "unit": "الحجم",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الحجم",
+      "objectives": [
+        "فهم: الحجم"
+      ],
+      "explanation": "الحجم يقاس بالمخبار المدرج. 1 L=1 dm³ و1 mL=1 cm³.",
+      "examples": [
+        "250 mL=0,25 L."
+      ],
+      "exercises": [
+        {
+          "question": "حول 2 L إلى mL.",
+          "answer": "2000 mL"
+        }
+      ],
+      "summary": "الحجم يقاس بالمخبار المدرج.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le volume",
+        "explanation": "Le volume se mesure à l'éprouvette graduée. 1 L=1 dm³ et 1 mL=1 cm³.",
+        "examples": [
+          "250 mL=0,25 L."
+        ],
+        "exercises": [
+          {
+            "question": "Convertis 2 L en mL.",
+            "answer": "2000 mL"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u04-l01",
+      "unit": "الكتلة",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الكتلة",
+      "objectives": [
+        "فهم: الكتلة"
+      ],
+      "explanation": "الكتلة تقاس بالميزان بالكيلوغرام (kg). 1 kg=1000 g.",
+      "examples": [
+        "2,5 kg=2500 g."
+      ],
+      "exercises": [
+        {
+          "question": "حول 3,5 kg إلى g.",
+          "answer": "3500 g"
+        }
+      ],
+      "summary": "الكتلة تقاس بالميزان بالكيلوغرام (kg).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La masse",
+        "explanation": "La masse se mesure à la balance, en kilogrammes (kg). 1 kg=1000 g.",
+        "examples": [
+          "2,5 kg=2500 g."
+        ],
+        "exercises": [
+          {
+            "question": "Convertis 3,5 kg en g.",
+            "answer": "3500 g"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u05-l01",
+      "unit": "الكتلة الحجمية",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "الكتلة الحجمية",
+      "objectives": [
+        "فهم: الكتلة الحجمية"
+      ],
+      "explanation": "الكتلة الحجمية ρ=m/V. للماء ρ=1 g/cm³.",
+      "examples": [
+        "m=200 g و V=100 cm³ ⇒ ρ=2 g/cm³."
+      ],
+      "exercises": [
+        {
+          "question": "m=540 g و V=200 cm³. احسب ρ.",
+          "answer": "2,7 g/cm³"
+        }
+      ],
+      "summary": "الكتلة الحجمية ρ=m/V.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La masse volumique",
+        "explanation": "Masse volumique ρ=m/V. Pour l'eau, ρ=1 g/cm³.",
+        "examples": [
+          "m=200 g et V=100 cm³ ⇒ ρ=2 g/cm³."
+        ],
+        "exercises": [
+          {
+            "question": "m=540 g et V=200 cm³. Calcule ρ.",
+            "answer": "2,7 g/cm³"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u06-l01",
+      "unit": "الضغط والضغط الجوي",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "الضغط والضغط الجوي",
+      "objectives": [
+        "فهم: الضغط والضغط الجوي"
+      ],
+      "explanation": "الضغط الجوي ينتج عن وزن الهواء ويقاس بالبارومتر. على مستوى البحر يساوي حوالي 1013 hPa.",
+      "examples": [
+        "يتناقص الضغط الجوي بالارتفاع."
+      ],
+      "exercises": [
+        {
+          "question": "بأي جهاز نقيس الضغط الجوي؟",
+          "answer": "بالبارومتر"
+        }
+      ],
+      "summary": "الضغط الجوي ينتج عن وزن الهواء ويقاس بالبارومتر.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Pression et pression atmosphérique",
+        "explanation": "La pression atmosphérique est due au poids de l'air ; on la mesure avec un baromètre. Au niveau de la mer, elle vaut environ 1013 hPa.",
+        "examples": [
+          "La pression diminue avec l'altitude."
+        ],
+        "exercises": [
+          {
+            "question": "Avec quel appareil mesure-t-on la pression atmosphérique ?",
+            "answer": "Un baromètre"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u07-l01",
+      "unit": "الحرارة وتغيرات الحالة الفيزيائية للمادة",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الحرارة وتغيرات الحالة الفيزيائية للمادة",
+      "objectives": [
+        "فهم: الحرارة وتغيرات الحالة الفيزيائية للمادة"
+      ],
+      "explanation": "للماء النقي درجة تجمد 0°C ودرجة غليان 100°C تحت الضغط الجوي العادي. وتبقى درجة الحرارة ثابتة أثناء تغير الحالة.",
+      "examples": [
+        "انصهار الجليد يتم عند 0°C."
+      ],
+      "exercises": [
+        {
+          "question": "ما درجة غليان الماء النقي؟",
+          "answer": "100°C"
+        }
+      ],
+      "summary": "للماء النقي درجة تجمد 0°C ودرجة غليان 100°C تحت الضغط الجوي العادي.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Chaleur et changements d'état",
+        "explanation": "L'eau pure gèle à 0 °C et bout à 100 °C sous pression normale. La température reste constante pendant le changement d'état.",
+        "examples": [
+          "La fusion de la glace a lieu à 0 °C."
+        ],
+        "exercises": [
+          {
+            "question": "À quelle température l'eau pure bout-elle ?",
+            "answer": "100 °C"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u08-l01",
+      "unit": "الخلائط",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "الخلائط",
+      "objectives": [
+        "فهم: الخلائط"
+      ],
+      "explanation": "الخليط المتجانس لا نميز مكوناته بالعين المجردة، وغير المتجانس نميزها.",
+      "examples": [
+        "ماء+ملح متجانس."
+      ],
+      "exercises": [
+        {
+          "question": "هل خليط ماء وزيت متجانس؟",
+          "answer": "لا، غير متجانس"
+        }
+      ],
+      "summary": "الخليط المتجانس لا نميز مكوناته بالعين المجردة، وغير المتجانس نميزها.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les mélanges",
+        "explanation": "Dans un mélange homogène on ne distingue pas les constituants à l'œil nu ; dans un mélange hétérogène, on les distingue.",
+        "examples": [
+          "Eau + sel : mélange homogène."
+        ],
+        "exercises": [
+          {
+            "question": "Un mélange d'eau et d'huile est-il homogène ?",
+            "answer": "Non, hétérogène"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u09-l01",
+      "unit": "الذوبان في الماء",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "الذوبان في الماء",
+      "objectives": [
+        "فهم: الذوبان في الماء"
+      ],
+      "explanation": "المذيب هو السائل الذي يذيب (الماء)، والمذاب هو الجسم الذي ينحل (الملح). الخليط الناتج محلول. المحلول المشبع لا يذيب مزيداً من المذاب.",
+      "examples": [
+        "السكر في الماء: السكر مذاب والماء مذيب."
+      ],
+      "exercises": [
+        {
+          "question": "في ماء مالح ما المذاب؟",
+          "answer": "الملح"
+        }
+      ],
+      "summary": "المذيب هو السائل الذي يذيب (الماء)، والمذاب هو الجسم الذي ينحل (الملح).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Dissolution dans l'eau",
+        "explanation": "Le solvant dissout (l'eau), le soluté est dissous (le sel). On obtient une solution. Une solution saturée ne dissout plus de soluté.",
+        "examples": [
+          "Sucre dans l'eau : le sucre est le soluté."
+        ],
+        "exercises": [
+          {
+            "question": "Dans l'eau salée, quel est le soluté ?",
+            "answer": "Le sel"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u10-l01",
+      "unit": "فصل مكونات خليط",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "فصل مكونات خليط",
+      "objectives": [
+        "فهم: فصل مكونات خليط"
+      ],
+      "explanation": "الترشيح يفصل صلباً عن سائل، والترويق يفصل سائلين غير ممتزجين، والتبخير يفصل المذاب عن المذيب، والتقطير يفصل مكونات سائلة.",
+      "examples": [
+        "ماء+رمل: نفصلهما بالترشيح."
+      ],
+      "exercises": [
+        {
+          "question": "كيف نفصل ماء عن زيت؟",
+          "answer": "بالترويق"
+        }
+      ],
+      "summary": "الترشيح يفصل صلباً عن سائل، والترويق يفصل سائلين غير ممتزجين، والتبخير يفصل المذاب عن المذيب، والتقطير يفصل مكونات سائلة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Séparation des constituants d'un mélange",
+        "explanation": "La filtration sépare un solide d'un liquide, la décantation deux liquides non miscibles, l'évaporation le soluté du solvant, la distillation des liquides.",
+        "examples": [
+          "Eau + sable : filtration."
+        ],
+        "exercises": [
+          {
+            "question": "Comment sépare-t-on l'eau et l'huile ?",
+            "answer": "Par décantation"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u11-l01",
+      "unit": "الجسم الخالص ومميزاته",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "الجسم الخالص ومميزاته",
+      "objectives": [
+        "فهم: الجسم الخالص ومميزاته"
+      ],
+      "explanation": "الجسم الخالص مكون من نوع واحد من المادة وله خصائص ثابتة كدرجة الغليان.",
+      "examples": [
+        "الماء المقطر جسم خالص."
+      ],
+      "exercises": [
+        {
+          "question": "هل ماء الحنفية جسم خالص؟",
+          "answer": "لا، لأنه خليط يحتوي أملاحاً"
+        }
+      ],
+      "summary": "الجسم الخالص مكون من نوع واحد من المادة وله خصائص ثابتة كدرجة الغليان.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le corps pur et ses caractéristiques",
+        "explanation": "Un corps pur est formé d'une seule espèce chimique et a des caractéristiques constantes, comme sa température d'ébullition.",
+        "examples": [
+          "L'eau distillée est un corps pur."
+        ],
+        "exercises": [
+          {
+            "question": "L'eau du robinet est-elle un corps pur ?",
+            "answer": "Non, c'est un mélange contenant des sels"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u12-l01",
+      "unit": "معالجة المياه",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "معالجة المياه",
+      "objectives": [
+        "فهم: معالجة المياه"
+      ],
+      "explanation": "تمر معالجة المياه بمراحل: التصفية والترسيب والترشيح ثم التعقيم (بالكلور).",
+      "examples": [
+        "التعقيم يقضي على الجراثيم."
+      ],
+      "exercises": [
+        {
+          "question": "لماذا نعقم الماء؟",
+          "answer": "لقتل الجراثيم"
+        }
+      ],
+      "summary": "تمر معالجة المياه بمراحل: التصفية والترسيب والترشيح ثم التعقيم (بالكلور).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Traitement des eaux",
+        "explanation": "Le traitement comprend le dégrillage, la décantation, la filtration puis la désinfection (chlore).",
+        "examples": [
+          "La désinfection détruit les microbes."
+        ],
+        "exercises": [
+          {
+            "question": "Pourquoi désinfecte-t-on l'eau ?",
+            "answer": "Pour détruire les microbes"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u13-l01",
+      "unit": "الكهرباء من حولنا",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "الكهرباء من حولنا",
+      "objectives": [
+        "فهم: الكهرباء من حولنا"
+      ],
+      "explanation": "الكهرباء في حياتنا مصدرها أعمدة وبطاريات ومولدات.",
+      "examples": [
+        "بطارية الهاتف مصدر كهربائي."
+      ],
+      "exercises": [
+        {
+          "question": "اذكر مصدراً للتيار الكهربائي.",
+          "answer": "عمود أو بطارية"
+        }
+      ],
+      "summary": "الكهرباء في حياتنا مصدرها أعمدة وبطاريات ومولدات.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "L'électricité autour de nous",
+        "explanation": "L'électricité provient de piles, batteries et générateurs.",
+        "examples": [
+          "La batterie d'un téléphone est une source d'électricité."
+        ],
+        "exercises": [
+          {
+            "question": "Cite une source de courant.",
+            "answer": "Une pile"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u14-l01",
+      "unit": "الدارة الكهربائية البسيطة",
+      "unitOrder": 14,
+      "order": 1,
+      "title": "الدارة الكهربائية البسيطة",
+      "objectives": [
+        "فهم: الدارة الكهربائية البسيطة"
+      ],
+      "explanation": "الدارة الكهربائية البسيطة: مولد وقاطع وعنصر (مصباح) وأسلاك. يمر التيار فقط في دارة مغلقة.",
+      "examples": [
+        "نغلق القاطع فيشتغل المصباح."
+      ],
+      "exercises": [
+        {
+          "question": "لماذا لا يشتغل المصباح والقاطع مفتوح؟",
+          "answer": "الدارة مفتوحة"
+        }
+      ],
+      "summary": "الدارة الكهربائية البسيطة: مولد وقاطع وعنصر (مصباح) وأسلاك.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le circuit électrique simple",
+        "explanation": "Un circuit simple comporte un générateur, un interrupteur, un dipôle (lampe) et des fils. Le courant ne circule que si le circuit est fermé.",
+        "examples": [
+          "On ferme l'interrupteur : la lampe brille."
+        ],
+        "exercises": [
+          {
+            "question": "Pourquoi la lampe ne brille-t-elle pas quand l'interrupteur est ouvert ?",
+            "answer": "Le circuit est ouvert"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u15-l01",
+      "unit": "الموصلات والعوازل",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "الموصلات والعوازل",
+      "objectives": [
+        "فهم: الموصلات والعوازل"
+      ],
+      "explanation": "الموصل يمرر التيار (المعادن). العازل لا يمرره (البلاستيك والخشب الجاف).",
+      "examples": [
+        "النحاس موصل."
+      ],
+      "exercises": [
+        {
+          "question": "صنف الألومنيوم والبلاستيك.",
+          "answer": "موصل وعازل"
+        }
+      ],
+      "summary": "الموصل يمرر التيار (المعادن).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Conducteurs et isolants",
+        "explanation": "Un conducteur laisse passer le courant (métaux), un isolant non (plastique, bois sec).",
+        "examples": [
+          "Le cuivre est conducteur."
+        ],
+        "exercises": [
+          {
+            "question": "Classe l'aluminium et le plastique.",
+            "answer": "Conducteur et isolant"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u16-l01",
+      "unit": "تركيب المصابيح",
+      "unitOrder": 16,
+      "order": 1,
+      "title": "تركيب المصابيح",
+      "objectives": [
+        "فهم: تركيب المصابيح"
+      ],
+      "explanation": "على التوالي المصابيح بعضها خلف بعض فإذا احترق أحدها انطفأت الأخرى. على التفرع يتفرع التيار فتبقى الأخرى مضيئة.",
+      "examples": [
+        "في إنارة المنزل المصابيح على التفرع."
+      ],
+      "exercises": [
+        {
+          "question": "مصباحان على التفرع احترق أحدهما. ماذا يحدث للآخر؟",
+          "answer": "يبقى مضيئاً"
+        }
+      ],
+      "summary": "على التوالي المصابيح بعضها خلف بعض فإذا احترق أحدها انطفأت الأخرى.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Montage des lampes",
+        "explanation": "En série, les lampes sont l'une après l'autre : si l'une grille, les autres s'éteignent. En dérivation, le courant se partage et les autres restent allumées.",
+        "examples": [
+          "L'éclairage d'une maison est en dérivation."
+        ],
+        "exercises": [
+          {
+            "question": "Deux lampes en dérivation, l'une grille. Que devient l'autre ?",
+            "answer": "Elle reste allumée"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u17-l01",
+      "unit": "التيار الكهربائي المستمر",
+      "unitOrder": 17,
+      "order": 1,
+      "title": "التيار الكهربائي المستمر",
+      "objectives": [
+        "فهم: التيار الكهربائي المستمر"
+      ],
+      "explanation": "التيار الكهربائي المستمر شدته I تقاس بالأمبير (A) بالأميترمتر المركب على التوالي. اتجاهه الاصطلاحي من القطب الموجب نحو القطب السالب خارج المولد.",
+      "examples": [
+        "I=0,2 A."
+      ],
+      "exercises": [
+        {
+          "question": "أين نركب الأميترمتر؟",
+          "answer": "على التوالي"
+        }
+      ],
+      "summary": "التيار الكهربائي المستمر شدته I تقاس بالأمبير (A) بالأميترمتر المركب على التوالي.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Le courant électrique continu",
+        "explanation": "L'intensité I se mesure en ampères (A) avec un ampèremètre monté en série. Le sens conventionnel va de la borne + à la borne − à l'extérieur du générateur.",
+        "examples": [
+          "I=0,2 A."
+        ],
+        "exercises": [
+          {
+            "question": "Comment monte-t-on l'ampèremètre ?",
+            "answer": "En série"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u18-l01",
+      "unit": "المقاومة الكهربائية",
+      "unitOrder": 18,
+      "order": 1,
+      "title": "المقاومة الكهربائية",
+      "objectives": [
+        "فهم: المقاومة الكهربائية"
+      ],
+      "explanation": "المقاومة R تقاس بالأوم (Ω). 1 kΩ=1000 Ω.",
+      "examples": [
+        "2,2 kΩ=2200 Ω."
+      ],
+      "exercises": [
+        {
+          "question": "حول 3 kΩ إلى Ω.",
+          "answer": "3000 Ω"
+        }
+      ],
+      "summary": "المقاومة R تقاس بالأوم (Ω).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La résistance électrique",
+        "explanation": "La résistance R se mesure en ohms (Ω). 1 kΩ=1000 Ω.",
+        "examples": [
+          "2,2 kΩ=2200 Ω."
+        ],
+        "exercises": [
+          {
+            "question": "Convertis 3 kΩ en Ω.",
+            "answer": "3000 Ω"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u19-l01",
+      "unit": "قانون العقد",
+      "unitOrder": 19,
+      "order": 1,
+      "title": "قانون العقد",
+      "objectives": [
+        "فهم: قانون العقد"
+      ],
+      "explanation": "في عقدة مجموع شدات التيارات الواردة يساوي مجموع الشدات الصادرة.",
+      "examples": [
+        "I₁=2 A و I₂=3 A ⇒ I=5 A."
+      ],
+      "exercises": [
+        {
+          "question": "I=0,8 A يتفرع إلى I₁=0,5 A. ما I₂؟",
+          "answer": "0,3 A"
+        }
+      ],
+      "summary": "في عقدة مجموع شدات التيارات الواردة يساوي مجموع الشدات الصادرة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La loi des nœuds",
+        "explanation": "Dans un nœud, la somme des intensités arrivantes est égale à la somme des intensités sortantes.",
+        "examples": [
+          "I₁=2 A et I₂=3 A ⇒ I=5 A."
+        ],
+        "exercises": [
+          {
+            "question": "I=0,8 A se partage ; I₁=0,5 A. Que vaut I₂ ?",
+            "answer": "0,3 A"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u20-l01",
+      "unit": "إضافية التوترات",
+      "unitOrder": 20,
+      "order": 1,
+      "title": "إضافية التوترات",
+      "objectives": [
+        "فهم: إضافية التوترات"
+      ],
+      "explanation": "في دارة على التوالي التوتر بين مربطي المولد يساوي مجموع التوترات: U=U₁+U₂. يقاس التوتر بالفولطمتر على التفرع.",
+      "examples": [
+        "U₁=4 V و U₂=2 V ⇒ U=6 V."
+      ],
+      "exercises": [
+        {
+          "question": "U=9 V و U₁=5 V. ما U₂؟",
+          "answer": "4 V"
+        }
+      ],
+      "summary": "في دارة على التوالي التوتر بين مربطي المولد يساوي مجموع التوترات: U=U₁+U₂.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Additivité des tensions",
+        "explanation": "En série, la tension aux bornes du générateur est la somme des tensions : U=U₁+U₂. La tension se mesure avec un voltmètre en dérivation.",
+        "examples": [
+          "U₁=4 V et U₂=2 V ⇒ U=6 V."
+        ],
+        "exercises": [
+          {
+            "question": "U=9 V et U₁=5 V. Que vaut U₂ ?",
+            "answer": "4 V"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "الفيزياء والكيمياء",
+      "id": "pc-1ac-u21-l01",
+      "unit": "الوقاية من أخطار التيار الكهربائي",
+      "unitOrder": 21,
+      "order": 1,
+      "title": "الوقاية من أخطار التيار الكهربائي",
+      "objectives": [
+        "فهم: الوقاية من أخطار التيار الكهربائي"
+      ],
+      "explanation": "للوقاية: لا نلمس أسلاكاً عارية، نقطع التيار قبل أي إصلاح، ونستعمل القاطع الواقي والتأريض.",
+      "examples": [
+        "لا نستعمل الكهرباء بأيدٍ مبللة."
+      ],
+      "exercises": [
+        {
+          "question": "ماذا نفعل قبل تغيير مصباح؟",
+          "answer": "نقطع التيار"
+        }
+      ],
+      "summary": "للوقاية: لا نلمس أسلاكاً عارية، نقطع التيار قبل أي إصلاح، ونستعمل القاطع الواقي والتأريض.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Prévention des dangers du courant",
+        "explanation": "On ne touche pas aux fils dénudés, on coupe le courant avant toute réparation, on utilise un disjoncteur et une prise de terre.",
+        "examples": [
+          "On n'utilise pas l'électricité avec les mains mouillées."
+        ],
+        "exercises": [
+          {
+            "question": "Que fait-on avant de changer une ampoule ?",
+            "answer": "On coupe le courant"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u01-l01",
+      "unit": "ملاحظة واستكشاف وسط طبيعي",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "ملاحظة واستكشاف وسط طبيعي",
+      "objectives": [
+        "فهم: ملاحظة واستكشاف وسط طبيعي"
+      ],
+      "explanation": "نلاحظ الوسط الطبيعي بالمجرد والعدسة المكبرة، ونسجل ملاحظاتنا في رسوم وجداول.",
+      "examples": [
+        "نستعمل عدسة مكبرة لمراقبة حشرة."
+      ],
+      "exercises": [
+        {
+          "question": "اذكر أداة تساعد على الملاحظة.",
+          "answer": "العدسة المكبرة"
+        }
+      ],
+      "summary": "نلاحظ الوسط الطبيعي بالمجرد والعدسة المكبرة، ونسجل ملاحظاتنا في رسوم وجداول.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Observer et explorer un milieu naturel",
+        "explanation": "On observe le milieu naturel à l'œil nu et à la loupe, et on note les observations dans des schémas et tableaux.",
+        "examples": [
+          "On observe un insecte à la loupe."
+        ],
+        "exercises": [
+          {
+            "question": "Cite un outil d'observation.",
+            "answer": "La loupe"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u02-l01",
+      "unit": "التنفس عند الكائنات الحية",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "التنفس عند الكائنات الحية",
+      "objectives": [
+        "فهم: التنفس عند الكائنات الحية"
+      ],
+      "explanation": "التنفس عند الكائنات الحية يستهلك O₂ ويطرح CO₂ وبخار الماء. يعكر ثنائي أكسيد الكربون ماء الجير.",
+      "examples": [
+        "هواء الزفير يعكر ماء الجير."
+      ],
+      "exercises": [
+        {
+          "question": "ما الغاز الذي يعكر ماء الجير؟",
+          "answer": "CO₂"
+        }
+      ],
+      "summary": "التنفس عند الكائنات الحية يستهلك O₂ ويطرح CO₂ وبخار الماء.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La respiration chez les êtres vivants",
+        "explanation": "La respiration consomme du dioxygène et rejette du dioxyde de carbone et de la vapeur d'eau. Le CO₂ trouble l'eau de chaux.",
+        "examples": [
+          "L'air expiré trouble l'eau de chaux."
+        ],
+        "exercises": [
+          {
+            "question": "Quel gaz trouble l'eau de chaux ?",
+            "answer": "Le CO₂"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u03-l01",
+      "unit": "التغذية عند الإنسان والحيوان",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "التغذية عند الإنسان والحيوان",
+      "objectives": [
+        "فهم: التغذية عند الإنسان والحيوان"
+      ],
+      "explanation": "يحتاج الإنسان إلى أغذية بناء (بروتينات) وطاقة (سكريات ودهون) ووقاية (فيتامينات وأملاح). يمر الغذاء بالفم والمريء والمعدة والأمعاء.",
+      "examples": [
+        "البيض والسمك مصدر للبروتينات."
+      ],
+      "exercises": [
+        {
+          "question": "ما مصدر للبروتينات؟",
+          "answer": "اللحم أو البيض"
+        }
+      ],
+      "summary": "يحتاج الإنسان إلى أغذية بناء (بروتينات) وطاقة (سكريات ودهون) ووقاية (فيتامينات وأملاح).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "L'alimentation chez l'homme et l'animal",
+        "explanation": "L'homme a besoin d'aliments constructeurs (protéines), énergétiques (glucides, lipides) et protecteurs (vitamines, sels). Le tube digestif comprend bouche, œsophage, estomac, intestins.",
+        "examples": [
+          "L'œuf et le poisson sont riches en protéines."
+        ],
+        "exercises": [
+          {
+            "question": "Cite une source de protéines.",
+            "answer": "La viande ou l'œuf"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u04-l01",
+      "unit": "الحاجيات الغذائية للنباتات الخضراء",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الحاجيات الغذائية للنباتات الخضراء",
+      "objectives": [
+        "فهم: الحاجيات الغذائية للنباتات الخضراء"
+      ],
+      "explanation": "يحتاج النبات الأخضر إلى الماء والأملاح المعدنية وCO₂ والضوء لصنع مادته العضوية (التركيب الضوئي) ويطرح الأوكسجين.",
+      "examples": [
+        "النبات في الظلام لا يركب ضوئياً."
+      ],
+      "exercises": [
+        {
+          "question": "ما الغاز الذي يطرحه النبات في التركيب الضوئي؟",
+          "answer": "الأوكسجين"
+        }
+      ],
+      "summary": "يحتاج النبات الأخضر إلى الماء والأملاح المعدنية وCO₂ والضوء لصنع مادته العضوية (التركيب الضوئي) ويطرح الأوكسجين.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Besoins alimentaires des plantes vertes",
+        "explanation": "La plante verte a besoin d'eau, de sels minéraux, de CO₂ et de lumière pour fabriquer sa matière organique (photosynthèse) ; elle rejette du dioxygène.",
+        "examples": [
+          "Sans lumière, pas de photosynthèse."
+        ],
+        "exercises": [
+          {
+            "question": "Quel gaz la plante rejette-t-elle lors de la photosynthèse ?",
+            "answer": "Le dioxygène"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u05-l01",
+      "unit": "العلاقات الغذائية وتدفق الطاقة في وسط طبيعي",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "العلاقات الغذائية وتدفق الطاقة في وسط طبيعي",
+      "objectives": [
+        "فهم: العلاقات الغذائية وتدفق الطاقة في وسط طبيعي"
+      ],
+      "explanation": "السلسلة الغذائية تبين من يأكل من. المنتج نبات والمستهلك حيوان والمحلل ينتج من بقايا. تنتقل الطاقة من الشمس إلى المنتجين ثم المستهلكين.",
+      "examples": [
+        "عشب ⇒ جرادة ⇒ ضفدع ⇒ أفعى."
+      ],
+      "exercises": [
+        {
+          "question": "من المنتج في السلسلة السابقة؟",
+          "answer": "العشب"
+        }
+      ],
+      "summary": "السلسلة الغذائية تبين من يأكل من.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Relations alimentaires et flux d'énergie",
+        "explanation": "Une chaîne alimentaire indique qui mange qui. Le producteur est un végétal, le consommateur un animal, le décomposeur agit sur les restes. L'énergie vient du Soleil.",
+        "examples": [
+          "Herbe ⇒ sauterelle ⇒ grenouille ⇒ serpent."
+        ],
+        "exercises": [
+          {
+            "question": "Qui est le producteur dans cette chaîne ?",
+            "answer": "L'herbe"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u06-l01",
+      "unit": "تصنيف الكائنات الحية والتوازنات الطبيعية",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "تصنيف الكائنات الحية والتوازنات الطبيعية",
+      "objectives": [
+        "فهم: تصنيف الكائنات الحية والتوازنات الطبيعية"
+      ],
+      "explanation": "نصنف الكائنات بحسب معايير. الفقاريات خمس مجموعات: أسماك وبرمائيات وزواحف وطيور وثدييات.",
+      "examples": [
+        "الضفدع برمائي والنسر طائر."
+      ],
+      "exercises": [
+        {
+          "question": "صنف الضفدع.",
+          "answer": "برمائي"
+        }
+      ],
+      "summary": "نصنف الكائنات بحسب معايير.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Classification des êtres vivants",
+        "explanation": "On classe selon des critères. Les vertébrés forment cinq groupes : poissons, amphibiens, reptiles, oiseaux, mammifères.",
+        "examples": [
+          "La grenouille est un amphibien."
+        ],
+        "exercises": [
+          {
+            "question": "Classe la grenouille.",
+            "answer": "Amphibien"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u07-l01",
+      "unit": "الخريطة الطبوغرافية",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الخريطة الطبوغرافية",
+      "objectives": [
+        "فهم: الخريطة الطبوغرافية"
+      ],
+      "explanation": "الخريطة الطبوغرافية تمثل التضاريس بمنحنيات التسوية. السلم يبين العلاقة بين الخريطة والواقع.",
+      "examples": [
+        "السلم 1/50000: 1 cm يمثل 500 m."
+      ],
+      "exercises": [
+        {
+          "question": "على خريطة سلمها 1/10000 يمثل 4 cm كم؟",
+          "answer": "400 m"
+        }
+      ],
+      "summary": "الخريطة الطبوغرافية تمثل التضاريس بمنحنيات التسوية.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "La carte topographique",
+        "explanation": "La carte topographique représente le relief par des courbes de niveau. L'échelle relie la carte à la réalité.",
+        "examples": [
+          "Échelle 1/50000 : 1 cm représente 500 m."
+        ],
+        "exercises": [
+          {
+            "question": "Sur une carte au 1/10000, que représentent 4 cm ?",
+            "answer": "400 m"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u08-l01",
+      "unit": "التحضير للخرجة الجيولوجية وإنجازها واستثمارها",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "التحضير للخرجة الجيولوجية وإنجازها واستثمارها",
+      "objectives": [
+        "فهم: التحضير للخرجة الجيولوجية وإنجازها واستثمارها"
+      ],
+      "explanation": "نحضر الخرجة الجيولوجية بأدوات: مطرقة وعدسة وبوصلة ودفتر وخريطة.",
+      "examples": [
+        "البوصلة لتحديد الاتجاهات."
+      ],
+      "exercises": [
+        {
+          "question": "لماذا نحمل بوصلة؟",
+          "answer": "لتحديد الاتجاهات"
+        }
+      ],
+      "summary": "نحضر الخرجة الجيولوجية بأدوات: مطرقة وعدسة وبوصلة ودفتر وخريطة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Préparer la sortie géologique",
+        "explanation": "On prépare la sortie avec un marteau, une loupe, une boussole, un carnet et une carte.",
+        "examples": [
+          "La boussole sert à s'orienter."
+        ],
+        "exercises": [
+          {
+            "question": "Pourquoi emporte-t-on une boussole ?",
+            "answer": "Pour s'orienter"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u09-l01",
+      "unit": "مراحل تشكل الصخور الرسوبية",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "مراحل تشكل الصخور الرسوبية",
+      "objectives": [
+        "فهم: مراحل تشكل الصخور الرسوبية"
+      ],
+      "explanation": "تتشكل الصخور الرسوبية بالتعرية ثم النقل ثم الترسيب ثم التصخر.",
+      "examples": [
+        "الرمل المترسب يتصخر فيصير حجراً رملياً."
+      ],
+      "exercises": [
+        {
+          "question": "رتب: ترسيب، تعرية، تصخر، نقل.",
+          "answer": "تعرية، نقل، ترسيب، تصخر"
+        }
+      ],
+      "summary": "تتشكل الصخور الرسوبية بالتعرية ثم النقل ثم الترسيب ثم التصخر.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Formation des roches sédimentaires",
+        "explanation": "Les roches sédimentaires se forment par érosion, transport, sédimentation puis lithification.",
+        "examples": [
+          "Le sable déposé se transforme en grès."
+        ],
+        "exercises": [
+          {
+            "question": "Remets dans l'ordre : sédimentation, érosion, lithification, transport.",
+            "answer": "Érosion, transport, sédimentation, lithification"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u10-l01",
+      "unit": "الاستحاثة والمستحاثات",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "الاستحاثة والمستحاثات",
+      "objectives": [
+        "فهم: الاستحاثة والمستحاثات"
+      ],
+      "explanation": "المستحاثات بقايا كائنات حية قديمة محفوظة في الصخور، وتوجد غالباً في الصخور الرسوبية. تدل على بيئة وعمر الطبقة.",
+      "examples": [
+        "صدفة محفوظة في طبقة كلسية."
+      ],
+      "exercises": [
+        {
+          "question": "في أي نوع من الصخور توجد المستحاثات غالباً؟",
+          "answer": "الصخور الرسوبية"
+        }
+      ],
+      "summary": "المستحاثات بقايا كائنات حية قديمة محفوظة في الصخور، وتوجد غالباً في الصخور الرسوبية.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les fossiles",
+        "explanation": "Les fossiles sont des restes d'êtres vivants anciens conservés dans les roches, surtout sédimentaires. Ils renseignent sur le milieu et l'âge.",
+        "examples": [
+          "Un coquillage dans une roche calcaire."
+        ],
+        "exercises": [
+          {
+            "question": "Dans quelles roches trouve-t-on surtout des fossiles ?",
+            "answer": "Les roches sédimentaires"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "علوم الحياة والأرض",
+      "id": "svt-1ac-u11-l01",
+      "unit": "الموارد المائية",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "الموارد المائية",
+      "objectives": [
+        "فهم: الموارد المائية"
+      ],
+      "explanation": "الموارد المائية سطحية (أنهار وبحيرات) وجوفية (فرشات مائية). يجب ترشيد استعمال الماء وحمايته من التلوث.",
+      "examples": [
+        "إغلاق الحنفية أثناء تنظيف الأسنان."
+      ],
+      "exercises": [
+        {
+          "question": "اقترح طريقة لترشيد الماء.",
+          "answer": "إغلاق الحنفية عند عدم الحاجة"
+        }
+      ],
+      "summary": "الموارد المائية سطحية (أنهار وبحيرات) وجوفية (فرشات مائية).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "fr": {
+        "title": "Les ressources en eau",
+        "explanation": "Les ressources en eau sont superficielles (rivières, lacs) ou souterraines (nappes). Il faut économiser et protéger l'eau.",
+        "examples": [
+          "Fermer le robinet en se brossant les dents."
+        ],
+        "exercises": [
+          {
+            "question": "Propose une façon d'économiser l'eau.",
+            "answer": "Fermer le robinet quand on ne s'en sert pas"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      },
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u01-l01",
+      "unit": "الميزان الصرفي والمجرد والمزيد",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الميزان الصرفي والمجرد والمزيد",
+      "objectives": [
+        "فهم: الميزان الصرفي والمجرد والمزيد"
+      ],
+      "explanation": "نزن الفعل بالفاء والعين واللام. الفعل المجرد حروفه كلها أصلية والمزيد فيه حرف زائد.",
+      "examples": [
+        "كتب: فَعَلَ، كاتب: فاعِل."
+      ],
+      "exercises": [
+        {
+          "question": "زن «علِمَ».",
+          "answer": "فَعِلَ"
+        }
+      ],
+      "summary": "نزن الفعل بالفاء والعين واللام.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u02-l01",
+      "unit": "مزيد الثلاثي والرباعي ومعاني صيغ الزوائد",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "مزيد الثلاثي والرباعي ومعاني صيغ الزوائد",
+      "objectives": [
+        "فهم: مزيد الثلاثي والرباعي ومعاني صيغ الزوائد"
+      ],
+      "explanation": "من صيغ المزيد: أفعل وفعّل وفاعل وانفعل وافتعل واستفعل. تفيد التعدية والتكثير والمشاركة والمطاوعة والطلب.",
+      "examples": [
+        "استغفر: طلب المغفرة."
+      ],
+      "exercises": [
+        {
+          "question": "ما معنى صيغة استفعل في «استخرج»؟",
+          "answer": "طلب الإخراج"
+        }
+      ],
+      "summary": "من صيغ المزيد: أفعل وفعّل وفاعل وانفعل وافتعل واستفعل.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u03-l01",
+      "unit": "تصريف الفعل الصحيح: السالم والمهموز والمضعف",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "تصريف الفعل الصحيح: السالم والمهموز والمضعف",
+      "objectives": [
+        "فهم: تصريف الفعل الصحيح: السالم والمهموز والمضعف"
+      ],
+      "explanation": "الفعل الصحيح ثلاثة أنواع: السالم (كتب) والمهموز (أكل وسأل وقرأ) والمضعف (مدّ).",
+      "examples": [
+        "قرأ فعل مهموز."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «مدّ».",
+          "answer": "مضعف"
+        }
+      ],
+      "summary": "الفعل الصحيح ثلاثة أنواع: السالم (كتب) والمهموز (أكل وسأل وقرأ) والمضعف (مدّ).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u04-l01",
+      "unit": "تصريف الفعل المعتل: المثال والأجوف",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "تصريف الفعل المعتل: المثال والأجوف",
+      "objectives": [
+        "فهم: تصريف الفعل المعتل: المثال والأجوف"
+      ],
+      "explanation": "المثال أوله حرف علة (وعد)، والأجوف وسطه حرف علة (قال وباع).",
+      "examples": [
+        "وعد مثال وقال أجوف."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «باع».",
+          "answer": "أجوف"
+        }
+      ],
+      "summary": "المثال أوله حرف علة (وعد)، والأجوف وسطه حرف علة (قال وباع).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u05-l01",
+      "unit": "تصريف الفعل المعتل: الناقص",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "تصريف الفعل المعتل: الناقص",
+      "objectives": [
+        "فهم: تصريف الفعل المعتل: الناقص"
+      ],
+      "explanation": "الناقص ما كان آخره حرف علة.",
+      "examples": [
+        "دعا ورمى وسعى أفعال ناقصة."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «سعى».",
+          "answer": "ناقص"
+        }
+      ],
+      "summary": "الناقص ما كان آخره حرف علة.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u06-l01",
+      "unit": "تصريف الفعل اللفيف المفروق واللفيف المقرون",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "تصريف الفعل اللفيف المفروق واللفيف المقرون",
+      "objectives": [
+        "فهم: تصريف الفعل اللفيف المفروق واللفيف المقرون"
+      ],
+      "explanation": "اللفيف فيه حرفا علة: المفروق بينهما حرف صحيح (وقى) والمقرون متتاليان (روى وطوى).",
+      "examples": [
+        "وقى لفيف مفروق وطوى لفيف مقرون."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «طوى».",
+          "answer": "لفيف مقرون"
+        }
+      ],
+      "summary": "اللفيف فيه حرفا علة: المفروق بينهما حرف صحيح (وقى) والمقرون متتاليان (روى وطوى).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u07-l01",
+      "unit": "الإعراب والبناء",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الإعراب والبناء",
+      "objectives": [
+        "فهم: الإعراب والبناء"
+      ],
+      "explanation": "المعرب تتغير حركة آخره بتغير موقعه (جاء الولدُ، رأيتُ الولدَ). والمبني يلزم حالة واحدة (هذا).",
+      "examples": [
+        "هذا مبني."
+      ],
+      "exercises": [
+        {
+          "question": "هل «هذا» معرب أم مبني؟",
+          "answer": "مبني"
+        }
+      ],
+      "summary": "المعرب تتغير حركة آخره بتغير موقعه (جاء الولدُ، رأيتُ الولدَ).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u08-l01",
+      "unit": "الأسماء المعربة والأسماء المبنية",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "الأسماء المعربة والأسماء المبنية",
+      "objectives": [
+        "فهم: الأسماء المعربة والأسماء المبنية"
+      ],
+      "explanation": "من الأسماء المبنية: الضمائر وأسماء الإشارة والأسماء الموصولة وأسماء الاستفهام. وأغلب الأسماء الباقية معربة.",
+      "examples": [
+        "الذي ومن وهذا أسماء مبنية."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «الذي».",
+          "answer": "اسم موصول مبني"
+        }
+      ],
+      "summary": "من الأسماء المبنية: الضمائر وأسماء الإشارة والأسماء الموصولة وأسماء الاستفهام.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u09-l01",
+      "unit": "علامات البناء في الأفعال",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "علامات البناء في الأفعال",
+      "objectives": [
+        "فهم: علامات البناء في الأفعال"
+      ],
+      "explanation": "الماضي مبني على الفتح (كتبَ) أو السكون (كتبتُ) أو الضم (كتبوا). الأمر مبني على السكون (اكتبْ).",
+      "examples": [
+        "كتبوا: مبني على الضم."
+      ],
+      "exercises": [
+        {
+          "question": "على ماذا يبنى «كتبوا»؟",
+          "answer": "على الضم"
+        }
+      ],
+      "summary": "الماضي مبني على الفتح (كتبَ) أو السكون (كتبتُ) أو الضم (كتبوا).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u10-l01",
+      "unit": "إعراب الفعل المضارع – رفعه ونصبه",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "إعراب الفعل المضارع – رفعه ونصبه",
+      "objectives": [
+        "فهم: إعراب الفعل المضارع – رفعه ونصبه"
+      ],
+      "explanation": "يرفع المضارع إذا تجرد من الناصب والجازم (يكتبُ). وينصب بأن ولن وكي ولام التعليل.",
+      "examples": [
+        "لن أذهبَ: فعل مضارع منصوب بلن."
+      ],
+      "exercises": [
+        {
+          "question": "أعرب «لن يكتبَ».",
+          "answer": "منصوب بلن وعلامة نصبه الفتحة"
+        }
+      ],
+      "summary": "يرفع المضارع إذا تجرد من الناصب والجازم (يكتبُ).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u11-l01",
+      "unit": "إعراب الفعل المضارع – جزمه",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "إعراب الفعل المضارع – جزمه",
+      "objectives": [
+        "فهم: إعراب الفعل المضارع – جزمه"
+      ],
+      "explanation": "يجزم المضارع بلم ولمّا ولا الناهية ولام الأمر.",
+      "examples": [
+        "لم يحضرْ: مجزوم بلم وعلامة جزمه السكون."
+      ],
+      "exercises": [
+        {
+          "question": "اجزم «يلعب» بعد لم.",
+          "answer": "لم يلعبْ"
+        }
+      ],
+      "summary": "يجزم المضارع بلم ولمّا ولا الناهية ولام الأمر.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u12-l01",
+      "unit": "النكرة والمعرفة",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "النكرة والمعرفة",
+      "objectives": [
+        "فهم: النكرة والمعرفة"
+      ],
+      "explanation": "النكرة اسم شائع يقبل أل (كتاب). والمعرفة اسم معين (الكتاب).",
+      "examples": [
+        "رجل نكرة والرجل معرفة."
+      ],
+      "exercises": [
+        {
+          "question": "هل «مدرسة» نكرة؟",
+          "answer": "نعم"
+        }
+      ],
+      "summary": "النكرة اسم شائع يقبل أل (كتاب).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u13-l01",
+      "unit": "العلم",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "العلم",
+      "objectives": [
+        "فهم: العلم"
+      ],
+      "explanation": "العلم اسم يعين مسماه بذاته: لشخص (محمد) أو مكان (الرباط) أو حيوان.",
+      "examples": [
+        "الدار البيضاء علم."
+      ],
+      "exercises": [
+        {
+          "question": "اذكر علماً لمدينة.",
+          "answer": "الرباط"
+        }
+      ],
+      "summary": "العلم اسم يعين مسماه بذاته: لشخص (محمد) أو مكان (الرباط) أو حيوان.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u14-l01",
+      "unit": "الضمير البارز والضمير المستتر",
+      "unitOrder": 14,
+      "order": 1,
+      "title": "الضمير البارز والضمير المستتر",
+      "objectives": [
+        "فهم: الضمير البارز والضمير المستتر"
+      ],
+      "explanation": "الضمير البارز يظهر في الكلام (كتبتُ). المستتر لا يظهر (محمد يكتب: فيه ضمير مستتر تقديره هو).",
+      "examples": [
+        "نكتب: يكتبُ."
+      ],
+      "exercises": [
+        {
+          "question": "ما تقدير الضمير المستتر في «تكتبُ هي»؟",
+          "answer": "هي"
+        }
+      ],
+      "summary": "الضمير البارز يظهر في الكلام (كتبتُ).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u15-l01",
+      "unit": "الضمير المتصل والمنفصل",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "الضمير المتصل والمنفصل",
+      "objectives": [
+        "فهم: الضمير المتصل والمنفصل"
+      ],
+      "explanation": "الضمير المتصل لا يبتدأ به (كتابُهُ)، والمنفصل يستقل (أنا وهو).",
+      "examples": [
+        "كتابي: ياء متصلة."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «نحن».",
+          "answer": "ضمير منفصل"
+        }
+      ],
+      "summary": "الضمير المتصل لا يبتدأ به (كتابُهُ)، والمنفصل يستقل (أنا وهو).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u16-l01",
+      "unit": "أسماء الإشارة",
+      "unitOrder": 16,
+      "order": 1,
+      "title": "أسماء الإشارة",
+      "objectives": [
+        "فهم: أسماء الإشارة"
+      ],
+      "explanation": "أسماء الإشارة: هذا وهذه وهذان وهؤلاء للقريب، وذلك وتلك وأولئك للبعيد.",
+      "examples": [
+        "هذا الكتابُ مفيدٌ."
+      ],
+      "exercises": [
+        {
+          "question": "ما اسم الإشارة للبعيد المؤنث؟",
+          "answer": "تلك"
+        }
+      ],
+      "summary": "أسماء الإشارة: هذا وهذه وهذان وهؤلاء للقريب، وذلك وتلك وأولئك للبعيد.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u17-l01",
+      "unit": "الاسم الموصول",
+      "unitOrder": 17,
+      "order": 1,
+      "title": "الاسم الموصول",
+      "objectives": [
+        "فهم: الاسم الموصول"
+      ],
+      "explanation": "الأسماء الموصولة: الذي والتي واللذان واللتان والذين واللاتي، وما ومن.",
+      "examples": [
+        "جاءَ الذي نجح."
+      ],
+      "exercises": [
+        {
+          "question": "أكمل: جاءت ___ نجحت.",
+          "answer": "التي"
+        }
+      ],
+      "summary": "الأسماء الموصولة: الذي والتي واللذان واللتان والذين واللاتي، وما ومن.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u18-l01",
+      "unit": "أحوال المبتدأ والخبر",
+      "unitOrder": 18,
+      "order": 1,
+      "title": "أحوال المبتدأ والخبر",
+      "objectives": [
+        "فهم: أحوال المبتدأ والخبر"
+      ],
+      "explanation": "يجوز حذف المبتدأ أو الخبر إن دل عليهما دليل. وقد يتقدم الخبر على المبتدأ.",
+      "examples": [
+        "في الدارِ رجلٌ: الخبر مقدم."
+      ],
+      "exercises": [
+        {
+          "question": "حدد الخبر في «في الدارِ رجلٌ».",
+          "answer": "في الدار"
+        }
+      ],
+      "summary": "يجوز حذف المبتدأ أو الخبر إن دل عليهما دليل.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u19-l01",
+      "unit": "المبتدأ والخبر وتطابقهما",
+      "unitOrder": 19,
+      "order": 1,
+      "title": "المبتدأ والخبر وتطابقهما",
+      "objectives": [
+        "فهم: المبتدأ والخبر وتطابقهما"
+      ],
+      "explanation": "يطابق الخبر المبتدأ في التذكير والتأنيث والإفراد والتثنية والجمع.",
+      "examples": [
+        "الطالبتان مجتهدتان."
+      ],
+      "exercises": [
+        {
+          "question": "أكمل: الطلابُ ___ .",
+          "answer": "مجتهدون"
+        }
+      ],
+      "summary": "يطابق الخبر المبتدأ في التذكير والتأنيث والإفراد والتثنية والجمع.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u20-l01",
+      "unit": "الفعل اللازم والمتعدي",
+      "unitOrder": 20,
+      "order": 1,
+      "title": "الفعل اللازم والمتعدي",
+      "objectives": [
+        "فهم: الفعل اللازم والمتعدي"
+      ],
+      "explanation": "المتعدي ما نصب مفعولاً به (كتبَ الدرسَ). واللازم لا ينصبه (جلسَ).",
+      "examples": [
+        "جلس لازم وكتب متعد."
+      ],
+      "exercises": [
+        {
+          "question": "صنف «نام».",
+          "answer": "لازم"
+        }
+      ],
+      "summary": "المتعدي ما نصب مفعولاً به (كتبَ الدرسَ).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u21-l01",
+      "unit": "الأفعال المتعدية إلى مفعولين أصلهما مبتدأ وخبر",
+      "unitOrder": 21,
+      "order": 1,
+      "title": "الأفعال المتعدية إلى مفعولين أصلهما مبتدأ وخبر",
+      "objectives": [
+        "فهم: الأفعال المتعدية إلى مفعولين أصلهما مبتدأ وخبر"
+      ],
+      "explanation": "من الأفعال ما ينصب مفعولين أصلهما مبتدأ وخبر (ظن وأخواتها): ظننتُ الأمرَ سهلاً.",
+      "examples": [
+        "علمتُ الدرسَ مفيداً."
+      ],
+      "exercises": [
+        {
+          "question": "أعرب «سهلاً» في «ظننتُ الأمرَ سهلاً».",
+          "answer": "مفعول به ثان منصوب"
+        }
+      ],
+      "summary": "من الأفعال ما ينصب مفعولين أصلهما مبتدأ وخبر (ظن وأخواتها): ظننتُ الأمرَ سهلاً.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u22-l01",
+      "unit": "الأفعال المتعدية إلى مفعولين ليس أصلهما مبتدأ وخبر",
+      "unitOrder": 22,
+      "order": 1,
+      "title": "الأفعال المتعدية إلى مفعولين ليس أصلهما مبتدأ وخبر",
+      "objectives": [
+        "فهم: الأفعال المتعدية إلى مفعولين ليس أصلهما مبتدأ وخبر"
+      ],
+      "explanation": "من الأفعال ما ينصب مفعولين ليس أصلهما مبتدأ وخبر: أعطى ومنح وكسا.",
+      "examples": [
+        "أعطيتُ الفقيرَ مالاً."
+      ],
+      "exercises": [
+        {
+          "question": "حدد المفعولين في «منحَ المعلمُ التلميذَ جائزةً».",
+          "answer": "التلميذ وجائزة"
+        }
+      ],
+      "summary": "من الأفعال ما ينصب مفعولين ليس أصلهما مبتدأ وخبر: أعطى ومنح وكسا.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "subject": "اللغة العربية",
+      "id": "ar-1ac-u23-l01",
+      "unit": "المبني للمجهول وأحكامه",
+      "unitOrder": 23,
+      "order": 1,
+      "title": "المبني للمجهول وأحكامه",
+      "objectives": [
+        "فهم: المبني للمجهول وأحكامه"
+      ],
+      "explanation": "في المبني للمجهول يحذف الفاعل ويقوم المفعول به مقامه (نائب فاعل) فيرفع، ويضم أول الفعل.",
+      "examples": [
+        "كُتِبَ الدرسُ."
+      ],
+      "exercises": [
+        {
+          "question": "حول إلى المجهول: فتحَ الولدُ البابَ.",
+          "answer": "فُتِحَ البابُ"
+        }
+      ],
+      "summary": "في المبني للمجهول يحذف الفاعل ويقوم المفعول به مقامه (نائب فاعل) فيرفع، ويضم أول الفعل.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-1ac-u01-l01",
+      "unit": "La grammaire",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "Le présent des verbes en -er",
+      "objectives": [
+        "Conjuguer un verbe du 1er groupe"
+      ],
+      "explanation": "Terminaisons au présent: -e, -es, -e, -ons, -ez, -ent (parler: je parle, tu parles, il parle, nous parlons, vous parlez, ils parlent).",
+      "examples": [
+        "Nous mangeons à midi."
+      ],
+      "exercises": [
+        {
+          "question": "Conjugue « chanter » avec « ils ».",
+          "answer": "ils chantent"
+        }
+      ],
+      "summary": "On enlève -er et on ajoute les terminaisons.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-1ac-u01-l02",
+      "unit": "La grammaire",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "Le nom et l'article",
+      "objectives": [
+        "Distinguer le genre et le nombre"
+      ],
+      "explanation": "Le nom est masculin ou féminin, singulier ou pluriel. Articles définis: le, la, l', les. Indéfinis: un, une, des. Le pluriel prend souvent un -s.",
+      "examples": [
+        "Le livre / les livres. Une table / des tables."
+      ],
+      "exercises": [
+        {
+          "question": "Mets au pluriel : « le chat ».",
+          "answer": "les chats"
+        }
+      ],
+      "summary": "L'article s'accorde avec le nom.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-1ac-u01-l01",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "The verb to be and there is/are",
+      "objectives": [
+        "Use am/is/are correctly"
+      ],
+      "explanation": "I am, you are, he/she/it is, we/you/they are. Negative: I am not, he is not. Question: Is he a student? There is + singular, there are + plural.",
+      "examples": [
+        "She is a teacher.",
+        "There are two books on the table."
+      ],
+      "exercises": [
+        {
+          "question": "Complete: They ___ students.",
+          "answer": "are"
+        }
+      ],
+      "summary": "Match the form of 'to be' to the subject.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الأولى إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-1ac-u01-l02",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "The present simple",
+      "objectives": [
+        "Form the present simple"
+      ],
+      "explanation": "Add -s or -es to the verb with he/she/it: she plays, he watches. Negative: do/does not + verb. Question: Do you ...? Does he ...?",
+      "examples": [
+        "He does not like tea. Does she live here?"
+      ],
+      "exercises": [
+        {
+          "question": "Make negative: She likes fish.",
+          "answer": "She does not like fish."
+        }
+      ],
+      "summary": "Third person singular takes -s.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

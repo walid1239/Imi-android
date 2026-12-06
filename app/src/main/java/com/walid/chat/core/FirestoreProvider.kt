@@ -4,8 +4,13 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.walid.chat.R
+import java.util.Collections
+import java.util.IdentityHashMap
 
 object FirestoreProvider {
+    private val configuredInstances =
+        Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<FirebaseFirestore, Boolean>()))
+
     /**
      * Resolves the appropriate Firestore instance.
      * When targeting the real Firebase project (imi-indroid), uses the project's default database.
@@ -16,7 +21,7 @@ object FirestoreProvider {
         val firebaseApp = runCatching { FirebaseApp.getInstance() }.getOrNull()
             ?: FirebaseApp.initializeApp(appContext)
             ?: FirebaseApp.getApps(appContext).firstOrNull()
-            ?: return FirebaseFirestore.getInstance()
+            ?: return applyOfflineSettings(FirebaseFirestore.getInstance())
 
         val configuredId = runCatching {
             appContext.getString(R.string.firestore_database_id).trim()
@@ -31,6 +36,7 @@ object FirestoreProvider {
     }
 
     private fun applyOfflineSettings(db: FirebaseFirestore): FirebaseFirestore {
+        if (!configuredInstances.add(db)) return db
         runCatching {
             val settings = com.google.firebase.firestore.FirebaseFirestoreSettings.Builder(db.firestoreSettings)
                 .setLocalCacheSettings(

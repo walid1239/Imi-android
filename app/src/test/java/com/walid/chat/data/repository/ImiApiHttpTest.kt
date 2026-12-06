@@ -78,20 +78,32 @@ class ImiApiHttpTest {
     fun allowsOnlyRealServerBackedPathsAndRejectsInventedRoutes() {
         val realExistingPaths = setOf(
             "/api/v1/status",
-            "/api/v1/calls/start",
-            "/api/v1/calls/offer",
-            "/api/v1/calls/transition",
-            "/api/v1/calls/turn-credentials",
             "/api/v1/account/delete",
             "/api/v1/friends/requests",
             "/api/v1/friends/requests/accept",
             "/api/v1/friends/requests/reject",
+            "/api/v1/friends/requests/cancel",
             "/api/v1/friends/remove",
             "/api/v1/users/block",
             "/api/v1/users/unblock",
+            "/api/v1/users/profile",
+            "/api/v1/contacts/match",
             "/api/v1/conversations/direct",
             "/api/v1/conversations/groups",
             "/api/v1/conversations/groups/members",
+            "/api/v1/conversations/groups/members/remove",
+            "/api/v1/conversations/notify",
+            "/api/v1/calls/create",
+            "/api/v1/calls/respond",
+            "/api/v1/calls/turn-credentials",
+            "/api/v1/reels/prepare",
+            "/api/v1/reels/submit",
+            "/api/v1/reels/like",
+            "/api/v1/reels/comment",
+            "/api/v1/reels/view",
+            "/api/v1/reels/report",
+            "/api/v1/reels/delete",
+            "/api/v1/reels/follow",
             "/api/v1/reels/review",
             "/api/v1/teachers/applications",
             "/api/v1/teachers/profile",
@@ -106,6 +118,7 @@ class ImiApiHttpTest {
         }
 
         val inventedOrStoragePaths = listOf(
+            "/api/v1/calls/start",
             "/api/v1/calls/state",
             "/api/v1/academy/teachers/profile",
             "/api/v1/academy/live-sessions",
@@ -114,9 +127,7 @@ class ImiApiHttpTest {
             "/api/v1/academy/videos/decision",
             "/api/v1/academy/reactions",
             "/api/v1/notifications/token",
-            "/api/v1/notifications/push",
-            "/api/v1/reels/prepare",
-            "/api/v1/reels/submit"
+            "/api/v1/notifications/push"
         )
         inventedOrStoragePaths.forEach { path ->
             try {

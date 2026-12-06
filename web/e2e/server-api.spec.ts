@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -432,4 +433,87 @@ test('teacher approval retries Auth claims directly without a Cloud Functions ou
   };
   expect(claims.teacher).toBe(true);
   expect(claims.teacherVerified).toBe(true);
+});
+
+
+test('profile save and contact matching routes persist private phone hashes and return only discoverable matches', async () => {
+  const suffix = fixtureSuffix(test.info().project.name, test.info().retry);
+  const actorUid = `imi-e2e-b-${suffix}`;
+  const actorToken = await idToken(`e2e-b-${suffix}@imi.test`);
+  const targetUid = `imi-e2e-contact-target-${suffix}`;
+  const targetPhoneHash = createHash('sha256').update(`+21260000000-${suffix}`).digest('hex');
+  const actorPhoneHash = createHash('sha256').update(`+21261111111-${suffix}`).digest('hex');
+  const hiddenPhoneHash = createHash('sha256').update(`+21262222222-${suffix}`).digest('hex');
+
+  await adminDb.doc(`users/${targetUid}`).set({
+    uid: targetUid, phoneHash: targetPhoneHash, phoneDiscoverable: true,
+  }, { merge: true });
+  await adminDb.doc(`publicProfiles/${targetUid}`).set({
+    uid: targetUid, displayName: 'جهة اتصال قابلة للاكتشاف', username: 'contact_target',
+  }, { merge: true });
+
+  const hiddenUid = `imi-e2e-contact-hidden-${suffix}`;
+  await adminDb.doc(`users/${hiddenUid}`).set({
+    uid: hiddenUid, phoneHash: hiddenPhoneHash, phoneDiscoverable: false,
+  }, { merge: true });
+  await adminDb.doc(`publicProfiles/${hiddenUid}`).set({
+    uid: hiddenUid, displayName: 'جهة اتصال مخفية', username: 'contact_hidden',
+  }, { merge: true });
+
+  const saved = await post('/api/v1/users/profile', {
+    displayName: 'مستخدم اختبار الملف الشخصي',
+    username: `imi_test_${suffix.replace(/-/g, '_')}`,
+    city: 'الدار البيضاء',
+    bio: 'اختبار حفظ الملف الشخصي عبر Firebase Emulator',
+    languages: ['العربية'],
+    phoneHash: actorPhoneHash,
+    phoneDiscoverable: true,
+  }, actorToken);
+  expect(saved.status).toBe(200);
+  expect((await saved.json()).data).toMatchObject({ saved: true });
+
+  const privateProfile = await adminDb.doc(`users/${actorUid}`).get();
+  expect(privateProfile.get('phoneHash')).toBe(actorPhoneHash);
+  expect(privateProfile.get('phoneDiscoverable')).toBe(true);
+  const publicProfile = await adminDb.doc(`publicProfiles/${actorUid}`).get();
+  expect(publicProfile.get('displayName')).toBe('مستخدم اختبار الملف الشخصي');
+  expect(publicProfile.get('phoneHash')).toBeUndefined();
+  expect(publicProfile.get('searchTokens')).toContain('مستخدم');
+
+  const matched = await post('/api/v1/contacts/match', {
+    phoneHashes: [targetPhoneHash, actorPhoneHash, hiddenPhoneHash, targetPhoneHash],
+  }, actorToken);
+  expect(matched.status).toBe(200);
+  const matchPayload = await matched.json() as {
+    ok: boolean;
+    data: { configured: boolean; matches: Array<{ uid: string; phoneHash: string; displayName: string; username: string }> };
+  };
+  expect(matchPayload.ok).toBe(true);
+  expect(matchPayload.data.configured).toBe(true);
+  expect(matchPayload.data.matches).toEqual([{
+    uid: targetUid,
+    phoneHash: targetPhoneHash,
+    displayName: 'جهة اتصال قابلة للاكتشاف',
+    username: 'contact_target',
+  }]);
+  expect(matchPayload.data.matches.some(item => item.uid === actorUid || item.uid === hiddenUid)).toBe(false);
+});
+
+test('profile and contact matching routes reject invalid input and missing authentication', async () => {
+  const suffix = fixtureSuffix(test.info().project.name, test.info().retry);
+  const token = await idToken(`e2e-b-${suffix}@imi.test`);
+
+  const invalidProfile = await post('/api/v1/users/profile', {
+    displayName: 'مستخدم اختبار',
+    phoneHash: 'not-a-sha256-hash',
+  }, token);
+  expect(invalidProfile.status).toBe(400);
+
+  const invalidContacts = await post('/api/v1/contacts/match', {
+    phoneHashes: ['not-a-sha256-hash'],
+  }, token);
+  expect(invalidContacts.status).toBe(400);
+
+  const missingAuth = await post('/api/v1/contacts/match', { phoneHashes: [] });
+  expect(missingAuth.status).toBe(401);
 });

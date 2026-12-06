@@ -195,11 +195,19 @@ internal fun IMIApp(
     var myPhone by remember(currentUid) {
         mutableStateOf(PhoneDirectoryPreferences.getPhone(context, currentUid))
     }
+    // A previously saved phone number is authoritative: never prompt again
+    // merely because an older installation missed the completion flag.
     var showPhoneOnboarding by remember(currentUid) {
-        mutableStateOf(!PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid))
+        mutableStateOf(
+            myPhone.isBlank() &&
+                !PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid)
+        )
     }
     var isFirstPrompt by remember(currentUid) {
-        mutableStateOf(!PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid))
+        mutableStateOf(
+            myPhone.isBlank() &&
+                !PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid)
+        )
     }
 
     LaunchedEffect(launchCallId) {

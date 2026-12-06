@@ -195,6 +195,7 @@ internal fun IMIApp(
     var myPhone by remember(currentUid) {
         mutableStateOf(PhoneDirectoryPreferences.getPhone(context, currentUid))
     }
+    var phoneSyncError by remember(currentUid) { mutableStateOf<String?>(null) }
     // A previously saved phone number is authoritative: never prompt again
     // merely because an older installation missed the completion flag.
     var showPhoneOnboarding by remember(currentUid) {
@@ -381,10 +382,15 @@ internal fun IMIApp(
                 myPhone = normalized
                 showPhoneOnboarding = false
                 isFirstPrompt = false
+                phoneSyncError = null
                 scope.launch {
-                    val existing = socialRepository.loadUserProfile().getOrNull() ?: return@launch
+                    val existingResult = socialRepository.loadUserProfile()
+                    val existing = existingResult.getOrElse {
+                        phoneSyncError = "تم حفظ رقمك على هذا الجهاز، لكن تعذرت مزامنته مع حسابك. تحقق من اتصال الإنترنت ثم أعد المحاولة من إعدادات الحساب."
+                        return@launch
+                    }
                     val privacy = com.walid.chat.core.PrivacyPreferences.read(context, currentUid)
-                    socialRepository.saveProfileWithPrivacy(
+                    val syncResult = socialRepository.saveProfileWithPrivacy(
                         displayName = existing.displayName,
                         username = existing.username,
                         city = existing.city,
@@ -393,12 +399,37 @@ internal fun IMIApp(
                         privacy = privacy,
                         preserveExistingUsernameIfEmpty = true
                     )
+                    if (syncResult.isFailure) {
+                        phoneSyncError = "تم حفظ رقمك على هذا الجهاز، لكن لم نتمكن من تسجيله للعثور على حسابك. تحقق من الإنترنت ثم أعد المحاولة من إعدادات الحساب."
+                    }
                 }
             },
             onSkip = {
                 PhoneDirectoryPreferences.markPhonePromptCompleted(context, currentUid)
                 showPhoneOnboarding = false
                 isFirstPrompt = false
+            }
+        )
+    }
+
+    phoneSyncError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { phoneSyncError = null },
+            title = { Text("تعذر مزامنة رقم الهاتف") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    phoneSyncError = null
+                    isFirstPrompt = false
+                    showPhoneOnboarding = true
+                }) {
+                    Text("إعادة المحاولة")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { phoneSyncError = null }) {
+                    Text("لاحقاً")
+                }
             }
         )
     }

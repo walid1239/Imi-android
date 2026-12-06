@@ -43,13 +43,16 @@ try {
     if (typeof body.timestamp !== 'string' || Number.isNaN(Date.parse(body.timestamp))) {
       throw new Error(`${path} did not return a valid timestamp.`);
     }
+    if (body.reelsUploadAvailable !== false || body.mediaStorageProvider !== 'none') {
+      throw new Error(`${path} must explicitly report Reels uploads unavailable until a media provider is configured.`);
+    }
     if (typeof body.firebase?.configured !== 'boolean'
       || !Object.hasOwn(body.firebase, 'projectId')
       || typeof body.note !== 'string'
       || !body.note.includes('not a verified Firebase production connectivity check')) {
       throw new Error(`${path} omitted the Firebase configuration caveat.`);
     }
-    console.log(`PASS ${path}: HTTP ${response.status}; configuration-only health contract verified.`);
+    console.log(`PASS ${path}: HTTP ${response.status}; configuration-only health and fail-closed media capability contracts verified.`);
   }
 } finally {
   server.kill('SIGTERM');

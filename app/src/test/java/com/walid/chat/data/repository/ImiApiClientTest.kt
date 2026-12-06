@@ -24,8 +24,8 @@ class ImiApiClientTest {
         assertFalse(ImiApiClient(baseUrl = "").isConfigured())
         assertFalse(ImiApiClient(baseUrl = "   ").isConfigured())
         assertTrue(ImiApiClient(baseUrl = "https://imi.example.test").isConfigured())
-        assertEquals("https://imi-api-preview.vercel.app", ImiApiClient.DEFAULT_API_BASE_URL)
-        assertEquals("https://imi-api-preview.vercel.app", com.walid.chat.BuildConfig.IMI_API_BASE_URL)
+        assertEquals("https://imi-preview-git-lab-ai-studio-walid2.vercel.app", ImiApiClient.DEFAULT_API_BASE_URL)
+        assertEquals("https://imi-preview-git-lab-ai-studio-walid2.vercel.app", com.walid.chat.BuildConfig.IMI_API_BASE_URL)
         assertTrue(ImiApiClient().isConfigured())
     }
 

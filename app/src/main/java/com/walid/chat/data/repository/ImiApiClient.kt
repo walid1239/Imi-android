@@ -139,7 +139,7 @@ class ImiApiClient(
     }
 
     companion object {
-        const val DEFAULT_API_BASE_URL = "https://imi-api-preview.vercel.app"
+        const val DEFAULT_API_BASE_URL = "https://imi-preview-git-lab-ai-studio-walid2.vercel.app"
         const val CALLS_BACKEND_SUPPORTED = true
         const val NOTIFICATIONS_DISPATCH_SUPPORTED = true
     }

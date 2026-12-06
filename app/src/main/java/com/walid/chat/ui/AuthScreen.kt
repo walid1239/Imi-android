@@ -453,8 +453,15 @@ internal fun AuthScreen(
                                 message = strings.authGoogleNoAccount
                                 return@OutlinedButton
                             }
+                            // Resolve this optional generated resource dynamically: Google Services
+                            // only creates it when google-services.json contains a web OAuth client.
                             val clientId = runCatching {
-                                context.getString(R.string.default_web_client_id)
+                                val resourceId = context.resources.getIdentifier(
+                                    "default_web_client_id",
+                                    "string",
+                                    context.packageName
+                                )
+                                if (resourceId == 0) "" else context.getString(resourceId)
                             }.getOrNull().orEmpty()
                             if (clientId.isBlank() || clientId == "preview-dummy.apps.googleusercontent.com") {
                                 isSuccessMessage = false

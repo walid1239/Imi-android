@@ -329,8 +329,8 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         const bool = (key: string, fallback: boolean) => typeof body[key] === "boolean" ? body[key] as boolean : fallback;
         const db = getFirestore(app);
         const timestamp = FieldValue.serverTimestamp();
-        const normalized = displayName.normalize("NFKC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
-          .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase().replace(/\\s+/g, " ").trim();
+        const normalized = displayName.normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+          .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase().replace(/\s+/g, " ").trim();
         const tokens = new Set<string>();
         const addPrefixes = (value: string) => {
           if (value.length < 2) return;

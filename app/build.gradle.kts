@@ -94,13 +94,13 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            // Robolectric resolves its Android runtime artifacts at test execution time.
-            // Use the canonical Maven Central endpoint instead of the legacy repo1 host.
-            all {
-                systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
-            }
         }
     }
+}
+
+// Configure the Robolectric runtime artifact repository for every Gradle Test task.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
 
 dependencies {

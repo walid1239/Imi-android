@@ -1,5 +1,6 @@
 name: IMI Android CI
 # Root, Functions, and Web lockfiles are committed; CI uses npm ci for reproducible installs.
+# Revalidated after the owner-approved IMI Android ZIP import on lab/ai-studio.
 # Firebase Emulator commands use the exact firebase-tools@15.37.0 pin and Node.js 22.
 # Feature branches are validated by pull_request; push runs are reserved for main/master to avoid duplicate CI on PR commits.
 

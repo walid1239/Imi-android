@@ -19,7 +19,8 @@
     "test:calls": "node --test scripts/calls-core.test.mjs",
     "test:vercel-ignore": "node --test scripts/vercel-ignore.test.mjs",
     "test:request-security": "node --test scripts/request-security-core.test.mjs",
-    "test:academy-contract-docs": "node --test scripts/academy-contract-docs.test.mjs"
+    "test:academy-contract-docs": "node --test scripts/academy-contract-docs.test.mjs",
+    "audit:high": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.0",

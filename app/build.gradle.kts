@@ -34,7 +34,7 @@ android {
         "Set all IMI_KEYSTORE_PATH, IMI_KEYSTORE_PASSWORD, IMI_KEY_ALIAS and IMI_KEY_PASSWORD values together."
     }
 
-    val defaultApiBaseUrl = "https://imi-api-preview.vercel.app"
+    val defaultApiBaseUrl = "https://imi-preview-git-lab-ai-studio-walid2.vercel.app"
     val imiApiBaseUrl = providers.gradleProperty("IMI_API_BASE_URL")
         .orElse(providers.environmentVariable("IMI_API_BASE_URL"))
         .orElse(defaultApiBaseUrl)

@@ -128,14 +128,21 @@ jobs:
             echo "::warning::Neither GOOGLE_SERVICES_JSON nor GOOGLE_SERVICES_JSON_BASE64 is configured. The APK will be test-only and will not connect to Firebase."
           fi
 
-      - name: Run unit tests and assemble debug APK
+      - name: Run Android unit tests
+        id: android_tests
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-preview-git-lab-ai-studio-walid2.vercel.app testDebugUnitTest
+
+      # Keep APK packaging independent from unit-test availability. A failed test
+      # must remain visible, but must not prevent a separately verifiable debug APK.
+      - name: Assemble debug APK
         id: android_build
-        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-preview-git-lab-ai-studio-walid2.vercel.app testDebugUnitTest assembleDebug assembleDebugAndroidTest
+        if: always() && steps.android_tests.outcome != 'cancelled'
+        run: gradle --no-daemon -PIMI_API_BASE_URL=https://imi-preview-git-lab-ai-studio-walid2.vercel.app assembleDebug assembleDebugAndroidTest
 
       # Release signing is opt-in and fail-closed. No key material is committed or printed.
       - name: Prepare private Release signing key
         id: release_signing
-        if: steps.firebase_config.outputs.configured == 'true'
+        if: steps.firebase_config.outputs.configured == 'true' && steps.android_tests.outcome == 'success'
         env:
           IMI_KEYSTORE_BASE64: ${{ secrets.IMI_KEYSTORE_BASE64 }}
           IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}

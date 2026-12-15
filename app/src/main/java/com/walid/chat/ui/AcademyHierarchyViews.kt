@@ -99,6 +99,7 @@ internal fun AcademyLevelsView(
     onApplyTeacher: () -> Unit,
     onAdminReview: () -> Unit,
     onAdminPublishCurriculum: () -> Unit,
+    canApplyTeacher: Boolean = true,
     mathCollections: List<AcademyLevelCollectionSummary> = emptyList(),
     onOpenMathCollection: (String) -> Unit = {},
     onOpenMathLesson: (String, String) -> Unit = { _, _ -> }
@@ -348,7 +349,8 @@ internal fun AcademyLevelsView(
                         onOpenOwnTeacherPage = onOpenOwnTeacherPage,
                         onApplyTeacher = onApplyTeacher,
                         onAdminReview = onAdminReview,
-                        onAdminPublishCurriculum = onAdminPublishCurriculum
+                        onAdminPublishCurriculum = onAdminPublishCurriculum,
+                        canApplyTeacher = canApplyTeacher
                     )
                 }
 
@@ -392,7 +394,8 @@ private fun TeacherPortalHeaderCard(
     onOpenOwnTeacherPage: () -> Unit,
     onApplyTeacher: () -> Unit,
     onAdminReview: () -> Unit,
-    onAdminPublishCurriculum: () -> Unit
+    onAdminPublishCurriculum: () -> Unit,
+    canApplyTeacher: Boolean = true
 ) {
     val strings = LocalAppStrings.current
     Surface(
@@ -494,18 +497,20 @@ private fun TeacherPortalHeaderCard(
                 }
 
                 else -> {
-                    OutlinedButton(
-                        enabled = ownApplication?.status != "pending",
-                        onClick = onApplyTeacher,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("academy_teacher_apply_button")
-                    ) {
-                        Text(
-                            text = if (ownApplication?.status == "pending") strings.pendingLabel else strings.academyCreateTeacherTitle,
-                            fontSize = 13.sp
-                        )
+                    if (canApplyTeacher) {
+                        OutlinedButton(
+                            enabled = ownApplication?.status != "pending",
+                            onClick = onApplyTeacher,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("academy_teacher_apply_button")
+                        ) {
+                            Text(
+                                text = if (ownApplication?.status == "pending") strings.pendingLabel else strings.academyCreateTeacherTitle,
+                                fontSize = 13.sp
+                            )
+                        }
                     }
                 }
             }

@@ -22,9 +22,11 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +60,18 @@ import com.walid.chat.core.PickedMediaMetadata
 import com.walid.chat.core.ReelComment
 import com.walid.chat.core.ReelsEngagementPreferences
 import com.walid.chat.data.model.ReelItem
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.RangeSlider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.walid.chat.core.VideoQualityPreset
+import com.walid.chat.data.local.ReelBookmarkEntity
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -178,7 +192,12 @@ internal fun MyCreatorPageDialog(
     totalLikes: Int,
     onDismiss: () -> Unit,
     onEditPage: () -> Unit,
-    onPublishReel: (() -> Unit)? = null
+    onPublishReel: (() -> Unit)? = null,
+    myReels: List<ReelItem> = emptyList(),
+    savedBookmarks: List<ReelBookmarkEntity> = emptyList(),
+    onSelectReel: ((ReelItem) -> Unit)? = null,
+    onDeleteReel: ((String) -> Unit)? = null,
+    onRemoveBookmark: ((String) -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
     val cleanHandle = handle.ifBlank { "@imi_creator" }
@@ -225,7 +244,10 @@ internal fun MyCreatorPageDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -295,6 +317,170 @@ internal fun MyCreatorPageDialog(
                     Spacer(Modifier.size(6.dp))
                     Text(strings.reelsEditMyPageBtn, color = TextPrimary)
                 }
+                if (myReels.isNotEmpty()) {
+                    HorizontalDivider(color = DividerColor)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .testTag("reels_my_page_videos_list"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(myReels, key = { it.id }) { reel ->
+                            val statusText = when (reel.status) {
+                                "pending" -> strings.pendingLabel
+                                "uploading" -> strings.uploadingProgressLabel
+                                "rejected" -> strings.chatsRejectBtn
+                                else -> strings.approvedLabel
+                            }
+                            Surface(
+                                color = SurfaceRaised,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, DividerColor),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (onSelectReel != null) {
+                                        IconButton(
+                                            onClick = { onSelectReel(reel) },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .testTag("reels_my_page_play_${reel.id}")
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.PlayArrow,
+                                                contentDescription = strings.playPreviewBtn,
+                                                tint = Teal
+                                            )
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = reel.caption.ifBlank { strings.originalAudioLabel },
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "$statusText • ${ReelsEngagementPreferences.formatCompactCount(reel.viewsCount)} ${strings.reelsViewsSuffix} • ${reel.likesCount} ${strings.reelsLikesSuffix}",
+                                            color = TextMuted,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (onDeleteReel != null) {
+                                        IconButton(
+                                            onClick = { onDeleteReel(reel.id) },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .testTag("reels_my_page_delete_${reel.id}")
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.DeleteOutline,
+                                                contentDescription = strings.delete,
+                                                tint = ErrorColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = DividerColor)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Filled.Bookmark, contentDescription = null, tint = Teal, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "${strings.reelsSavedReelsSection} (${savedBookmarks.size})",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+                if (savedBookmarks.isEmpty()) {
+                    Text(
+                        text = strings.reelsNoSavedYet,
+                        color = TextMuted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.testTag("reels_no_saved_bookmarks_text")
+                    )
+                } else {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.testTag("reels_saved_bookmarks_list")
+                    ) {
+                        savedBookmarks.take(8).forEach { saved ->
+                            Surface(
+                                color = SurfaceRaised,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, DividerColor),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (onSelectReel != null) {
+                                        IconButton(
+                                            onClick = {
+                                                onSelectReel(
+                                                    ReelItem(
+                                                        id = saved.reelId,
+                                                        ownerUid = saved.authorUid,
+                                                        caption = saved.caption,
+                                                        mediaPath = saved.videoUrl,
+                                                        ownerHandle = saved.authorHandle,
+                                                        likesCount = saved.likesCount,
+                                                        viewsCount = saved.viewsCount
+                                                    )
+                                                )
+                                            },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(Icons.Filled.PlayArrow, contentDescription = strings.playPreviewBtn, tint = Teal)
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = saved.caption.ifBlank { strings.originalAudioLabel },
+                                            color = TextPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = saved.authorHandle.ifBlank { "@imi_user" },
+                                            color = TextMuted,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (onRemoveBookmark != null) {
+                                        IconButton(
+                                            onClick = { onRemoveBookmark(saved.reelId) },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(Icons.Filled.DeleteOutline, contentDescription = strings.removeBtn, tint = ErrorColor)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -338,6 +524,14 @@ internal fun ReelsUploadDialog(
     onCaptionChange: (String) -> Unit,
     uploading: Boolean,
     mediaState: MediaUploadUiState = MediaUploadUiState.Idle,
+    coverThumbnailFile: File? = null,
+    trimStartMs: Long = 0L,
+    trimEndMs: Long = 0L,
+    totalDurationMs: Long = 0L,
+    onTrimRangeChange: ((Long, Long) -> Unit)? = null,
+    selectedQuality: VideoQualityPreset = VideoQualityPreset.P720,
+    onQualityChange: ((VideoQualityPreset) -> Unit)? = null,
+    processingVideo: Boolean = false,
     onEditCreatorPage: () -> Unit,
     onPickVideo: () -> Unit,
     onClearVideo: () -> Unit = {},
@@ -354,7 +548,7 @@ internal fun ReelsUploadDialog(
         is MediaUploadUiState.Success -> mediaState.metadata
         else -> null
     }
-    val isUploadingNow = uploading || mediaState is MediaUploadUiState.Uploading || mediaState is MediaUploadUiState.Validating
+    val isUploadingNow = processingVideo || uploading || mediaState is MediaUploadUiState.Uploading || mediaState is MediaUploadUiState.Validating
 
     AlertDialog(
         onDismissRequest = { if (!isUploadingNow) onDismiss() },
@@ -428,6 +622,89 @@ internal fun ReelsUploadDialog(
                         strings = strings,
                         onClear = { if (!isUploadingNow) onClearVideo() }
                     )
+
+                    if (coverThumbnailFile != null && coverThumbnailFile.exists()) {
+                        Surface(
+                            color = SurfaceRaised,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, DividerColor),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                AsyncImage(
+                                    model = coverThumbnailFile,
+                                    contentDescription = strings.reelsAutoThumbnailLabel,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(width = 64.dp, height = 84.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Text(
+                                    text = strings.reelsAutoThumbnailLabel,
+                                    color = TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (onQualityChange != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = strings.reelsQualityPresetLabel,
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                VideoQualityPreset.entries.forEach { preset ->
+                                    FilterChip(
+                                        selected = selectedQuality == preset,
+                                        enabled = !isUploadingNow,
+                                        onClick = { onQualityChange(preset) },
+                                        label = { Text(preset.label, fontSize = 12.sp) },
+                                        modifier = Modifier.testTag("reels_quality_chip_${preset.label}")
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (onTrimRangeChange != null && totalDurationMs >= 2_000L) {
+                        val endVal = if (trimEndMs > 0L) trimEndMs.toFloat() else totalDurationMs.toFloat()
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "${strings.reelsTrimRangeLabel}: ${formatMsLabel(trimStartMs)} - ${formatMsLabel(endVal.toLong())}",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            RangeSlider(
+                                value = trimStartMs.toFloat().coerceIn(0f, totalDurationMs.toFloat())..endVal.coerceIn(0f, totalDurationMs.toFloat()),
+                                onValueChange = { range ->
+                                    onTrimRangeChange(range.start.toLong(), range.endInclusive.toLong())
+                                },
+                                valueRange = 0f..totalDurationMs.toFloat(),
+                                enabled = !isUploadingNow,
+                                modifier = Modifier.testTag("reels_trim_range_slider")
+                            )
+                        }
+                    }
+                }
+
+                if (processingVideo) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(strings.reelsProcessingVideoLabel, color = Teal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Teal)
+                    }
                 }
 
                 if (mediaState is MediaUploadUiState.Idle || mediaState is MediaUploadUiState.Validating) {
@@ -770,4 +1047,11 @@ internal fun ConfirmDeleteReelDialog(
             }
         }
     )
+}
+
+private fun formatMsLabel(ms: Long): String {
+    val totalSecs = (ms / 1000L).coerceAtLeast(0L)
+    val mins = totalSecs / 60L
+    val secs = totalSecs % 60L
+    return String.format(Locale.US, "%02d:%02d", mins, secs)
 }

@@ -63,7 +63,7 @@ object FirebaseBootstrap {
             }
         } catch (error: Exception) {
             val message = if (isDebugBuild) {
-                error.localizedMessage ?: "تعذر تهيئة Firebase."
+                error.localizedMessage ?: "تعذر تهيئة الخدمة السحابية."
             } else {
                 "تعذّر الاتصال، حاول لاحقاً"
             }

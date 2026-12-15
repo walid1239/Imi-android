@@ -1,6 +1,7 @@
 package com.walid.chat.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -52,10 +57,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.AppThemeMode
+import com.walid.chat.core.AudioRoutePreference
+import com.walid.chat.core.CallSettings
 import com.walid.chat.core.ImiStrings
 import com.walid.chat.core.LanguagePreferences
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PrivacyAndNotificationSettings
+import com.walid.chat.core.VideoQualityPreset
+import com.walid.chat.core.VideoSettings
+import com.walid.chat.core.media.ReelsVideoCache
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.ErrorColor
@@ -88,9 +98,17 @@ internal fun PrivacySettingsSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = Teal)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Teal.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = Teal, modifier = Modifier.size(18.dp))
+                }
                 Text(
                     text = strings.settingsPrivacyHeader,
                     color = TextPrimary,
@@ -158,9 +176,17 @@ internal fun NotificationPreferencesSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Filled.Notifications, contentDescription = null, tint = Blue)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Blue.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Notifications, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                }
                 Text(
                     text = strings.settingsTabNotifications,
                     color = TextPrimary,
@@ -193,6 +219,7 @@ internal fun NotificationPreferencesSection(
 internal fun SecuritySettingsSection(
     email: String,
     isEmailVerified: Boolean,
+    showPasswordReset: Boolean = false,
     resettingPassword: Boolean,
     onSendPasswordReset: () -> Unit,
     onSwitchAccount: () -> Unit,
@@ -214,9 +241,17 @@ internal fun SecuritySettingsSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Filled.Security, contentDescription = null, tint = Purple)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Purple.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Security, contentDescription = null, tint = Purple, modifier = Modifier.size(18.dp))
+                }
                 Text(
                     text = strings.settingsSecurityHeader,
                     color = TextPrimary,
@@ -256,18 +291,20 @@ internal fun SecuritySettingsSection(
                 }
             }
 
-            OutlinedButton(
-                enabled = !resettingPassword && email.isNotBlank(),
-                onClick = onSendPasswordReset,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("settings_reset_password_button")
-            ) {
-                if (resettingPassword) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(strings.settingsSendPasswordResetBtn, color = Blue, fontWeight = FontWeight.SemiBold)
+            if (showPasswordReset) {
+                OutlinedButton(
+                    enabled = !resettingPassword && email.isNotBlank(),
+                    onClick = onSendPasswordReset,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("settings_reset_password_button")
+                ) {
+                    if (resettingPassword) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(strings.settingsSendPasswordResetBtn, color = Blue, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
 
@@ -371,11 +408,20 @@ internal fun ThemeSettingsCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Palette,
-                        contentDescription = strings.appearanceAndThemeTitle,
-                        tint = Blue
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Blue.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Palette,
+                            contentDescription = strings.appearanceAndThemeTitle,
+                            tint = Blue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Column {
                         Text(
                             text = strings.appearanceAndThemeTitle,
@@ -701,6 +747,199 @@ internal fun LanguageSettingsCard(
                             Spacer(Modifier.weight(1f))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CallsSettingsSection(
+    callSettings: CallSettings,
+    onUpdateCallSettings: (CallSettings) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    Surface(
+        color = ImiSurface,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, DividerColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_calls_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Teal.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null, tint = Teal, modifier = Modifier.size(18.dp))
+                }
+                Text(
+                    text = strings.callsSettingsHeader,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.callsDefaultRouteTitle,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AudioRoutePreference.entries.forEach { route ->
+                        val label = when (route) {
+                            AudioRoutePreference.EARPIECE -> strings.callsRouteEarpiece
+                            AudioRoutePreference.SPEAKER -> strings.callsRouteSpeaker
+                            AudioRoutePreference.BLUETOOTH -> strings.callsRouteBluetooth
+                        }
+                        FilterChip(
+                            selected = callSettings.defaultRoute == route,
+                            onClick = { onUpdateCallSettings(callSettings.copy(defaultRoute = route)) },
+                            label = { Text(label, fontSize = 12.sp) },
+                            modifier = Modifier.testTag("calls_route_chip_${route.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+            SettingsSwitchRow(
+                title = strings.callsVibrateRingTitle,
+                description = strings.callsVibrateRingDesc,
+                checked = callSettings.vibrateOnIncoming,
+                enabled = true,
+                switchTestTag = "calls_vibrate_switch",
+                onCheckedChange = { onUpdateCallSettings(callSettings.copy(vibrateOnIncoming = it)) }
+            )
+            HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+            SettingsSwitchRow(
+                title = strings.callsLowDataTitle,
+                description = strings.callsLowDataDesc,
+                checked = callSettings.lowDataMode,
+                enabled = true,
+                switchTestTag = "calls_low_data_switch",
+                onCheckedChange = { onUpdateCallSettings(callSettings.copy(lowDataMode = it)) }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun VideoSettingsSection(
+    videoSettings: VideoSettings,
+    cacheSizeBytes: Long,
+    onUpdateVideoSettings: (VideoSettings) -> Unit,
+    onClearVideoCache: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    Surface(
+        color = ImiSurface,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, DividerColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_video_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Blue.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                }
+                Text(
+                    text = strings.videoSettingsHeader,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.videoQualityTitle,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VideoQualityPreset.entries.forEach { preset ->
+                        FilterChip(
+                            selected = videoSettings.qualityPreset == preset,
+                            onClick = { onUpdateVideoSettings(videoSettings.copy(qualityPreset = preset)) },
+                            label = { Text(preset.label, fontSize = 12.sp) },
+                            modifier = Modifier.testTag("video_quality_chip_${preset.label}")
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+            SettingsSwitchRow(
+                title = strings.videoAutoplayMuteTitle,
+                description = strings.videoAutoplayMuteDesc,
+                checked = videoSettings.autoplayMute,
+                enabled = true,
+                switchTestTag = "video_autoplay_mute_switch",
+                onCheckedChange = { onUpdateVideoSettings(videoSettings.copy(autoplayMute = it)) }
+            )
+            HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+            SettingsSwitchRow(
+                title = strings.videoWifiOnlyPreloadTitle,
+                description = strings.videoWifiOnlyPreloadDesc,
+                checked = videoSettings.wifiOnlyPreload,
+                enabled = true,
+                switchTestTag = "video_wifi_preload_switch",
+                onCheckedChange = { onUpdateVideoSettings(videoSettings.copy(wifiOnlyPreload = it)) }
+            )
+            HorizontalDivider(color = DividerColor.copy(alpha = 0.5f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(strings.videoCacheSizeLabel, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(ReelsVideoCache.formatBytes(cacheSizeBytes), color = TextMuted, fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onClearVideoCache,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("video_clear_cache_button")
+                ) {
+                    Text(strings.videoClearCacheBtn, color = ErrorColor, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
             }
         }

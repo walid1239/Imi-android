@@ -67,7 +67,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import com.walid.chat.core.media.ReelsVideoCache
 import coil.compose.AsyncImage
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.LocalAppStrings
@@ -127,9 +129,9 @@ internal fun ChatMessageBubble(
     onRetryFailed: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val bubbleColor = if (isMine) Teal else ImiSurface
+    val bubbleColor = if (isMine) Blue else ImiSurface
     val bubbleTextColor = if (isMine) Color.White else TextPrimary
-    val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.8f) else TextMuted
+    val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.82f) else TextMuted
     val bubbleShape = if (isMine) {
         if (isConsecutive) {
             RoundedCornerShape(16.dp)
@@ -180,13 +182,13 @@ internal fun ChatMessageBubble(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .height(28.dp)
-                                    .background(if (isMine) Color.White else Teal)
+                                    .background(if (isMine) Color.White else Blue)
                             )
                             Spacer(Modifier.width(6.dp))
                             Column {
                                 Text(
                                     text = msg.replyToSender ?: strings.chatRoomReplyLabel,
-                                    color = if (isMine) Color.White else Teal,
+                                    color = if (isMine) Color.White else Blue,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 )
@@ -572,6 +574,7 @@ internal fun ChatCallOptionsDialog(
     )
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun ChatVideoPlayerDialog(
     title: String,
@@ -581,13 +584,18 @@ internal fun ChatVideoPlayerDialog(
     val context = LocalContext.current
     val strings = LocalAppStrings.current
     val player = remember(videoUrl) {
-        ExoPlayer.Builder(context).build().apply {
-            if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
-                setMediaItem(MediaItem.fromUri(Uri.parse(videoUrl)))
-                prepare()
-                playWhenReady = true
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(ReelsVideoCache.getDataSourceFactory(context))
+            )
+            .build()
+            .apply {
+                if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
+                    setMediaItem(MediaItem.fromUri(Uri.parse(videoUrl)))
+                    prepare()
+                    playWhenReady = true
+                }
             }
-        }
     }
     DisposableEffect(player) {
         onDispose { player.release() }
@@ -659,3 +667,112 @@ private fun UnavailableAttachmentBadge(
         }
     }
 }
+
+@Composable
+internal fun ChatE2eeSecurityDialog(
+    myKeyCode: String,
+    peerKeyCode: String?,
+    sharedSafetyNumber: String?,
+    isVerified: Boolean,
+    onExchangeKeys: () -> Unit,
+    onToggleVerified: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ImiSurface,
+        modifier = Modifier.testTag("chat_e2ee_security_dialog"),
+        title = {
+            Text(
+                text = strings.e2eeSheetTitle,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = strings.e2eeSheetSubtitle,
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+                Surface(
+                    color = SurfaceRaised,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(strings.e2eeMyKeyLabel, color = TextMuted, fontSize = 11.sp)
+                        Text(myKeyCode, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+                if (!peerKeyCode.isNullOrBlank()) {
+                    Surface(
+                        color = SurfaceRaised,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(strings.e2eePeerKeyLabel, color = TextMuted, fontSize = 11.sp)
+                            Text(peerKeyCode, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
+                }
+                if (!sharedSafetyNumber.isNullOrBlank()) {
+                    Surface(
+                        color = Teal.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Teal.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(strings.e2eePairFingerprintLabel, color = Teal, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(sharedSafetyNumber, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 19.sp)
+                        }
+                    }
+                    Button(
+                        onClick = { onToggleVerified(!isVerified) },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isVerified) Teal else Blue),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("chat_e2ee_verify_button")
+                    ) {
+                        Text(
+                            text = if (isVerified) strings.e2eeVerifiedDoneLabel else strings.e2eeMarkVerifiedBtn,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Button(
+                    onClick = onExchangeKeys,
+                    colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("chat_e2ee_sync_key_button")
+                ) {
+                    Text(strings.e2eeExchangeKeysBtn, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(strings.close)
+            }
+        }
+    )
+}
+

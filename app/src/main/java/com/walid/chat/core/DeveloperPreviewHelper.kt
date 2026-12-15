@@ -41,7 +41,7 @@ object DeveloperPreviewHelper {
      * Clear notice that this build is an automated developer preview, not a Google Play store release.
      */
     const val PREVIEW_DISCLAIMER_AR =
-        "تنويه: هذه نسخة مطوّرين تجريبية (Preview APK) مبنية آلياً عبر GitHub Actions لأغراض الفحص والمعاينة، وليست نسخة رسمية منشورة على متجر Google Play."
+        "تنويه: هذه نسخة تجريبية مخصّصة للفحص والمعاينة داخل التطبيق، وليست الإصدار النهائي المنشور."
 
     /**
      * Returns the structured preview info with verified URLs and disclaimer texts.
@@ -51,9 +51,9 @@ object DeveloperPreviewHelper {
             downloadUrl = GITHUB_APK_DIRECT_DOWNLOAD_URL,
             releasePageUrl = GITHUB_PREVIEW_RELEASE_URL,
             actionsRunsUrl = GITHUB_ACTIONS_RUNS_URL,
-            titleAr = "النسخة التجريبية للمطوّرين (Developer Preview)",
+            titleAr = "النسخة التجريبية للتطبيق",
             disclaimerAr = PREVIEW_DISCLAIMER_AR,
-            buttonLabelAr = "تحميل أحدث نسخة (APK)"
+            buttonLabelAr = "تحميل أحدث نسخة"
         )
     }
 

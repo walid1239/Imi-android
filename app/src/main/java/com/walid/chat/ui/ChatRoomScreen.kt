@@ -39,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.walid.chat.core.ActiveChatTracker
 import com.walid.chat.core.ChatDateUtils
 import com.walid.chat.core.ChatOutboxManager
@@ -71,6 +73,8 @@ import com.walid.chat.core.OutboxSyncWorker
 import com.walid.chat.core.PickedMediaMetadata
 import com.walid.chat.core.SafeIntentHelper
 import com.walid.chat.core.ServerErrorMapper
+import com.walid.chat.core.audio.VoiceNoteRecorder
+import com.walid.chat.core.crypto.ImiE2eeEngine
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.ConversationSignals
@@ -84,8 +88,12 @@ import com.walid.chat.ui.theme.Teal
 import com.walid.chat.ui.theme.TextMuted
 import com.walid.chat.ui.theme.TextPrimary
 import com.walid.chat.webrtc.CallKind
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -110,7 +118,9 @@ internal fun ChatRoomScreen(
         .collectAsStateWithLifecycle(initialValue = true)
 
     val messagesState by remember(chat.id) { chatRepository.observeMessages(chat.id) }
-        .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
+        .collectAsStateWithLifecycle(initialValue = null)
+    val pagedRoomMessages = remember(chat.id) { chatRepository.pagedMessages(chat.id) }
+        .collectAsLazyPagingItems()
     val signals by remember(chat.id, chat.otherUid) {
         chatRepository.observeConversationSignals(chat.id, chat.otherUid)
     }.collectAsStateWithLifecycle(initialValue = ConversationSignals())
@@ -120,15 +130,40 @@ internal fun ChatRoomScreen(
         mutableStateOf(LocalMessagePreferences.getHiddenMessageIds(context, currentUid))
     }
 
-    val serverMessages = messagesState.getOrDefault(emptyList())
+    // E2EE key pair & peer key state (1:1 direct chats)
+    val isDirectChat = chat.type != "group"
+    val myKeyPair = remember(currentUid) {
+        ImiE2eeEngine.getOrCreateIdentityKeyPair(context, currentUid)
+    }
+    var peerPublicKeyB64 by remember(chat.id, currentUid) {
+        mutableStateOf(ImiE2eeEngine.getPeerPublicKey(context, currentUid, chat.id))
+    }
+    var isSafetyVerified by remember(chat.id, currentUid) {
+        mutableStateOf(ImiE2eeEngine.isSafetyVerified(context, currentUid, chat.id))
+    }
+    var showSecurityDialog by remember { mutableStateOf(false) }
+
+    val serverMessages = messagesState?.getOrDefault(emptyList()).orEmpty()
     var olderMessages by remember(chat.id) { mutableStateOf<List<ChatMessage>>(emptyList()) }
 
-    val allMessages = remember(serverMessages, olderMessages, outboxItems, hiddenMessageIds, chat.id) {
-        val serverCombined = (olderMessages + serverMessages)
-            .filter { it.id !in hiddenMessageIds && (it.clientMessageId == null || it.clientMessageId !in hiddenMessageIds) }
+    // Combine Paging 3 cached Room messages + live Firestore snapshot messages, then ingest E2EE key exchanges & decrypt
+    val rawMergedMessages = remember(
+        pagedRoomMessages.itemSnapshotList.items,
+        serverMessages,
+        olderMessages,
+        outboxItems,
+        hiddenMessageIds,
+        chat.id
+    ) {
+        val pagedSnapshot = pagedRoomMessages.itemSnapshotList.items
+        val combinedCloud = (olderMessages + pagedSnapshot + serverMessages)
+            .distinctBy { it.clientMessageId ?: it.id }
+            .filter {
+                it.id !in hiddenMessageIds &&
+                    (it.clientMessageId == null || it.clientMessageId !in hiddenMessageIds)
+            }
 
-        val serverClientIds = serverCombined.mapNotNull { it.clientMessageId }.toSet()
-
+        val serverClientIds = combinedCloud.mapNotNull { it.clientMessageId }.toSet()
         val pendingFromOutbox = outboxItems
             .filter {
                 it.chatId == chat.id &&
@@ -138,7 +173,101 @@ internal fun ChatRoomScreen(
             }
             .map { it.toChatMessage() }
 
-        (serverCombined + pendingFromOutbox).distinctBy { it.clientMessageId ?: it.id }
+        (combinedCloud + pendingFromOutbox).distinctBy { it.clientMessageId ?: it.id }
+    }
+
+    // Extract peer E2EE public keys & filter out raw key announcement packets from message bubbles
+    LaunchedEffect(rawMergedMessages, chat.id, currentUid) {
+        if (!isDirectChat) return@LaunchedEffect
+        var latestPeerKey: String? = null
+        rawMergedMessages.forEach { msg ->
+            if (msg.senderUid != currentUid) {
+                ImiE2eeEngine.parseKeyAnnouncement(msg.text)?.let { k ->
+                    latestPeerKey = k
+                }
+            }
+        }
+        val validKey = latestPeerKey
+        if (!validKey.isNullOrBlank() && validKey != peerPublicKeyB64) {
+            ImiE2eeEngine.savePeerPublicKey(context, currentUid, chat.id, validKey)
+            peerPublicKeyB64 = validKey
+            isSafetyVerified = ImiE2eeEngine.isSafetyVerified(context, currentUid, chat.id)
+        }
+    }
+
+    val prevPeerPublicKeyB64 = remember(chat.id, currentUid, peerPublicKeyB64) {
+        ImiE2eeEngine.getPreviousPeerPublicKey(context, currentUid, chat.id)
+    }
+    val peerKeyHistoryB64 = remember(chat.id, currentUid, peerPublicKeyB64) {
+        ImiE2eeEngine.getPeerPublicKeyHistory(context, currentUid, chat.id)
+    }
+    var replayedMsgIds by remember(chat.id, currentUid) { mutableStateOf<Set<String>>(emptySet()) }
+
+    LaunchedEffect(rawMergedMessages, chat.id, currentUid) {
+        if (!isDirectChat) return@LaunchedEffect
+        val flagged = mutableSetOf<String>()
+        rawMergedMessages.forEach { msg ->
+            if (msg.senderUid != currentUid && ImiE2eeEngine.isEncryptedMessage(msg.text)) {
+                val canonicalId = msg.clientMessageId?.takeIf { it.isNotBlank() } ?: msg.id
+                if (ImiE2eeEngine.recordAndDetectCipherReplay(context, currentUid, chat.id, msg.text, canonicalId)) {
+                    flagged += msg.id
+                }
+            }
+        }
+        if (flagged != replayedMsgIds) {
+            replayedMsgIds = flagged
+        }
+    }
+
+    val allMessages = remember(
+        rawMergedMessages,
+        myKeyPair,
+        peerPublicKeyB64,
+        prevPeerPublicKeyB64,
+        peerKeyHistoryB64,
+        replayedMsgIds,
+        strings.e2eeEncryptedPlaceholder
+    ) {
+        rawMergedMessages
+            .filterNot { ImiE2eeEngine.isKeyAnnouncement(it.text) }
+            .map { msg ->
+                val baseDecryptedText = if (ImiE2eeEngine.isEncryptedMessage(msg.text)) {
+                    ImiE2eeEngine.decryptMessage(
+                        myPrivateKey = myKeyPair.privateKey,
+                        payload = msg.text,
+                        peerPubBase64 = peerPublicKeyB64,
+                        previousPeerPubBase64 = prevPeerPublicKeyB64,
+                        contextId = chat.id,
+                        historicalPeerPubsBase64 = peerKeyHistoryB64
+                    ) ?: strings.e2eeEncryptedPlaceholder
+                } else {
+                    msg.text
+                }
+                val decryptedText = if (msg.id in replayedMsgIds && !baseDecryptedText.startsWith("⚠️")) {
+                    "⚠️ $baseDecryptedText"
+                } else {
+                    baseDecryptedText
+                }
+                val decryptedReply = msg.replyToText?.let { r ->
+                    if (ImiE2eeEngine.isEncryptedMessage(r)) {
+                        ImiE2eeEngine.decryptMessage(
+                            myPrivateKey = myKeyPair.privateKey,
+                            payload = r,
+                            peerPubBase64 = peerPublicKeyB64,
+                            previousPeerPubBase64 = prevPeerPublicKeyB64,
+                            contextId = chat.id,
+                            historicalPeerPubsBase64 = peerKeyHistoryB64
+                        ) ?: strings.e2eeEncryptedPlaceholder
+                    } else {
+                        r
+                    }
+                }
+                if (decryptedText != msg.text || decryptedReply != msg.replyToText) {
+                    msg.copy(text = decryptedText, replyToText = decryptedReply)
+                } else {
+                    msg
+                }
+            }
     }
 
     var draft by remember { mutableStateOf("") }
@@ -159,11 +288,47 @@ internal fun ChatRoomScreen(
     var replyingTo by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedMessageForAction by remember { mutableStateOf<ChatMessage?>(null) }
 
+    // Voice note recording & preview state
+    val voiceRecorder = remember(context) { VoiceNoteRecorder(context) }
+    var isRecordingVoice by remember { mutableStateOf(false) }
+    var recordingSeconds by remember { mutableIntStateOf(0) }
+    var hasRecordedVoice by remember { mutableStateOf(false) }
+    var isPlayingVoicePreview by remember { mutableStateOf(false) }
+
     val lastSeenFormatter = remember(language) { SimpleDateFormat("HH:mm", Locale.forLanguageTag(language.code)) }
     val listState = rememberLazyListState()
 
     var playingAudioId by remember { mutableStateOf<String?>(null) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    LaunchedEffect(isRecordingVoice) {
+        while (isRecordingVoice) {
+            recordingSeconds = voiceRecorder.elapsedSeconds()
+            delay(500L)
+        }
+    }
+
+    fun startVoiceCapture() {
+        voiceRecorder.startRecording()
+            .onSuccess {
+                isRecordingVoice = true
+                hasRecordedVoice = false
+                isPlayingVoicePreview = false
+                recordingSeconds = 0
+                errorMsg = null
+            }
+            .onFailure {
+                isRecordingVoice = false
+                errorMsg = strings.mediaErrorUnreadable
+            }
+    }
+
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startVoiceCapture()
+        else errorMsg = strings.voicePermissionDenied
+    }
 
     val chatMediaPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -215,13 +380,34 @@ internal fun ChatRoomScreen(
         ActiveChatTracker.setActiveChat(chat.id)
         onDispose {
             ActiveChatTracker.setActiveChat(null)
-            runCatching {
-                scope.launch { chatRepository.setTyping(chat.id, false) }
-            }
-            runCatching {
-                scope.launch { chatRepository.updatePresence(chat.id, false) }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                withTimeoutOrNull(3_000L) {
+                    runCatching { chatRepository.setTyping(chat.id, false) }
+                    runCatching { chatRepository.updatePresence(chat.id, false) }
+                }
             }
             runCatching { mediaPlayer?.release() }
+            runCatching { voiceRecorder.release() }
+        }
+    }
+
+    // Automatically announce own E2EE public key once per conversation after initial snapshot settles
+    LaunchedEffect(chat.id, currentUid, isOnline, messagesState != null) {
+        if (!isDirectChat || !isOnline || messagesState?.isSuccess != true) return@LaunchedEffect
+        val myAnnouncement = ImiE2eeEngine.getKeyAnnouncementText(context, currentUid)
+        val alreadyAnnounced = ImiE2eeEngine.hasAnnouncedKey(context, currentUid, chat.id, myAnnouncement) ||
+            rawMergedMessages.any { it.senderUid == currentUid && it.text.trim() == myAnnouncement }
+        if (alreadyAnnounced) {
+            ImiE2eeEngine.markKeyAnnounced(context, currentUid, chat.id, myAnnouncement)
+            return@LaunchedEffect
+        }
+        val res = chatRepository.sendMessageWithClientTracking(
+            chatId = chat.id,
+            text = myAnnouncement,
+            clientMessageId = "e2ee_key_${currentUid.take(16)}_${chat.id.take(16)}"
+        )
+        if (res.isSuccess) {
+            ImiE2eeEngine.markKeyAnnounced(context, currentUid, chat.id, myAnnouncement)
         }
     }
 
@@ -273,17 +459,64 @@ internal fun ChatRoomScreen(
         if (clean.isEmpty()) return
 
         val quote = replyingTo
+        val canEncrypt = isDirectChat && !peerPublicKeyB64.isNullOrBlank()
+        val wireChunks = if (canEncrypt) {
+            val plaintextChunks = ImiE2eeEngine.splitPlaintextForE2ee(clean, 640)
+            val encrypted = plaintextChunks.map { chunk ->
+                runCatching {
+                    val ct = ImiE2eeEngine.encryptPairwise(
+                        myPrivateKey = myKeyPair.privateKey,
+                        peerPubBase64 = peerPublicKeyB64!!,
+                        plaintext = chunk,
+                        contextId = chat.id
+                    )
+                    require(ct.length <= 980) { "Encrypted payload exceeds limit" }
+                    ct
+                }
+            }
+            if (encrypted.any { it.isFailure }) {
+                errorMsg = strings.e2eeSendFailedError
+                return
+            }
+            encrypted.map { it.getOrThrow() }
+        } else {
+            listOf(clean)
+        }
+
+        val wireReplyText = quote?.text?.take(90)?.takeIf {
+            it.isNotBlank() && !ImiE2eeEngine.isEncryptedMessage(it) && !ImiE2eeEngine.isKeyAnnouncement(it)
+        }?.let { plainQuote ->
+            if (canEncrypt) {
+                runCatching {
+                    val encQuote = ImiE2eeEngine.encryptPairwise(
+                        myPrivateKey = myKeyPair.privateKey,
+                        peerPubBase64 = peerPublicKeyB64!!,
+                        plaintext = plainQuote,
+                        contextId = chat.id
+                    )
+                    if (encQuote.length <= 480) encQuote else null
+                }.getOrNull()
+            } else {
+                plainQuote
+            }
+        }
+
         replyingTo = null
         draft = ""
+        errorMsg = null
 
-        val outboxItem = outboxManager.enqueue(
-            chatId = chat.id,
-            senderUid = currentUid,
-            text = clean,
-            replyToId = quote?.id,
-            replyToText = quote?.text?.take(120),
-            replyToSender = if (quote?.senderUid == currentUid) strings.notifMeName else chat.title
-        )
+        val queuedChunks = wireChunks.mapIndexed { index, wireText ->
+            outboxManager.enqueue(
+                chatId = chat.id,
+                senderUid = currentUid,
+                text = wireText,
+                replyToId = if (index == 0) quote?.id else null,
+                replyToText = if (index == 0) wireReplyText else null,
+                replyToSender = if (index == 0 && quote != null) {
+                    if (quote.senderUid == currentUid) strings.notifMeName else chat.title
+                } else null
+            )
+        }
 
         if (!NetworkMonitor.isOnline(context)) {
             OutboxSyncWorker.enqueueSync(context)
@@ -292,19 +525,21 @@ internal fun ChatRoomScreen(
 
         scope.launch {
             chatRepository.setTyping(chat.id, false)
-            val result = chatRepository.sendMessageWithClientTracking(
-                chatId = chat.id,
-                text = clean,
-                clientMessageId = outboxItem.clientMessageId,
-                replyToId = outboxItem.replyToId,
-                replyToText = outboxItem.replyToText,
-                replyToSender = outboxItem.replyToSender
-            )
-            if (result.isSuccess) {
-                outboxManager.remove(outboxItem.clientMessageId)
-            } else {
-                outboxManager.markFailed(outboxItem.clientMessageId)
-                OutboxSyncWorker.enqueueSync(context)
+            queuedChunks.forEach { outboxItem ->
+                val result = chatRepository.sendMessageWithClientTracking(
+                    chatId = chat.id,
+                    text = outboxItem.text,
+                    clientMessageId = outboxItem.clientMessageId,
+                    replyToId = outboxItem.replyToId,
+                    replyToText = outboxItem.replyToText,
+                    replyToSender = outboxItem.replyToSender
+                )
+                if (result.isSuccess) {
+                    outboxManager.remove(outboxItem.clientMessageId)
+                } else {
+                    outboxManager.markFailed(outboxItem.clientMessageId)
+                    OutboxSyncWorker.enqueueSync(context)
+                }
             }
         }
     }
@@ -387,6 +622,9 @@ internal fun ChatRoomScreen(
             currentUid = currentUid,
             signals = signals,
             lastSeenFormatter = lastSeenFormatter,
+            e2eeReady = isDirectChat && !peerPublicKeyB64.isNullOrBlank(),
+            e2eeVerified = isSafetyVerified,
+            onOpenSecuritySheet = if (isDirectChat) ({ showSecurityDialog = true }) else null,
             onBack = onBack,
             onAudioCall = {
                 val peerUid = chat.otherUid
@@ -418,9 +656,16 @@ internal fun ChatRoomScreen(
         )
 
         ChatRoomStatusBanners(
-            isOffline = messagesState.isFailure,
+            isOffline = messagesState?.isFailure == true,
             errorMsg = errorMsg
         )
+
+        LaunchedEffect(listState.firstVisibleItemIndex, pagedRoomMessages.itemCount) {
+            if (pagedRoomMessages.itemCount > 0 && listState.firstVisibleItemIndex <= 4) {
+                // Touch Paging 3 items near boundary to trigger Room page fetches smoothly
+                pagedRoomMessages[0]
+            }
+        }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
@@ -536,6 +781,79 @@ internal fun ChatRoomScreen(
             draft = draft,
             sending = sending,
             replyingTo = replyingTo,
+            isRecordingVoice = isRecordingVoice,
+            recordingSeconds = recordingSeconds,
+            hasRecordedVoice = hasRecordedVoice,
+            isPlayingVoicePreview = isPlayingVoicePreview,
+            onToggleVoiceRecord = {
+                if (isRecordingVoice) {
+                    val file = voiceRecorder.stopRecording()
+                    isRecordingVoice = false
+                    hasRecordedVoice = file != null
+                } else {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) startVoiceCapture()
+                    else recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            onToggleVoicePreview = {
+                voiceRecorder.togglePreviewPlayback {
+                    isPlayingVoicePreview = false
+                }.onSuccess { playing ->
+                    isPlayingVoicePreview = playing
+                }.onFailure {
+                    isPlayingVoicePreview = false
+                    errorMsg = strings.mediaErrorUnreadable
+                }
+            },
+            onDiscardVoice = {
+                voiceRecorder.discardRecording()
+                isRecordingVoice = false
+                hasRecordedVoice = false
+                isPlayingVoicePreview = false
+                recordingSeconds = 0
+            },
+            onSendVoice = {
+                if (!sending) {
+                    voiceRecorder.stopPreview()
+                    isPlayingVoicePreview = false
+                    val audioFile = voiceRecorder.recordedFile
+                    if (audioFile == null) {
+                        errorMsg = strings.mediaErrorUnreadable
+                    } else {
+                        val duration = recordingSeconds.coerceAtLeast(1)
+                        val clientMsgId = java.util.UUID.randomUUID().toString().replace("-", "")
+                        sending = true
+                        scope.launch {
+                            try {
+                                chatRepository.sendVoiceNote(
+                                    chatId = chat.id,
+                                    file = audioFile,
+                                    durationSeconds = duration,
+                                    clientMessageId = clientMsgId
+                                ).onSuccess {
+                                    voiceRecorder.discardRecording()
+                                    isRecordingVoice = false
+                                    hasRecordedVoice = false
+                                    isPlayingVoicePreview = false
+                                    recordingSeconds = 0
+                                    replyingTo = null
+                                }.onFailure { err ->
+                                    errorMsg = ServerErrorMapper.toLocalizedMessage(
+                                        err,
+                                        language,
+                                        strings.offlineBanner
+                                    )
+                                }
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                }
+            },
             onCancelReply = { replyingTo = null },
             onAttachMedia = {
                 chatMediaPickerLauncher.launch(
@@ -554,12 +872,49 @@ internal fun ChatRoomScreen(
             onDraftChange = { value ->
                 draft = value.take(1_000)
                 val now = System.currentTimeMillis()
-                if (now - lastTypingSentMs > 3_500L && value.isNotBlank()) {
+                if (value.isBlank()) {
+                    if (lastTypingSentMs > 0L) {
+                        lastTypingSentMs = 0L
+                        scope.launch { chatRepository.setTyping(chat.id, false) }
+                    }
+                } else if (now - lastTypingSentMs > 3_500L) {
                     lastTypingSentMs = now
                     scope.launch { chatRepository.setTyping(chat.id, true) }
                 }
             },
             onSend = { executeSendMessage(draft) }
+        )
+    }
+
+    if (showSecurityDialog) {
+        val myPubB64 = ImiE2eeEngine.encodeBase64Url(myKeyPair.publicKey)
+        val peerPub = peerPublicKeyB64
+        val sharedFp = peerPub?.let {
+            runCatching {
+                ImiE2eeEngine.computeSafetyNumber(myKeyPair.publicKey, ImiE2eeEngine.decodeBase64Url(it))
+            }.getOrNull()
+        }
+        ChatE2eeSecurityDialog(
+            myKeyCode = ImiE2eeEngine.formatSingleKeyCode(myPubB64),
+            peerKeyCode = peerPub?.let { ImiE2eeEngine.formatSingleKeyCode(it) },
+            sharedSafetyNumber = sharedFp,
+            isVerified = isSafetyVerified,
+            onExchangeKeys = {
+                val announcement = ImiE2eeEngine.getKeyAnnouncementText(context, currentUid)
+                scope.launch {
+                    chatRepository.sendMessageWithClientTracking(
+                        chatId = chat.id,
+                        text = announcement,
+                        clientMessageId = "e2ee_sync_${System.currentTimeMillis()}"
+                    )
+                }
+                showSecurityDialog = false
+            },
+            onToggleVerified = { next ->
+                ImiE2eeEngine.setSafetyVerified(context, currentUid, chat.id, next)
+                isSafetyVerified = next
+            },
+            onDismiss = { showSecurityDialog = false }
         )
     }
 

@@ -7,6 +7,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -678,8 +680,9 @@ class WebRtcCallingTest {
 
         composeRule.setContent {
             IMITheme {
+                val overlayState by controller.state.collectAsStateWithLifecycle()
                 WebRtcCallOverlay(
-                    state = controller.state.value,
+                    state = overlayState,
                     onAcceptIncoming = {},
                     onRejectIncoming = {},
                     onToggleMic = {},
@@ -1116,6 +1119,9 @@ private class FakePeerMediaSession(
     override fun switchCamera() = Unit
     override fun setSpeakerphone(enabled: Boolean) {
         speakerStates.add(enabled)
+    }
+    override fun setAudioRoute(route: AudioRoute) {
+        speakerStates.add(route == AudioRoute.SPEAKER)
     }
     override suspend fun readConnectionMetrics(): ConnectionMetrics = ConnectionMetrics(rttMs = 20L, localCandidateType = "host")
     override fun dispose() {

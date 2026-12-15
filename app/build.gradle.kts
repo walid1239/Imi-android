@@ -26,15 +26,17 @@ android {
     val releaseStorePassword = providers.environmentVariable("IMI_KEYSTORE_PASSWORD").orNull
     val releaseKeyAlias = providers.environmentVariable("IMI_KEY_ALIAS").orNull
     val releaseKeyPassword = providers.environmentVariable("IMI_KEY_PASSWORD").orNull
+
     val hasAnyReleaseSigningValue = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
         .any { !it.isNullOrBlank() }
     val hasCompleteReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
         .all { !it.isNullOrBlank() }
+
     check(!hasAnyReleaseSigningValue || hasCompleteReleaseSigning) {
         "Set all IMI_KEYSTORE_PATH, IMI_KEYSTORE_PASSWORD, IMI_KEY_ALIAS and IMI_KEY_PASSWORD values together."
     }
 
-    val defaultApiBaseUrl = "https://imi-preview-git-lab-ai-studio-walid2.vercel.app"
+    val defaultApiBaseUrl = "https://imi-api-preview.vercel.app"
     val imiApiBaseUrl = providers.gradleProperty("IMI_API_BASE_URL")
         .orElse(providers.environmentVariable("IMI_API_BASE_URL"))
         .orElse(defaultApiBaseUrl)
@@ -46,9 +48,9 @@ android {
         if (hasCompleteReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
             }
         }
     }
@@ -98,11 +100,6 @@ android {
     }
 }
 
-// Configure the Robolectric runtime artifact repository for every Gradle Test task.
-tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
-}
-
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
@@ -128,9 +125,16 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-datasource:1.5.1")
+    implementation("androidx.media3:media3-database:1.5.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.room:room-runtime:2.7.0")
     implementation("androidx.room:room-ktx:2.7.0")
+    implementation("androidx.room:room-paging:2.7.0")
+    implementation("androidx.paging:paging-runtime-ktx:3.3.5")
+    implementation("androidx.paging:paging-compose:3.3.5")
     ksp("androidx.room:room-compiler:2.7.0")
     implementation("com.googlecode.libphonenumber:libphonenumber:8.13.52")
     debugImplementation("androidx.compose.ui:ui-tooling")

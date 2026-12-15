@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.MatchedImiContact
 import com.walid.chat.core.PhoneContactsHelper
+import com.walid.chat.core.PhoneDirectoryPreferences
 import com.walid.chat.core.RegisteredContactsMatcher
 import com.walid.chat.core.RegisteredImiAccount
 import com.walid.chat.core.ServerErrorMapper
@@ -92,11 +94,15 @@ internal fun CallsScreen(
     val calls = callsState.getOrDefault(emptyList())
     val friends = friendsState.getOrDefault(emptyList())
 
+    val currentUid = remember(repository) { repository.currentUid().orEmpty() }
     var hasContactsPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
                 PackageManager.PERMISSION_GRANTED
         )
+    }
+    var hasContactsConsent by remember(currentUid) {
+        mutableStateOf(PhoneDirectoryPreferences.hasContactsUploadConsent(context, currentUid))
     }
     var deviceContacts by remember { mutableStateOf<List<DeviceContact>>(emptyList()) }
     var loadingContacts by remember { mutableStateOf(false) }
@@ -110,8 +116,8 @@ internal fun CallsScreen(
         permissionDeniedNote = if (granted) null else strings.contactsPermissionDeniedError
     }
 
-    LaunchedEffect(hasContactsPermission) {
-        if (hasContactsPermission) {
+    LaunchedEffect(hasContactsPermission, hasContactsConsent) {
+        if (hasContactsPermission && hasContactsConsent) {
             loadingContacts = true
             deviceContacts = PhoneContactsHelper.loadDeviceContacts(context)
             loadingContacts = false
@@ -124,8 +130,8 @@ internal fun CallsScreen(
     }
     var contactsMatchError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(hasContactsPermission, deviceContacts, searchQuery) {
-        if (!hasContactsPermission || deviceContacts.isEmpty()) {
+    LaunchedEffect(hasContactsPermission, hasContactsConsent, deviceContacts, searchQuery) {
+        if (!hasContactsPermission || !hasContactsConsent || deviceContacts.isEmpty()) {
             serverMatchedContacts = emptyList()
             contactsMatchError = null
             return@LaunchedEffect
@@ -152,6 +158,7 @@ internal fun CallsScreen(
         !hasContactsPermission ->
             if (permissionDeniedNote != null) ContactsMatchState.PermissionDenied
             else ContactsMatchState.PermissionRequired
+        !hasContactsConsent -> ContactsMatchState.ConsentRequired()
         loadingContacts -> ContactsMatchState.Loading
         serverMatchedContacts.isEmpty() -> ContactsMatchState.EmptyNoMatches(
             scannedContactsCount = deviceContacts.size,
@@ -171,6 +178,12 @@ internal fun CallsScreen(
         onRequestContactsPermission = {
             permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         },
+        onGrantContactsConsent = {
+            if (currentUid.isNotBlank()) {
+                PhoneDirectoryPreferences.setContactsUploadConsent(context, currentUid, true)
+            }
+            hasContactsConsent = true
+        },
         onStartWebRtcFriendCall = onStartWebRtcFriendCall,
         contactsMatchError = contactsMatchError
     )
@@ -187,7 +200,8 @@ internal fun CallsScreenContent(
     permissionDeniedNote: String?,
     onRequestContactsPermission: () -> Unit,
     onStartWebRtcFriendCall: ((calleeUid: String, peerName: String, kind: CallKind) -> Unit)? = null,
-    contactsMatchError: String? = null
+    contactsMatchError: String? = null,
+    onGrantContactsConsent: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val language = LocalAppLanguage.current
@@ -200,8 +214,33 @@ internal fun CallsScreenContent(
     ) {
         item {
             Spacer(Modifier.height(6.dp))
-            Text(strings.callsHeader, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(strings.callsSubtitle, color = TextMuted, fontSize = 12.sp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(Blue, Teal)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Call,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column {
+                    Text(strings.callsHeader, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(strings.callsSubtitle, color = TextMuted, fontSize = 12.sp)
+                }
+            }
         }
 
         item {
@@ -214,7 +253,12 @@ internal fun CallsScreenContent(
                     .testTag("calls_backend_status_card")
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(strings.webrtcNoticeHeadline, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        text = if (ImiApiClient.CALLS_BACKEND_SUPPORTED) strings.callsWebRtcActiveHeadline else strings.webrtcNoticeHeadline,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
                     Text(
                         text = if (ImiApiClient.CALLS_BACKEND_SUPPORTED) strings.callsWebRtcActiveNotice else strings.webrtcNoticeDesc,
                         color = TextMuted,
@@ -349,7 +393,7 @@ internal fun CallsScreenContent(
                             }
                             Button(
                                 onClick = onRequestContactsPermission,
-                                colors = ButtonDefaults.buttonColors(containerColor = Teal),
+                                colors = ButtonDefaults.buttonColors(containerColor = Blue),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -364,10 +408,54 @@ internal fun CallsScreenContent(
                 }
             }
 
+            is ContactsMatchState.ConsentRequired -> {
+                item {
+                    Surface(
+                        color = ImiSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Blue.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calls_contacts_consent_card")
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Teal, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = strings.contactsConsentTitle,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            }
+                            Text(
+                                text = strings.contactsConsentBody,
+                                color = TextMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp
+                            )
+                            Button(
+                                onClick = onGrantContactsConsent,
+                                colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("calls_contacts_consent_button")
+                            ) {
+                                Text(strings.contactsConsentGrantBtn, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
             ContactsMatchState.Loading -> {
                 item {
                     Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Teal)
+                        CircularProgressIndicator(color = Blue)
                     }
                 }
             }

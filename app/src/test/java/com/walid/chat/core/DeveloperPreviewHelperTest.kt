@@ -21,11 +21,15 @@ class DeveloperPreviewHelperTest {
     }
 
     @Test
-    fun previewHelperContainsClearDeveloperDisclaimer() {
+    fun previewHelperContainsWhitelabeledPreviewDisclaimer() {
         val info = DeveloperPreviewHelper.getLatestPreviewInfo()
 
-        assertTrue(info.disclaimerAr.contains("نسخة مطوّرين تجريبية"))
-        assertTrue(info.disclaimerAr.contains("GitHub Actions"))
-        assertTrue(info.disclaimerAr.contains("Google Play"))
+        assertTrue(info.titleAr.isNotBlank())
+        assertTrue(info.disclaimerAr.isNotBlank())
+        assertTrue(info.buttonLabelAr.isNotBlank())
+        assertTrue(!info.titleAr.contains("GitHub", ignoreCase = true))
+        assertTrue(!info.disclaimerAr.contains("GitHub", ignoreCase = true))
+        assertTrue(!info.disclaimerAr.contains("Google Play", ignoreCase = true))
+        assertTrue(!info.buttonLabelAr.contains("GitHub", ignoreCase = true))
     }
 }

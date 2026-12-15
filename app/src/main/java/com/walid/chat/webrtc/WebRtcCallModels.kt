@@ -111,12 +111,6 @@ data class ConnectionMetrics(
         get() = localCandidateType ?: remoteCandidateType
 }
 
-enum class AudioRoute {
-    EARPIECE,
-    SPEAKER,
-    BLUETOOTH
-}
-
 data class CallUiState(
     val callId: String? = null,
     val conversationId: String? = null,
@@ -128,8 +122,6 @@ data class CallUiState(
     val isMicMuted: Boolean = false,
     val isCameraEnabled: Boolean = true,
     val isSpeakerOn: Boolean = false,
-    val audioRoute: AudioRoute = AudioRoute.EARPIECE,
-    val isBluetoothAvailable: Boolean = false,
     val isMinimized: Boolean = false,
     val isControlsVisible: Boolean = true,
     val isUsingRelay: Boolean = false,

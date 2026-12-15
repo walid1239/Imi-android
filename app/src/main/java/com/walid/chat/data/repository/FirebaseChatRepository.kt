@@ -2,10 +2,6 @@ package com.walid.chat.data.repository
 
 import android.content.Context
 import android.net.Uri
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.map
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
@@ -15,12 +11,10 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.gson.Gson
-import com.google.gson.JsonParser
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.OperationType
 import com.walid.chat.core.PrivacyPreferences
 import com.walid.chat.core.ProfileSearchMatcher
-import com.walid.chat.core.crypto.ImiE2eeEngine
 import com.walid.chat.core.handleFirestoreError
 import com.walid.chat.core.isOfflineFirestoreException
 import com.walid.chat.data.local.CachedChatEntity
@@ -35,24 +29,13 @@ import com.walid.chat.data.model.MessageDeliveryStatus
 import com.walid.chat.data.model.PublicProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.asRequestBody
-import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 
@@ -62,15 +45,9 @@ class FirebaseChatRepository(
     private val apiClient: ImiApiClient = ImiApiClient(),
     private val profileCache: PublicProfileCache = SharedPublicProfileCache.instance,
     private val chatDao: ChatDao? = null,
-    private val appContext: Context? = runCatching { firestore.app.applicationContext }.getOrNull(),
-    private val uploadHttpClient: OkHttpClient = OkHttpClient(),
-    private val currentUidProvider: () -> String? = { auth.currentUser?.takeIf { !it.isAnonymous }?.uid },
-    private val idTokenProvider: suspend () -> String? = {
-        auth.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(false)?.await()?.token
-    }
+    private val appContext: Context? = runCatching { firestore.app.applicationContext }.getOrNull()
 ) : ChatRepository {
     private val gson = Gson()
-    private val autoDeliveredMessageIds = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
     override suspend fun getChats(): Result<List<Chat>> = runCatching {
         val uid = requireUid()
@@ -86,17 +63,9 @@ class FirebaseChatRepository(
     }
 
     override fun observeChats(): Flow<Result<List<Chat>>> = callbackFlow {
-        val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
-        if (uid.isNullOrBlank()) {
-            val cached = chatDao?.let { dao ->
-                runCatching { dao.getChats().map(CachedChatEntity::toDomain) }.getOrDefault(emptyList())
-            }.orEmpty()
-            trySend(Result.success(cached))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             chatDao?.let { dao ->
                 launch {
                     val cached = runCatching { dao.getChats().map(CachedChatEntity::toDomain) }.getOrDefault(emptyList())
@@ -187,15 +156,8 @@ class FirebaseChatRepository(
             val lastAt = document.getTimestamp("lastMessageAt")
             val lastAtMillis = lastAt?.toDate()?.time ?: 0L
             val lastSenderUid = document.getString("lastSenderUid").orEmpty()
-            val lastMessageId = document.getString("lastMessageId").orEmpty()
             val lastReadMillis = lastReadByChat[document.id] ?: 0L
             val hasUnread = lastSenderUid.isNotBlank() && lastSenderUid != uid && lastAtMillis > lastReadMillis
-            if (hasUnread && lastMessageId.isNotBlank() && autoDeliveredMessageIds.add("${document.id}:$lastMessageId")) {
-                val targetChatId = document.id
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-                    runCatching { markMessageDelivered(targetChatId, lastMessageId) }
-                }
-            }
             val unreadCount = if (!hasUnread) {
                 0
             } else {
@@ -278,18 +240,9 @@ class FirebaseChatRepository(
             return@callbackFlow
         }
 
-        val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
-        if (uid.isNullOrBlank()) {
-            val cached = chatDao?.let { dao ->
-                runCatching { dao.getMessages(chatId).map(CachedMessageEntity::toDomain) }.getOrDefault(emptyList())
-            }.orEmpty()
-            trySend(Result.success(cached))
-            awaitClose { }
-            return@callbackFlow
-        }
-
         var registration: ListenerRegistration? = null
         try {
+            requireUid()
             chatDao?.let { dao ->
                 launch {
                     val cached = runCatching { dao.getMessages(chatId).map(CachedMessageEntity::toDomain) }
@@ -334,9 +287,7 @@ class FirebaseChatRepository(
                                 type = document.getString("type") ?: "text",
                                 text = document.getString("text") ?: "",
                                 timestamp = timeLabel,
-                                mediaPath = document.getString("mediaPath")
-                                    ?: document.getString("audioUrl")
-                                    ?: document.getString("mediaUrl"),
+                                mediaPath = document.getString("mediaPath"),
                                 contentType = document.getString("contentType"),
                                 fileName = document.getString("fileName"),
                                 createdAt = createdAt,
@@ -364,22 +315,6 @@ class FirebaseChatRepository(
             close()
         }
         awaitClose { registration?.remove() }
-    }
-
-    override fun pagedMessages(chatId: String): Flow<PagingData<ChatMessage>> {
-        val dao = chatDao ?: return emptyFlow()
-        if (!InputSanitizer.isSafeDocumentId(chatId)) return emptyFlow()
-        return Pager(
-            config = PagingConfig(
-                pageSize = 30,
-                initialLoadSize = 60,
-                prefetchDistance = 10,
-                enablePlaceholders = false
-            ),
-            pagingSourceFactory = { dao.pagingMessages(chatId) }
-        ).flow.map { pagingData ->
-            pagingData.map(CachedMessageEntity::toDomain)
-        }
     }
 
     override fun observeConversationSignals(chatId: String, otherUid: String?): Flow<ConversationSignals> = callbackFlow {
@@ -463,7 +398,7 @@ class FirebaseChatRepository(
             .get()
             .await()
 
-        val loaded = snapshot.documents.map { document ->
+        snapshot.documents.map { document ->
             val ts = document.getTimestamp("createdAt")
             val millis = ts?.toDate()?.time
             val timeLabel = if (millis != null) {
@@ -477,9 +412,7 @@ class FirebaseChatRepository(
                 type = document.getString("type") ?: "text",
                 text = document.getString("text") ?: "",
                 timestamp = timeLabel,
-                mediaPath = document.getString("mediaPath")
-                    ?: document.getString("audioUrl")
-                    ?: document.getString("mediaUrl"),
+                mediaPath = document.getString("mediaPath"),
                 contentType = document.getString("contentType"),
                 fileName = document.getString("fileName"),
                 createdAt = ts,
@@ -490,12 +423,6 @@ class FirebaseChatRepository(
                 replyToSender = document.getString("replyToSender")
             )
         }.reversed()
-        chatDao?.let { dao ->
-            if (loaded.isNotEmpty()) {
-                runCatching { dao.upsertMessages(loaded.map { CachedMessageEntity.fromDomain(chatId, it) }) }
-            }
-        }
-        loaded
     }
 
     override suspend fun sendMessage(chatId: String, text: String): Result<Unit> =
@@ -617,134 +544,6 @@ class FirebaseChatRepository(
         UnsupportedOperationException("إرسال المرفقات والوسائط عبر التخزين السحابي غير متاح حالياً.")
     )
 
-    override suspend fun sendVoiceNote(
-        chatId: String,
-        file: java.io.File,
-        durationSeconds: Int,
-        clientMessageId: String
-    ): Result<Unit> = runCatching {
-        val uid = requireUid()
-        require(InputSanitizer.isSafeDocumentId(chatId)) { "معرّف المحادثة غير صالح" }
-        require(file.exists() && file.length() > 0L) { "ملف التسجيل الصوتي غير موجود أو فارغ." }
-        if (!apiClient.isConfigured()) {
-            throw ImiApiException("خدمة رفع الرسائل الصوتية غير مفعلة حالياً على الخادم.", statusCode = 503)
-        }
-
-        val voiceId = Regex("[^A-Za-z0-9_-]")
-            .replace(clientMessageId.trim(), "_")
-            .take(120)
-            .ifBlank { java.util.UUID.randomUUID().toString().replace("-", "") }
-        val safeDuration = durationSeconds.coerceIn(1, 600)
-
-        val prepareRes = apiClient.postWithTokenRefresh(
-            path = "/api/v1/conversations/voice/prepare",
-            payloadJson = gson.toJson(
-                mapOf(
-                    "conversationId" to chatId,
-                    "voiceId" to voiceId,
-                    "contentType" to "audio/mp4"
-                )
-            ),
-            fetchToken = { force -> fetchIdToken(force) }
-        )
-
-        val uploadUrl = prepareRes.get("uploadUrl")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        val uploadParams = prepareRes.get("uploadParams")?.takeIf { it.isJsonObject }?.asJsonObject
-            ?: throw ImiApiException("بيانات التوقيع السحابي للرسالة الصوتية غير متاحة.", statusCode = 409)
-        val parsedUploadUrl = uploadUrl.toHttpUrlOrNull()?.takeIf { it.isHttps }
-            ?: throw ImiApiException("عنوان الرفع السحابي للرسالة الصوتية غير صالح.", statusCode = 409)
-
-        val apiKey = uploadParams.get("apiKey")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        val timestamp = uploadParams.get("timestamp")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        val folder = uploadParams.get("folder")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        val publicId = uploadParams.get("publicId")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        val signature = uploadParams.get("signature")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-        if (apiKey.isBlank() || timestamp.isBlank() || folder.isBlank() || publicId.isBlank() || signature.isBlank()) {
-            throw ImiApiException("بيانات التوقيع السحابي للرسالة الصوتية غير مكتملة.", statusCode = 409)
-        }
-
-        val requestBody = MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart("api_key", apiKey)
-            .addFormDataPart("timestamp", timestamp)
-            .addFormDataPart("folder", folder)
-            .addFormDataPart("public_id", publicId)
-            .addFormDataPart("signature", signature)
-            .addFormDataPart("resource_type", "video")
-            .addFormDataPart("file", "${voiceId}.m4a", file.asRequestBody("audio/mp4".toMediaType()))
-            .build()
-
-        val uploadRequest = Request.Builder()
-            .url(parsedUploadUrl)
-            .post(requestBody)
-            .build()
-
-        val secureUrl = withContext(Dispatchers.IO) {
-            uploadHttpClient.newCall(uploadRequest).execute().use { response ->
-                val raw = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    throw ImiApiException(
-                        message = "تعذر رفع الرسالة الصوتية إلى الخادم (HTTP ${response.code}).",
-                        statusCode = response.code,
-                        isServerUnavailable = response.code >= 500
-                    )
-                }
-                val parsed = JsonParser.parseString(raw).asJsonObject
-                val url = parsed.get("secure_url")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-                if (!InputSanitizer.isAllowedExternalHttpsUrl(url)) {
-                    throw ImiApiException("رابط الرسالة الصوتية العائد من التخزين غير صالح.", statusCode = 502)
-                }
-                url
-            }
-        }
-
-        val submitRes = apiClient.postWithTokenRefresh(
-            path = "/api/v1/conversations/voice/submit",
-            payloadJson = gson.toJson(
-                mapOf(
-                    "conversationId" to chatId,
-                    "voiceId" to voiceId,
-                    "clientMessageId" to voiceId,
-                    "voiceUrl" to secureUrl,
-                    "contentType" to "audio/mp4",
-                    "durationSeconds" to safeDuration
-                )
-            ),
-            fetchToken = { force -> fetchIdToken(force) }
-        )
-        val savedAudioUrl = submitRes.get("audioUrl")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
-            .ifBlank { secureUrl }
-
-        chatDao?.let { dao ->
-            val nowMs = System.currentTimeMillis()
-            val timeLabel = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(nowMs))
-            runCatching {
-                dao.upsertMessages(
-                    listOf(
-                        CachedMessageEntity(
-                            id = voiceId,
-                            chatId = chatId,
-                            senderUid = uid,
-                            type = "audio",
-                            text = "🎤 رسالة صوتية",
-                            timestamp = timeLabel,
-                            mediaPath = savedAudioUrl,
-                            contentType = "audio/mp4",
-                            fileName = "${voiceId}.m4a",
-                            createdAtMillis = nowMs,
-                            statusName = MessageDeliveryStatus.SENT.name,
-                            clientMessageId = voiceId,
-                            replyToId = null,
-                            replyToText = null,
-                            replyToSender = null
-                        )
-                    )
-                )
-            }
-        }
-        Unit
-    }
-
     override suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit> = runCatching {
         val uid = requireUid()
         if (!InputSanitizer.isSafeDocumentId(chatId)) return@runCatching
@@ -761,12 +560,8 @@ class FirebaseChatRepository(
         if (existing == null || !existing.exists()) {
             if (!effectiveOnline) return@runCatching
         } else {
-            val existingOnline = existing.getBoolean("isOnline") == true
             val lastUpdatedMs = existing.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
-            if (existingOnline == effectiveOnline &&
-                lastUpdatedMs > 0L &&
-                (System.currentTimeMillis() - lastUpdatedMs) < 31_000L
-            ) {
+            if (lastUpdatedMs > 0L && (System.currentTimeMillis() - lastUpdatedMs) < 31_000L) {
                 return@runCatching
             }
         }
@@ -1072,16 +867,10 @@ class FirebaseChatRepository(
 
     private suspend fun fetchIdToken(forceRefresh: Boolean): String? {
         requireUid()
-        if (!forceRefresh) {
-            idTokenProvider()?.takeIf { it.isNotBlank() }?.let { return it }
-        }
         return auth.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(forceRefresh)?.await()?.token
-            ?: idTokenProvider()?.takeIf { it.isNotBlank() }
     }
 
     private fun requireUid(): String {
-        val provided = currentUidProvider()?.takeIf { it.isNotBlank() }
-        if (provided != null) return provided
         val user = auth.currentUser ?: error("الجلسة السحابية غير متاحة؛ أعد تسجيل الدخول")
         if (user.isAnonymous) {
             auth.signOut()

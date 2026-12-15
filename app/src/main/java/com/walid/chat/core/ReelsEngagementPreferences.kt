@@ -18,27 +18,9 @@ object ReelsEngagementPreferences {
     private const val KEY_VIEWS_PREFIX = "views_"
     private const val KEY_COMMENTS_PREFIX = "comments_"
     private const val KEY_LIKES_PREFIX = "likes_"
-    private const val KEY_NOT_INTERESTED_PREFIX = "not_interested_"
 
     private val gson = Gson()
     private val commentListType = object : TypeToken<List<ReelComment>>() {}.type
-
-    fun getNotInterestedReelIds(context: Context, uid: String): Set<String> {
-        val scopeKey = uid.ifBlank { "guest" }
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getStringSet("$KEY_NOT_INTERESTED_PREFIX$scopeKey", emptySet())?.toSet().orEmpty()
-    }
-
-    fun markNotInterested(context: Context, uid: String, reelId: String): Set<String> {
-        if (reelId.isBlank()) return getNotInterestedReelIds(context, uid)
-        val scopeKey = uid.ifBlank { "guest" }
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val current = prefs.getStringSet("$KEY_NOT_INTERESTED_PREFIX$scopeKey", emptySet())
-            ?.toMutableSet() ?: mutableSetOf()
-        current.add(reelId)
-        prefs.edit().putStringSet("$KEY_NOT_INTERESTED_PREFIX$scopeKey", current).apply()
-        return current.toSet()
-    }
 
     fun getExtraViews(context: Context, reelId: String): Int {
         if (reelId.isBlank()) return 0

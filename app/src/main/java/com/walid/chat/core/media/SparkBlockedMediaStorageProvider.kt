@@ -17,7 +17,7 @@ class SparkBlockedMediaStorageProvider(
         onProgress: (Float) -> Unit
     ): MediaStorageUploadResult {
         val reason = strings?.sparkMediaBlockerBody
-            ?: "رفع الصور والفيديو غير متاح حالياً لعدم تفعيل خدمة التخزين السحابي."
+            ?: "رفع الصور والفيديو غير متاح حالياً ضمن خطة Firebase Spark دون مزود تخزين وسائط معتمد."
         return MediaStorageUploadResult.Blocked(
             reason = reason,
             providerId = providerId

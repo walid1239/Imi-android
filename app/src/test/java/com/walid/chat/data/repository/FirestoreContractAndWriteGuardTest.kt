@@ -98,10 +98,10 @@ class FirestoreContractAndWriteGuardTest {
     }
 
     @Test
-    fun cloudConnectedAcademyMutationsRequireAuthentication() = runBlocking {
+    fun unsupportedAcademyLiveVideoAndReactionMutationsFailCleanlyWithoutDirectWritesOrInventedRoutes() = runBlocking {
         val liveRepo = ApiBackedLiveSessionsRepository(socialRepo)
         val videosRepo = ApiBackedTeacherVideosRepository(socialRepo)
-        val reactionsRepo = ApiBackedReactionsRepository(socialRepo)
+        val reactionsRepo = ApiBackedReactionsRepository()
 
         val createLive = liveRepo.createLiveSession(
             title = "بث تجريبي",
@@ -112,6 +112,7 @@ class FirestoreContractAndWriteGuardTest {
             startsAtMillis = null
         )
         assertTrue(createLive.isFailure)
+        assertTrue(createLive.exceptionOrNull() is UnsupportedOperationException)
 
         val updateLive = liveRepo.updateLiveSessionStatus(
             sessionId = "live_1",
@@ -119,9 +120,11 @@ class FirestoreContractAndWriteGuardTest {
             nextStatus = LiveSessionStatus.LIVE
         )
         assertTrue(updateLive.isFailure)
+        assertTrue(updateLive.exceptionOrNull() is UnsupportedOperationException)
 
         val decideVideo = videosRepo.decidePostLiveVideo(videoId = "vid_1", saveToPage = true)
         assertTrue(decideVideo.isFailure)
+        assertTrue(decideVideo.exceptionOrNull() is UnsupportedOperationException)
 
         val publishVideo = videosRepo.publishRecordedVideo(
             title = "درس الفيزياء",
@@ -131,6 +134,7 @@ class FirestoreContractAndWriteGuardTest {
             subjectId = "physics"
         )
         assertTrue(publishVideo.isFailure)
+        assertTrue(publishVideo.exceptionOrNull() is UnsupportedOperationException)
 
         val reactionRead = reactionsRepo.observeReactions("vid_1", "u1").first()
         assertTrue(reactionRead.isSuccess)
@@ -143,6 +147,7 @@ class FirestoreContractAndWriteGuardTest {
             selectedReaction = ReactionType.LIKE
         )
         assertTrue(toggleReaction.isFailure)
+        assertTrue(toggleReaction.exceptionOrNull() is UnsupportedOperationException)
     }
 
     @Test

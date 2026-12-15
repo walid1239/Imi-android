@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -358,7 +357,6 @@ internal fun ChatsStatusesStripContent(
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, DividerColor),
                         modifier = Modifier
-                            .widthIn(max = 248.dp)
                             .heightIn(min = 52.dp)
                             .clickable(onClick = onAddStatusClick)
                             .testTag("chats_statuses_empty_hint")
@@ -379,16 +377,12 @@ internal fun ChatsStatusesStripContent(
                                     text = "${strings.friendsStatuses} (${strings.statusHoursSuffix})",
                                     color = TextPrimary,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = strings.statusSubtitle,
                                     color = TextMuted,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    fontSize = 10.sp
                                 )
                             }
                         }

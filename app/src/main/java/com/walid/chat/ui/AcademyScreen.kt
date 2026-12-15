@@ -47,7 +47,6 @@ internal fun AcademyScreen(
     currentUid: String?,
     isOnline: Boolean = true,
     initialRoute: AcademyRoute = AcademyRoute.Levels,
-    initialHomeSection: AcademyHomeSection = AcademyHomeSection.LEVELS,
     externalRouteVersion: Int = 0,
     onBack: (() -> Unit)? = null
 ) {
@@ -220,9 +219,7 @@ internal fun AcademyScreen(
     val ownVideos = ownTeacherVideosState.getOrDefault(emptyList())
     val pendingApplications = pendingAppsState.getOrDefault(emptyList())
 
-    var selectedHomeSection by rememberSaveable(initialHomeSection) {
-        mutableStateOf(initialHomeSection)
-    }
+    var selectedHomeSection by rememberSaveable { mutableStateOf(AcademyHomeSection.LEVELS) }
     var showApplyDialog by remember { mutableStateOf(false) }
     var showAdminReviewDialog by remember { mutableStateOf(false) }
     var showAdminPublishDialog by remember { mutableStateOf(false) }
@@ -287,7 +284,6 @@ internal fun AcademyScreen(
                 onApplyTeacher = { showApplyDialog = true },
                 onAdminReview = { showAdminReviewDialog = true },
                 onAdminPublishCurriculum = { showAdminPublishDialog = true },
-                canApplyTeacher = !currentUid.isNullOrBlank(),
                 mathCollections = mathCatalog,
                 onOpenMathCollection = { collectionId ->
                     navigateTo(AcademyRoute.MathCollectionUnits(collectionId))

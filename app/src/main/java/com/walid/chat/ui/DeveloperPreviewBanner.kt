@@ -107,7 +107,7 @@ internal fun DeveloperPreviewCard(
                                     .background(Blue, CircleShape)
                             )
                             Text(
-                                text = strings.previewBuildBadge,
+                                text = "GitHub Actions CI",
                                 color = Blue,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold

@@ -151,31 +151,3 @@ data class CachedProfileEntity(
             )
     }
 }
-
-@Entity(tableName = "reel_bookmarks")
-data class ReelBookmarkEntity(
-    @PrimaryKey val reelId: String,
-    val authorUid: String,
-    val authorHandle: String,
-    val caption: String,
-    val videoUrl: String,
-    val thumbnailUrl: String?,
-    val likesCount: Int,
-    val viewsCount: Int,
-    val savedAtMillis: Long
-)
-
-@Entity(tableName = "reel_behavior")
-data class ReelBehaviorEntity(
-    @PrimaryKey val reelId: String,
-    val authorUid: String,
-    val tagsCsv: String,
-    val totalWatchMs: Long,
-    val maxCompletionRatio: Float,
-    val skipCount: Int,
-    val liked: Boolean,
-    val commented: Boolean,
-    val shared: Boolean,
-    val bookmarked: Boolean,
-    val lastInteractedAtMillis: Long
-)

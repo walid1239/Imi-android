@@ -66,11 +66,6 @@ object ServerErrorMapper {
 
         val authError = causes.filterIsInstance<FirebaseAuthException>().firstOrNull()
         if (authError != null) {
-            if (authError.errorCode.contains("CERT_HASH", ignoreCase = true) ||
-                authError.message?.contains("certificate hash", ignoreCase = true) == true
-            ) {
-                return missingCertHashMessage(language)
-            }
             return mapAuthError(authError.errorCode, language)
         }
 
@@ -209,15 +204,6 @@ object ServerErrorMapper {
         }
     }
 
-    private fun missingCertHashMessage(language: AppLanguage): String = when (language) {
-        AppLanguage.ARABIC -> "تعذر التحقق من توقيع التطبيق لتسجيل الدخول السحابي؛ تحقق من إعدادات الحساب ثم أعد المحاولة."
-        AppLanguage.FRENCH -> "Impossible de vérifier la signature de l'application pour la connexion ; vérifiez la configuration et réessayez."
-        AppLanguage.SPANISH -> "No se pudo verificar la firma de la aplicación para iniciar sesión; revisa la configuración e inténtalo de nuevo."
-        AppLanguage.GERMAN -> "Die App-Signatur konnte für die Anmeldung nicht überprüft werden; bitte überprüfe die Einstellungen."
-        AppLanguage.TURKISH -> "Giriş için uygulama imzası doğrulanamadı; ayarları kontrol edip tekrar deneyin."
-        AppLanguage.ENGLISH -> "Unable to verify app signature for cloud sign-in; check configuration and try again."
-    }
-
     private fun networkUnavailableMessage(language: AppLanguage): String = when (language) {
         AppLanguage.ARABIC -> "الخادم غير متاح حالياً؛ تعذر الاتصال بالشبكة أو الوصول إلى الخادم."
         AppLanguage.FRENCH -> "Serveur indisponible ; impossible de se connecter au réseau."
@@ -242,13 +228,13 @@ object ServerErrorMapper {
         return when {
             raw.contains("مكالمات") || raw.contains("البث") || raw.contains("/api/v1") ->
                 strings.academyServerErrorFallback
-            raw.contains("Cloudinary") || raw.contains("خدمة تخزين الفيديو") -> localizedSimple(
+            raw.contains("Cloudinary") -> localizedSimple(
                 language,
-                en = "Cloud video upload is not configured on the server yet.",
-                fr = "Le téléversement vidéo cloud n'est pas encore configuré sur le serveur.",
-                es = "La subida de vídeo en la nube aún no está configurada en el servidor.",
-                de = "Der Cloud-Video-Upload ist auf dem Server noch nicht eingerichtet.",
-                tr = "Bulut video yükleme henüz sunucuda yapılandırılmamış."
+                en = "Video upload via Cloudinary is not configured on the server yet.",
+                fr = "Le téléversement vidéo via Cloudinary n'est pas encore configuré sur le serveur.",
+                es = "La subida de vídeo mediante Cloudinary aún no está configurada en el servidor.",
+                de = "Der Video-Upload über Cloudinary ist auf dem Server noch nicht eingerichtet.",
+                tr = "Cloudinary üzerinden video yükleme henüz sunucuda yapılandırılmamış."
             )
             raw.contains("رفع مقاطع Reels") || raw.contains("الصورة الشخصية") ||
                 raw.contains("التخزين السحابي") || raw.contains("المرفقات والوسائط") ||

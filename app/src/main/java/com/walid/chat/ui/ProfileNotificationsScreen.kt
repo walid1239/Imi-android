@@ -56,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +68,6 @@ import coil.compose.AsyncImage
 import com.walid.chat.BuildConfig
 import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.AppThemeMode
-import com.walid.chat.core.CallPreferences
 import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.MediaKind
@@ -82,8 +80,6 @@ import com.walid.chat.core.PickedMediaMetadata
 import com.walid.chat.core.PrivacyAndNotificationSettings
 import com.walid.chat.core.PrivacyPreferences
 import com.walid.chat.core.ServerErrorMapper
-import com.walid.chat.core.VideoPreferences
-import com.walid.chat.core.media.ReelsVideoCache
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
@@ -95,16 +91,12 @@ import com.walid.chat.ui.theme.SurfaceRaised
 import com.walid.chat.ui.theme.Teal
 import com.walid.chat.ui.theme.TextMuted
 import com.walid.chat.ui.theme.TextPrimary
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private enum class SettingsTab {
     ACCOUNT,
     APPEARANCE,
     PRIVACY,
-    CALLS,
-    VIDEO,
     NOTIFICATIONS,
     SECURITY
 }
@@ -150,13 +142,6 @@ internal fun ProfileNotificationsScreen(
     var privacySettings by remember(uid) {
         mutableStateOf(PrivacyPreferences.read(context, uid))
     }
-    var callSettings by remember {
-        mutableStateOf(CallPreferences.read(context))
-    }
-    var videoSettings by remember {
-        mutableStateOf(VideoPreferences.read(context))
-    }
-    var videoCacheBytes by remember { mutableStateOf(0L) }
     var showAvatarDialog by remember { mutableStateOf(false) }
     var avatarMediaState by remember { mutableStateOf<MediaUploadUiState>(MediaUploadUiState.Idle) }
     var userRole by remember { mutableStateOf("student") }
@@ -233,14 +218,6 @@ internal fun ProfileNotificationsScreen(
         loadingProfile = false
     }
 
-    LaunchedEffect(activeTab) {
-        if (activeTab == SettingsTab.VIDEO) {
-            videoCacheBytes = withContext(Dispatchers.IO) {
-                ReelsVideoCache.getCacheSizeBytes(context)
-            }
-        }
-    }
-
     fun persistProfile(nextPrivacy: PrivacyAndNotificationSettings = privacySettings) {
         val cleanHandle = username.trim().removePrefix("@")
         if (cleanHandle.isNotEmpty() && !cleanHandle.matches(Regex("^[a-zA-Z0-9_]{3,24}$"))) {
@@ -298,22 +275,9 @@ internal fun ProfileNotificationsScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(Blue, Purple))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(Icons.Filled.Settings, contentDescription = null, tint = Blue)
                     Text(strings.profileAndSettingsTitle, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 IconButton(
@@ -337,8 +301,6 @@ internal fun ProfileNotificationsScreen(
                         SettingsTab.ACCOUNT -> strings.settingsTabAccount
                         SettingsTab.APPEARANCE -> strings.settingsTabAppearance
                         SettingsTab.PRIVACY -> strings.settingsTabPrivacy
-                        SettingsTab.CALLS -> strings.settingsTabCalls
-                        SettingsTab.VIDEO -> strings.settingsTabVideo
                         SettingsTab.NOTIFICATIONS -> strings.settingsTabNotifications
                         SettingsTab.SECURITY -> strings.settingsTabSecurity
                     }
@@ -400,8 +362,6 @@ internal fun ProfileNotificationsScreen(
                 }
                 item {
                     val savedPhone = myPhone.ifBlank { PhoneDirectoryPreferences.getPhone(context, uid) }
-                    val isPhoneCloudSynced = savedPhone.isNotBlank() &&
-                        PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid)
                     Surface(
                         color = ImiSurface,
                         shape = RoundedCornerShape(18.dp),
@@ -416,44 +376,16 @@ internal fun ProfileNotificationsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(Blue.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Filled.Phone, contentDescription = null, tint = Blue, modifier = Modifier.size(20.dp))
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Filled.Phone, contentDescription = null, tint = Blue)
+                            Column(Modifier.weight(1f)) {
                                 Text(strings.phoneSettingsTitle, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text(
                                     text = if (savedPhone.isNotBlank()) savedPhone else strings.noPhoneAddedYet,
                                     color = TextMuted,
                                     fontSize = 12.sp
                                 )
-                                if (savedPhone.isNotBlank()) {
-                                    val badgeColor = if (isPhoneCloudSynced) SuccessColor else TextMuted
-                                    Surface(
-                                        color = badgeColor.copy(alpha = 0.12f),
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f)),
-                                        modifier = Modifier.testTag("settings_phone_sync_badge")
-                                    ) {
-                                        Text(
-                                            text = if (isPhoneCloudSynced) strings.phoneSyncedCloudBadge else strings.phoneLocalOnlyBadge,
-                                            color = badgeColor,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
                             }
-                            TextButton(
-                                onClick = onEditMyPhone,
-                                modifier = Modifier.heightIn(min = 48.dp)
-                            ) {
+                            TextButton(onClick = onEditMyPhone) {
                                 Text(if (savedPhone.isNotBlank()) strings.edit else strings.add, color = Blue, fontWeight = FontWeight.Bold)
                             }
                         }
@@ -563,43 +495,6 @@ internal fun ProfileNotificationsScreen(
                 }
             }
 
-            SettingsTab.CALLS -> {
-                item {
-                    CallsSettingsSection(
-                        callSettings = callSettings,
-                        onUpdateCallSettings = { next ->
-                            callSettings = next
-                            CallPreferences.save(context, next)
-                        }
-                    )
-                }
-            }
-
-            SettingsTab.VIDEO -> {
-                item {
-                    VideoSettingsSection(
-                        videoSettings = videoSettings,
-                        cacheSizeBytes = videoCacheBytes,
-                        onUpdateVideoSettings = { next ->
-                            videoSettings = next
-                            VideoPreferences.save(context, next)
-                        },
-                        onClearVideoCache = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    ReelsVideoCache.clearCache(context)
-                                }
-                                videoCacheBytes = withContext(Dispatchers.IO) {
-                                    ReelsVideoCache.getCacheSizeBytes(context)
-                                }
-                                isError = false
-                                feedback = strings.videoCacheClearedMsg
-                            }
-                        }
-                    )
-                }
-            }
-
             SettingsTab.NOTIFICATIONS -> {
                 item {
                     NotificationPreferencesSection(
@@ -657,7 +552,6 @@ internal fun ProfileNotificationsScreen(
                     SecuritySettingsSection(
                         email = email,
                         isEmailVerified = isEmailVerified,
-                        showPasswordReset = repository.hasPasswordProvider(),
                         resettingPassword = resettingPassword,
                         onSendPasswordReset = {
                             resettingPassword = true

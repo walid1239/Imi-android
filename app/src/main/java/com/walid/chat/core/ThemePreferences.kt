@@ -22,7 +22,7 @@ object ThemePreferences {
 
     fun read(context: Context): AppThemeMode {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return AppThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, AppThemeMode.DARK.storageValue))
+        return AppThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, AppThemeMode.LIGHT.storageValue))
     }
 
     fun write(context: Context, mode: AppThemeMode) {

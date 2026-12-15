@@ -26,15 +26,12 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -72,10 +68,7 @@ import com.walid.chat.data.repository.DirectConversationId
 import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Background
-import com.walid.chat.ui.theme.Blue
-import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
-import com.walid.chat.ui.theme.TextMuted
 import com.walid.chat.ui.theme.TextPrimary
 import com.walid.chat.webrtc.CallDisclosurePreferences
 import com.walid.chat.webrtc.CallKind
@@ -113,12 +106,6 @@ internal fun IMIApp(
     val callState by activeCallController.state.collectAsStateWithLifecycle()
     val isOnline by remember(context) { NetworkMonitor.observeOnline(context) }
         .collectAsStateWithLifecycle(initialValue = true)
-
-    LaunchedEffect(isOnline, currentUid) {
-        if (isOnline && currentUid.isNotBlank()) {
-            com.walid.chat.core.OutboxSyncWorker.enqueueSync(context)
-        }
-    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activeCallController, currentUid) {
@@ -248,44 +235,25 @@ internal fun IMIApp(
             contentWindowInsets = WindowInsets.statusBars,
             bottomBar = {
                 if (!useRail) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        HorizontalDivider(color = DividerColor.copy(alpha = 0.6f))
-                        NavigationBar(
-                            containerColor = ImiSurface,
-                            contentColor = TextPrimary,
-                            windowInsets = WindowInsets.navigationBars
-                        ) {
-                            val navColors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Blue,
-                                selectedTextColor = Blue,
-                                indicatorColor = Blue.copy(alpha = 0.16f),
-                                unselectedIconColor = TextMuted,
-                                unselectedTextColor = TextMuted
+                    NavigationBar(
+                        containerColor = ImiSurface,
+                        contentColor = TextPrimary,
+                        windowInsets = WindowInsets.navigationBars
+                    ) {
+                        mainNavDestinations.forEach { destination ->
+                            val labelText = destinationLabel(destination, strings)
+                            NavigationBarItem(
+                                selected = selected == destination,
+                                onClick = { selected = destination },
+                                icon = {
+                                    Icon(
+                                        imageVector = destinationIcon(destination),
+                                        contentDescription = labelText
+                                    )
+                                },
+                                label = { Text(labelText, fontSize = 10.sp, maxLines = 1) },
+                                modifier = Modifier.testTag("nav_${destination.name.lowercase()}")
                             )
-                            mainNavDestinations.forEach { destination ->
-                                val labelText = destinationLabel(destination, strings)
-                                NavigationBarItem(
-                                    selected = selected == destination,
-                                    onClick = { selected = destination },
-                                    colors = navColors,
-                                    icon = {
-                                        Icon(
-                                            imageVector = destinationIcon(destination),
-                                            contentDescription = labelText
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = labelText,
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    modifier = Modifier.testTag("nav_${destination.name.lowercase()}")
-                                )
-                            }
                         }
                     }
                 }
@@ -302,34 +270,18 @@ internal fun IMIApp(
                         contentColor = TextPrimary,
                         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
-                        val railColors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Blue,
-                            selectedTextColor = Blue,
-                            indicatorColor = Blue.copy(alpha = 0.16f),
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        )
                         mainNavDestinations.forEach { destination ->
                             val labelText = destinationLabel(destination, strings)
                             NavigationRailItem(
                                 selected = selected == destination,
                                 onClick = { selected = destination },
-                                colors = railColors,
                                 icon = {
                                     Icon(
                                         imageVector = destinationIcon(destination),
                                         contentDescription = labelText
                                     )
                                 },
-                                label = {
-                                    Text(
-                                        text = labelText,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
+                                label = { Text(labelText, fontSize = 11.sp, maxLines = 1) },
                                 modifier = Modifier.testTag("rail_${destination.name.lowercase()}")
                             )
                         }
@@ -432,9 +384,7 @@ internal fun IMIApp(
                         languagesText = existing.languages.joinToString(", "),
                         privacy = privacy,
                         preserveExistingUsernameIfEmpty = true
-                    ).onSuccess {
-                        PhoneDirectoryPreferences.markPhoneCloudSynced(context, currentUid, true)
-                    }
+                    )
                 }
             },
             onSkip = {
@@ -494,7 +444,6 @@ internal fun IMIApp(
             onToggleCamera = { activeCallController.toggleCamera() },
             onSwitchCamera = { activeCallController.switchCamera() },
             onToggleSpeaker = { activeCallController.toggleSpeakerphone() },
-            onCycleAudioRoute = { activeCallController.cycleAudioRoute() },
             onMinimize = { activeCallController.minimizeCall() },
             onToggleControls = { activeCallController.toggleControlsVisibility() },
             onCallAgain = { activeCallController.callAgain() },

@@ -1,16 +1,11 @@
 package com.walid.chat.core
 
-import android.Manifest
-import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
-import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.walid.chat.MainActivity
@@ -49,32 +44,23 @@ class ImiMessagingService : FirebaseMessagingService() {
             return
         }
 
-        val bootstrap = runCatching { FirebaseBootstrap.initialize(applicationContext) }.getOrNull()
-        val myUid = bootstrap?.auth?.currentUser?.takeIf { !it.isAnonymous }?.uid
-
         ImiNotificationHelper.createNotificationChannels(applicationContext)
 
         when (type) {
             "call" -> showCallNotification(strings, chatId, callId, callKind, senderName, messageText)
             "academy" -> showAcademyNotification(senderName, messageText)
             else -> {
-                val displayText = com.walid.chat.core.crypto.ImiE2eeEngine.resolveNotificationText(
-                    context = applicationContext,
-                    uid = myUid,
-                    chatId = chatId,
-                    rawText = messageText,
-                    encryptedPlaceholder = strings.e2eeEncryptedPlaceholder
-                ) ?: return
-
-                showChatNotification(strings, chatId, messageId, senderUid, senderName, displayText)
-                if (chatId.isNotBlank() && messageId.isNotBlank() &&
-                    !myUid.isNullOrBlank() && myUid != senderUid
-                ) {
+                showChatNotification(strings, chatId, messageId, senderUid, senderName, messageText)
+                if (chatId.isNotBlank() && messageId.isNotBlank()) {
                     runCatching {
-                        runBlocking(Dispatchers.IO) {
-                            withTimeoutOrNull(2_500L) {
-                                FirebaseChatRepositoryFactory.create(applicationContext)
-                                    .markMessageDelivered(chatId, messageId)
+                        val bootstrap = FirebaseBootstrap.initialize(applicationContext)
+                        val myUid = bootstrap.auth?.currentUser?.takeIf { !it.isAnonymous }?.uid
+                        if (!myUid.isNullOrBlank() && myUid != senderUid) {
+                            runBlocking(Dispatchers.IO) {
+                                withTimeoutOrNull(2_500L) {
+                                    FirebaseChatRepositoryFactory.create(applicationContext)
+                                        .markMessageDelivered(chatId, messageId)
+                                }
                             }
                         }
                     }
@@ -154,14 +140,6 @@ class ImiMessagingService : FirebaseMessagingService() {
             markReadPendingIntent
         ).build()
 
-        val publicNotification = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_MESSAGES)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(strings.appName)
-            .setContentText(strings.notifDefaultNewMessage)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
-
         val notification = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_MESSAGES)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setStyle(style)
@@ -169,13 +147,13 @@ class ImiMessagingService : FirebaseMessagingService() {
             .addAction(replyAction)
             .addAction(markReadAction)
             .setAutoCancel(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicNotification)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup(chatId.ifBlank { "imi_chat_group" })
             .build()
 
-        notifySafely(notificationId, notification)
+        runCatching {
+            NotificationManagerCompat.from(applicationContext).notify(notificationId, notification)
+        }
     }
 
     private fun showCallNotification(
@@ -249,7 +227,9 @@ class ImiMessagingService : FirebaseMessagingService() {
             }
         }
 
-        notifySafely(notificationId, builder.build())
+        runCatching {
+            NotificationManagerCompat.from(applicationContext).notify(notificationId, builder.build())
+        }
     }
 
     private fun showAcademyNotification(title: String, messageText: String) {
@@ -273,21 +253,8 @@ class ImiMessagingService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        notifySafely(notificationId, notification)
-    }
-
-    private fun notifySafely(notificationId: Int, notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                applicationContext,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
-        try {
+        runCatching {
             NotificationManagerCompat.from(applicationContext).notify(notificationId, notification)
-        } catch (_: SecurityException) {
-            // Permission revoked or unavailable at delivery time
         }
     }
 }

@@ -36,25 +36,4 @@ class PhoneContactsHelperTest {
         assertEquals(-7.58980, parsed.longitude, 0.0001)
         assertEquals("https://maps.google.com/?q=33.57310,-7.58980", parsed.mapsUrl)
     }
-
-    @Test
-    fun phoneSaveKeepsCloudSyncFalseUntilConfirmedAndConsentDefaultsFalse() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val uid = "uid_privacy_sync_1"
-        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
-        assertFalse(PhoneDirectoryPreferences.hasContactsUploadConsent(context, uid))
-
-        PhoneDirectoryPreferences.savePhone(context, uid, "+212611223344")
-        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
-
-        PhoneDirectoryPreferences.markPhoneCloudSynced(context, uid, true)
-        assertTrue(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
-
-        // Saving a local number resets cloudSynced to false until server save completes
-        PhoneDirectoryPreferences.savePhone(context, uid, "+212622334455")
-        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
-
-        PhoneDirectoryPreferences.setContactsUploadConsent(context, uid, true)
-        assertTrue(PhoneDirectoryPreferences.hasContactsUploadConsent(context, uid))
-    }
 }

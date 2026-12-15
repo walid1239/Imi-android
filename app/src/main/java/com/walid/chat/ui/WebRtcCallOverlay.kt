@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.BluetoothAudio
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -81,11 +79,8 @@ import androidx.core.content.ContextCompat
 import com.walid.chat.BuildConfig
 import com.walid.chat.core.ImiStrings
 import com.walid.chat.core.LocalAppStrings
-import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.ErrorColor
-import com.walid.chat.ui.theme.Purple
 import com.walid.chat.ui.theme.Teal
-import com.walid.chat.webrtc.AudioRoute
 import com.walid.chat.webrtc.CallKind
 import com.walid.chat.webrtc.CallPhase
 import com.walid.chat.webrtc.CallUiState
@@ -94,12 +89,10 @@ import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 
-private val ImiCallDark = Color(0xFF07090F)
-private val ImiCallMid = Color(0xFF0E1529)
-private val ImiCallIndigo = Color(0xFF14112E)
-private val ImiCallPrimary = Blue
-private val ImiCallAccent = Teal
-private val ImiCallDock = Color(0xD9111626)
+private val WhatsAppCallDark = Color(0xFF0B141A)
+private val WhatsAppCallTeal = Color(0xFF075E54)
+private val WhatsAppCallGreen = Color(0xFF00A884)
+private val WhatsAppCallDock = Color(0xCC1F2C34)
 
 @Composable
 internal fun MinimizedCallBanner(
@@ -110,7 +103,7 @@ internal fun MinimizedCallBanner(
 ) {
     val strings = LocalAppStrings.current
     Surface(
-        color = ImiCallPrimary,
+        color = WhatsAppCallTeal,
         shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -183,7 +176,6 @@ internal fun WebRtcCallOverlay(
     onToggleCamera: () -> Unit,
     onSwitchCamera: () -> Unit,
     onToggleSpeaker: () -> Unit,
-    onCycleAudioRoute: () -> Unit = onToggleSpeaker,
     onMinimize: () -> Unit = {},
     onToggleControls: () -> Unit = {},
     onCallAgain: () -> Unit = {},
@@ -221,23 +213,12 @@ internal fun WebRtcCallOverlay(
         }
     }
 
-    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            permissionError = null
-        } else {
-            permissionError = strings.callsBluetoothPermissionNeeded
-        }
-        onCycleAudioRoute()
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(ImiCallDark, ImiCallMid, ImiCallIndigo)
+                    colors = listOf(WhatsAppCallDark, Color(0xFF0E1D25), Color(0xFF09211E))
                 )
             )
             .clickable(
@@ -336,7 +317,7 @@ internal fun WebRtcCallOverlay(
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = null,
-                                    tint = ImiCallAccent,
+                                    tint = WhatsAppCallGreen,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
@@ -453,7 +434,7 @@ internal fun WebRtcCallOverlay(
                     if (BuildConfig.DEBUG && state.phase == CallPhase.CONNECTED && state.rttMs != null) {
                         val candidateTag = state.selectedCandidateType
                             ?: if (state.isUsingRelay) "relay" else "host/srflx"
-                        val pathText = if (state.isUsingRelay) "Relay ($candidateTag)" else "Direct ($candidateTag)"
+                        val pathText = if (state.isUsingRelay) "TURN ($candidateTag)" else "Direct ($candidateTag)"
                         Text(
                             text = "$pathText • RTT ${state.rttMs}ms",
                             color = Color.White.copy(alpha = 0.72f),
@@ -480,7 +461,7 @@ internal fun WebRtcCallOverlay(
                                 CallRoundActionButton(
                                     icon = if (state.kind == CallKind.VIDEO) Icons.Filled.Videocam else Icons.Filled.Call,
                                     label = strings.webrtcAnswerBtn,
-                                    containerColor = ImiCallAccent,
+                                    containerColor = WhatsAppCallGreen,
                                     onClick = {
                                         val needed = if (state.kind == CallKind.VIDEO) {
                                             arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
@@ -519,7 +500,7 @@ internal fun WebRtcCallOverlay(
                                 if (state.peerUid.isNotBlank()) {
                                     Button(
                                         onClick = onCallAgain,
-                                        colors = ButtonDefaults.buttonColors(containerColor = ImiCallPrimary),
+                                        colors = ButtonDefaults.buttonColors(containerColor = WhatsAppCallGreen),
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
@@ -545,8 +526,7 @@ internal fun WebRtcCallOverlay(
 
                         else -> {
                             Surface(
-                                color = ImiCallDock,
-                                border = BorderStroke(1.dp, Purple.copy(alpha = 0.25f)),
+                                color = WhatsAppCallDock,
                                 shape = RoundedCornerShape(28.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -564,37 +544,11 @@ internal fun WebRtcCallOverlay(
                                         onClick = onToggleMic,
                                         tag = "webrtc_toggle_mic_button"
                                     )
-                                    val routeIcon = when (state.audioRoute) {
-                                        AudioRoute.BLUETOOTH -> Icons.Filled.BluetoothAudio
-                                        AudioRoute.SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
-                                        AudioRoute.EARPIECE -> Icons.AutoMirrored.Filled.VolumeOff
-                                    }
-                                    val routeLabel = when (state.audioRoute) {
-                                        AudioRoute.BLUETOOTH -> strings.callsRouteBluetooth
-                                        AudioRoute.SPEAKER -> strings.callsRouteSpeaker
-                                        AudioRoute.EARPIECE -> strings.webrtcSpeakerLabel
-                                    }
                                     CallRoundActionButton(
-                                        icon = routeIcon,
-                                        label = routeLabel,
-                                        containerColor = if (state.audioRoute != AudioRoute.EARPIECE || state.isSpeakerOn) {
-                                            ImiCallAccent.copy(alpha = 0.85f)
-                                        } else {
-                                            Color.White.copy(alpha = 0.14f)
-                                        },
-                                        onClick = {
-                                            if (state.audioRoute == AudioRoute.SPEAKER &&
-                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                                                ContextCompat.checkSelfPermission(
-                                                    context,
-                                                    Manifest.permission.BLUETOOTH_CONNECT
-                                                ) != PackageManager.PERMISSION_GRANTED
-                                            ) {
-                                                bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-                                            } else {
-                                                onCycleAudioRoute()
-                                            }
-                                        },
+                                        icon = if (state.isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                                        label = strings.webrtcSpeakerLabel,
+                                        containerColor = if (state.isSpeakerOn) WhatsAppCallGreen.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.14f),
+                                        onClick = onToggleSpeaker,
                                         tag = "webrtc_toggle_speaker_button"
                                     )
                                     if (state.kind == CallKind.VIDEO) {
@@ -651,13 +605,13 @@ private fun PulsingCallerAvatar(
                 modifier = Modifier
                     .size(116.dp)
                     .scale(scale)
-                    .background(ImiCallPrimary.copy(alpha = 0.22f), CircleShape)
+                    .background(WhatsAppCallGreen.copy(alpha = 0.18f), CircleShape)
             )
         }
         Surface(
-            color = ImiCallPrimary.copy(alpha = 0.28f),
+            color = Teal.copy(alpha = 0.32f),
             shape = CircleShape,
-            border = BorderStroke(2.dp, ImiCallAccent.copy(alpha = 0.85f)),
+            border = BorderStroke(2.dp, WhatsAppCallGreen.copy(alpha = 0.8f)),
             modifier = Modifier.size(106.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {

@@ -24,7 +24,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,16 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PhoneDirectoryPreferences
-import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.ErrorColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
@@ -125,39 +121,37 @@ internal fun PhoneOnboardingDialog(
                         )
                     }
                 }
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = SurfaceRaised,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, DividerColor)
                     ) {
-                        Surface(
-                            color = SurfaceRaised,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, DividerColor)
-                        ) {
-                            Text(
-                                text = selectedCode,
-                                color = TextPrimary,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp)
-                            )
-                        }
-                        OutlinedTextField(
-                            value = localNumber,
-                            onValueChange = {
-                                localNumber = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(15)
-                                validationError = null
-                            },
-                            label = { Text(strings.phoneOnboardingLabel) },
-                            placeholder = { Text(strings.phoneOnboardingPlaceholder) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("phone_onboarding_input")
+                        Text(
+                            text = selectedCode,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp)
                         )
                     }
+                    OutlinedTextField(
+                        value = localNumber,
+                        onValueChange = {
+                            localNumber = it.filter { ch -> ch.isDigit() || ch == ' ' }.take(15)
+                            validationError = null
+                        },
+                        label = { Text(strings.phoneOnboardingLabel) },
+                        placeholder = { Text(strings.phoneOnboardingPlaceholder) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("phone_onboarding_input")
+                    )
                 }
                 validationError?.let {
                     Text(it, color = ErrorColor, fontSize = 12.sp)
@@ -175,7 +169,7 @@ internal fun PhoneOnboardingDialog(
                     }
                     onSavePhone(full)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                colors = ButtonDefaults.buttonColors(containerColor = Teal),
                 modifier = Modifier.testTag("phone_onboarding_save_button")
             ) {
                 Text(strings.phoneOnboardingSaveBtn, color = Color.White, fontWeight = FontWeight.Bold)

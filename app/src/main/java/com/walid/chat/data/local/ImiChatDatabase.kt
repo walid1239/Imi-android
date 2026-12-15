@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -13,11 +11,9 @@ import kotlinx.coroutines.withContext
     entities = [
         CachedChatEntity::class,
         CachedMessageEntity::class,
-        CachedProfileEntity::class,
-        ReelBookmarkEntity::class,
-        ReelBehaviorEntity::class
+        CachedProfileEntity::class
     ],
-    version = 2,
+    version = 1,
     exportSchema = false
 )
 abstract class ImiChatDatabase : RoomDatabase() {
@@ -25,45 +21,6 @@ abstract class ImiChatDatabase : RoomDatabase() {
 
     companion object {
         private const val DB_NAME = "imi_chat_cache.db"
-
-        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `reel_bookmarks` (
-                        `reelId` TEXT NOT NULL,
-                        `authorUid` TEXT NOT NULL,
-                        `authorHandle` TEXT NOT NULL,
-                        `caption` TEXT NOT NULL,
-                        `videoUrl` TEXT NOT NULL,
-                        `thumbnailUrl` TEXT,
-                        `likesCount` INTEGER NOT NULL,
-                        `viewsCount` INTEGER NOT NULL,
-                        `savedAtMillis` INTEGER NOT NULL,
-                        PRIMARY KEY(`reelId`)
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `reel_behavior` (
-                        `reelId` TEXT NOT NULL,
-                        `authorUid` TEXT NOT NULL,
-                        `tagsCsv` TEXT NOT NULL,
-                        `totalWatchMs` INTEGER NOT NULL,
-                        `maxCompletionRatio` REAL NOT NULL,
-                        `skipCount` INTEGER NOT NULL,
-                        `liked` INTEGER NOT NULL,
-                        `commented` INTEGER NOT NULL,
-                        `shared` INTEGER NOT NULL,
-                        `bookmarked` INTEGER NOT NULL,
-                        `lastInteractedAtMillis` INTEGER NOT NULL,
-                        PRIMARY KEY(`reelId`)
-                    )
-                    """.trimIndent()
-                )
-            }
-        }
 
         @Volatile
         private var instance: ImiChatDatabase? = null
@@ -75,7 +32,6 @@ abstract class ImiChatDatabase : RoomDatabase() {
                     ImiChatDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

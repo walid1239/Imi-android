@@ -1,8 +1,5 @@
 package com.walid.chat.ui
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,13 +34,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Flag
@@ -54,9 +48,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,7 +84,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.walid.chat.core.InputSanitizer
@@ -109,14 +99,6 @@ import com.walid.chat.core.ReelsCreatorPreferences
 import com.walid.chat.core.ReelsEngagementPreferences
 import com.walid.chat.core.SafeIntentHelper
 import com.walid.chat.core.ServerErrorMapper
-import com.walid.chat.core.VideoPreferences
-import com.walid.chat.core.media.ReelsDownloader
-import com.walid.chat.core.media.ReelsVideoCache
-import com.walid.chat.core.media.ReelsVideoProcessor
-import com.walid.chat.core.recommendations.ReelsBehavioralEngine
-import com.walid.chat.data.local.ChatDao
-import com.walid.chat.data.local.ImiChatDatabase
-import com.walid.chat.data.local.ReelBookmarkEntity
 import com.walid.chat.data.model.ReelItem
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Blue
@@ -124,12 +106,9 @@ import com.walid.chat.ui.theme.ErrorColor
 import com.walid.chat.ui.theme.Purple
 import com.walid.chat.ui.theme.SuccessColor
 import com.walid.chat.ui.theme.Teal
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -140,31 +119,10 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
     val scope = rememberCoroutineScope()
     val currentUid = repository.currentUid().orEmpty()
 
-    val chatDao = remember(context) { ImiChatDatabase.getInstance(context).chatDao() }
-    val savedBookmarks by remember(chatDao) { chatDao.observeBookmarks() }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val bookmarkedIds = remember(savedBookmarks) { savedBookmarks.map { it.reelId }.toSet() }
-    val initialVideoSettings = remember(context) { VideoPreferences.read(context) }
-    val videoSettings by VideoPreferences.state.collectAsStateWithLifecycle()
-    val blockedUsersResult by remember(repository, currentUid) { repository.observeBlockedUsers() }
-        .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
-    val blockedCreatorUids = remember(blockedUsersResult) {
-        blockedUsersResult.getOrNull().orEmpty().map { it.uid }.toSet()
-    }
-    var notInterestedIds by remember(currentUid) {
-        mutableStateOf(ReelsEngagementPreferences.getNotInterestedReelIds(context, currentUid))
-    }
-
     var loading by remember { mutableStateOf(true) }
-    var reelsUploadAvailable by remember { mutableStateOf(false) }
     var captionDraft by remember { mutableStateOf("") }
     var showUploadDialog by remember { mutableStateOf(false) }
     var mediaUploadState by remember { mutableStateOf<MediaUploadUiState>(MediaUploadUiState.Idle) }
-    var coverThumbnailFile by remember { mutableStateOf<File?>(null) }
-    var trimStartMs by remember { mutableStateOf(0L) }
-    var trimEndMs by remember { mutableStateOf(0L) }
-    var uploadQuality by remember(initialVideoSettings) { mutableStateOf(initialVideoSettings.qualityPreset) }
-    var processingVideo by remember { mutableStateOf(false) }
     var uploadJob by remember { mutableStateOf<Job?>(null) }
 
     val videoPickerLauncher = rememberLauncherForActivityResult(
@@ -173,7 +131,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
         if (uri != null) {
             scope.launch {
                 mediaUploadState = MediaUploadUiState.Validating
-                coverThumbnailFile = null
                 val inspected = MediaUploadManager.inspectUri(context, uri, MediaKind.VIDEO)
                 inspected.onSuccess { meta ->
                     val err = MediaUploadManager.validateMetadata(
@@ -181,17 +138,14 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                         expectedKind = MediaKind.VIDEO,
                         isOnline = NetworkMonitor.isOnline(context)
                     )
-                    if (err != null) {
-                        mediaUploadState = MediaUploadUiState.Error(
+                    mediaUploadState = if (err != null) {
+                        MediaUploadUiState.Error(
                             metadata = meta,
                             error = err,
                             message = MediaUploadManager.errorMessage(err, MediaKind.VIDEO, strings)
                         )
                     } else {
-                        trimStartMs = 0L
-                        trimEndMs = meta.durationMillis ?: 0L
-                        mediaUploadState = MediaUploadUiState.PreviewReady(meta)
-                        coverThumbnailFile = ReelsVideoProcessor.extractCoverThumbnail(context, uri).getOrNull()
+                        MediaUploadUiState.PreviewReady(meta)
                     }
                 }.onFailure {
                     mediaUploadState = MediaUploadUiState.Error(
@@ -261,12 +215,11 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
     var feedbackError by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var reels by remember { mutableStateOf<List<ReelItem>>(emptyList()) }
-    var isMuted by remember(initialVideoSettings) { mutableStateOf(initialVideoSettings.autoplayMute) }
+    var isMuted by remember { mutableStateOf(false) }
     var activeCommentsReel by remember { mutableStateOf<ReelItem?>(null) }
 
     var isAdmin by remember { mutableStateOf(false) }
     var moderatingId by remember { mutableStateOf<String?>(null) }
-    var requestedScrollReelId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(feedback) {
         if (feedback != null) {
@@ -287,34 +240,11 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
         error = null
         scope.launch {
             repository.loadApprovedReels(includePendingForAdmin = adminOverride)
-                .onSuccess { loaded ->
-                    val ranked = withContext(Dispatchers.IO) {
-                        val behaviors = runCatching { chatDao.getAllBehaviors() }.getOrDefault(emptyList())
-                        val followedUids = loaded.filter { it.isFollowingCreator }.map { it.ownerUid }.toSet()
-                        ReelsBehavioralEngine.rankForYouReels(
-                            reels = loaded,
-                            behaviors = behaviors,
-                            followedCreatorUids = followedUids,
-                            blockedCreatorUids = blockedCreatorUids,
-                            notInterestedReelIds = notInterestedIds
-                        )
-                    }
-                    reels = ranked
-                }
+                .onSuccess { reels = it }
                 .onFailure { err ->
                     error = ServerErrorMapper.toLocalizedMessage(err, language, strings.academyServerErrorFallback)
                 }
             loading = false
-        }
-    }
-
-    LaunchedEffect(blockedCreatorUids, notInterestedIds) {
-        if (reels.isNotEmpty()) {
-            reels = ReelsBehavioralEngine.filterPrivacyAndIntegrity(
-                reels = reels,
-                blockedCreatorUids = blockedCreatorUids,
-                notInterestedReelIds = notInterestedIds
-            )
         }
     }
 
@@ -338,9 +268,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
     }
 
     LaunchedEffect(repository) {
-        launch {
-            reelsUploadAvailable = repository.checkReelsUploadAvailability()
-        }
         val admin = repository.loadUserProfile().getOrNull()?.role == "admin"
         isAdmin = admin
         reload(adminOverride = admin)
@@ -410,36 +337,16 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center
                         )
-                        if (reelsUploadAvailable) {
-                            Button(
-                                onClick = handlePublishClick,
-                                colors = ButtonDefaults.buttonColors(containerColor = Teal),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("reels_empty_publish_button")
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White)
-                                Spacer(Modifier.size(6.dp))
-                                Text(strings.postReelBtn, color = Color.White, fontWeight = FontWeight.Bold)
-                            }
-                        } else {
-                            Surface(
-                                color = Color(0xFF141926),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("reels_spark_unavailable_banner")
-                            ) {
-                                Text(
-                                    text = strings.reelsSparkUploadNote,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    fontSize = 12.sp,
-                                    textAlign = TextAlign.Center,
-                                    lineHeight = 18.sp,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                                )
-                            }
+                        Button(
+                            onClick = handlePublishClick,
+                            colors = ButtonDefaults.buttonColors(containerColor = Teal),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("reels_empty_publish_button")
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White)
+                            Spacer(Modifier.size(6.dp))
+                            Text(strings.postReelBtn, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -452,17 +359,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                     val nextCount = (currentState.second + if (nextLiked) 1 else -1).coerceAtLeast(0)
                     serverLikeStates = serverLikeStates + (reelId to (nextLiked to nextCount))
                     scope.launch {
-                        reels.firstOrNull { it.id == reelId }?.let { target ->
-                            withContext(Dispatchers.IO) {
-                                runCatching {
-                                    ReelsBehavioralEngine.recordEngagementAction(
-                                        dao = chatDao,
-                                        reel = target,
-                                        liked = nextLiked
-                                    )
-                                }
-                            }
-                        }
                         repository.toggleReelLike(reelId)
                             .onSuccess { (serverLiked, serverCount) ->
                                 serverLikeStates = serverLikeStates + (reelId to (serverLiked to serverCount))
@@ -487,16 +383,11 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                     viewsMap = viewsMap,
                     commentsCountMap = commentsCountMap,
                     followingCreators = followingCreators,
-                    bookmarkedIds = bookmarkedIds,
-                    wifiOnlyPreload = videoSettings.wifiOnlyPreload,
                     isMuted = isMuted,
                     isAdmin = isAdmin,
                     moderatingId = moderatingId,
                     showDoubleTapHeart = showDoubleTapHeart,
-                    requestedScrollReelId = requestedScrollReelId,
-                    onScrolledToRequestedReel = { requestedScrollReelId = null },
                     repository = repository,
-                    chatDao = chatDao,
                     onToggleMute = { isMuted = !isMuted },
                     onViewRecorded = { reelId ->
                         scope.launch {
@@ -530,58 +421,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                                 }
                         }
                     },
-                    onToggleBookmark = { targetReel ->
-                        scope.launch {
-                            val currentlyBookmarked = targetReel.id in bookmarkedIds
-                            withContext(Dispatchers.IO) {
-                                if (currentlyBookmarked) {
-                                    chatDao.deleteBookmark(targetReel.id)
-                                } else {
-                                    chatDao.upsertBookmark(
-                                        ReelBookmarkEntity(
-                                            reelId = targetReel.id,
-                                            authorUid = targetReel.ownerUid,
-                                            authorHandle = creatorHandlesByUid[targetReel.ownerUid] ?: targetReel.ownerHandle,
-                                            caption = targetReel.caption,
-                                            videoUrl = targetReel.mediaPath,
-                                            thumbnailUrl = null,
-                                            likesCount = serverLikeStates[targetReel.id]?.second ?: targetReel.likesCount,
-                                            viewsCount = viewsMap[targetReel.id] ?: targetReel.viewsCount,
-                                            savedAtMillis = System.currentTimeMillis()
-                                        )
-                                    )
-                                }
-                                ReelsBehavioralEngine.recordEngagementAction(
-                                    dao = chatDao,
-                                    reel = targetReel,
-                                    bookmarked = !currentlyBookmarked
-                                )
-                            }
-                            feedbackError = false
-                            feedback = if (!currentlyBookmarked) strings.reelsBookmarkedBtn else strings.reelsBookmarkBtn
-                        }
-                    },
-                    onDownloadReel = { targetReel, resolvedUrl ->
-                        scope.launch {
-                            val downloadUrl = resolvedUrl ?: repository.getStorageDownloadUrl(targetReel.mediaPath).getOrNull()
-                            if (downloadUrl.isNullOrBlank()) {
-                                feedbackError = true
-                                feedback = strings.reelsDownloadFailed
-                            } else {
-                                ReelsDownloader.downloadReelToGallery(
-                                    context = context,
-                                    httpsUrl = downloadUrl,
-                                    fileNameHint = "imi_${targetReel.id.take(10)}"
-                                ).onSuccess {
-                                    feedbackError = false
-                                    feedback = strings.reelsDownloadSuccess
-                                }.onFailure {
-                                    feedbackError = true
-                                    feedback = strings.reelsDownloadFailed
-                                }
-                            }
-                        }
-                    },
                     onOpenCreatorPage = {
                         if (hasCreatorPage) {
                             showMyPageDialog = true
@@ -601,38 +440,12 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                         feedbackError = false
                         feedback = "$totalViews ${strings.reelsViewsSuffix}"
                     },
-                    onSharedReel = { sharedReel ->
-                        scope.launch(Dispatchers.IO) {
-                            runCatching {
-                                ReelsBehavioralEngine.recordEngagementAction(
-                                    dao = chatDao,
-                                    reel = sharedReel,
-                                    shared = true
-                                )
-                            }
-                        }
-                    },
                     onShareError = {
                         feedbackError = true
                         feedback = strings.academyServerErrorFallback
                     },
                     onDeleteReel = { reelId ->
                         pendingDeleteReelId = reelId
-                    },
-                    onNotInterested = { dismissedReel ->
-                        notInterestedIds = ReelsEngagementPreferences.markNotInterested(
-                            context = context,
-                            uid = currentUid,
-                            reelId = dismissedReel.id
-                        )
-                        reels = reels.filterNot { it.id == dismissedReel.id }
-                        feedbackError = false
-                        feedback = strings.reelsNotInterestedFeedback
-                        scope.launch(Dispatchers.IO) {
-                            runCatching {
-                                ReelsBehavioralEngine.recordNotInterested(chatDao, dismissedReel)
-                            }
-                        }
                     },
                     onReviewReel = { reelId, approved ->
                         moderatingId = reelId
@@ -654,116 +467,85 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
             }
         }
 
-        // Top IMI Reels header bar with scrim for readable overlay contrast
-        Box(
+        // Top TikTok-style header bar
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)
-                    )
-                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    color = Color.Black.copy(alpha = 0.50f),
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(onClick = handlePublishClick)
+                        .testTag("reels_publish_button")
                 ) {
-                    if (reelsUploadAvailable) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.58f),
-                            shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, Blue.copy(alpha = 0.45f)),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clickable(onClick = handlePublishClick)
-                                .testTag("reels_publish_button")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = strings.postReelBtn, tint = Blue, modifier = Modifier.size(18.dp))
-                                Text(strings.postReelBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.58f),
-                        shape = RoundedCornerShape(24.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                if (hasCreatorPage) {
-                                    showMyPageDialog = true
-                                } else {
-                                    openCreatorPageEditor(false, false)
-                                }
-                            }
-                            .testTag("reels_my_page_button")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Person,
-                                contentDescription = strings.reelsMyPageBtn,
-                                tint = if (hasCreatorPage) Teal else Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (hasCreatorPage) strings.reelsMyPageBtn else strings.reelsCreatePageTitle,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = strings.reelsForYou,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp
-                    )
-                    if (reels.isNotEmpty()) {
-                        Text(
-                            text = strings.reelsSmartFeedBadge,
-                            color = Teal.copy(alpha = 0.95f),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        Icon(Icons.Filled.Add, contentDescription = strings.postReelBtn, tint = Teal, modifier = Modifier.size(18.dp))
+                        Text(strings.postReelBtn, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
                 Surface(
-                    color = Color.Black.copy(alpha = 0.52f),
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    modifier = Modifier.size(48.dp)
+                    color = Color.Black.copy(alpha = 0.50f),
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable {
+                            if (hasCreatorPage) {
+                                showMyPageDialog = true
+                            } else {
+                                openCreatorPageEditor(false, false)
+                            }
+                        }
+                        .testTag("reels_my_page_button")
                 ) {
-                    IconButton(
-                        onClick = { reload() },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag("reels_refresh_button")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = strings.refreshBtn, tint = Color.White)
+                        Icon(
+                            Icons.Filled.Person,
+                            contentDescription = strings.reelsMyPageBtn,
+                            tint = if (hasCreatorPage) Teal else Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (hasCreatorPage) strings.reelsMyPageBtn else strings.reelsCreatePageTitle,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+            }
+            Text(
+                text = strings.reelsForYou,
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp
+            )
+            IconButton(
+                onClick = { reload() },
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("reels_refresh_button")
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = strings.refreshBtn, tint = Color.White)
             }
         }
 
@@ -830,56 +612,20 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                 showMyPageDialog = false
                 openCreatorPageEditor(true, false)
             },
-            onPublishReel = if (reelsUploadAvailable) {
-                {
-                    showMyPageDialog = false
-                    showUploadDialog = true
-                }
-            } else {
-                null
-            },
-            myReels = myReels,
-            savedBookmarks = savedBookmarks,
-            onSelectReel = { targetReel ->
+            onPublishReel = {
                 showMyPageDialog = false
-                requestedScrollReelId = targetReel.id
-            },
-            onDeleteReel = { targetReelId ->
-                showMyPageDialog = false
-                pendingDeleteReelId = targetReelId
-            },
-            onRemoveBookmark = { bookmarkId ->
-                scope.launch(Dispatchers.IO) {
-                    chatDao.deleteBookmark(bookmarkId)
-                }
+                showUploadDialog = true
             }
         )
     }
 
-    if (showUploadDialog && reelsUploadAvailable) {
-        val pickedDuration = when (val st = mediaUploadState) {
-            is MediaUploadUiState.PreviewReady -> st.metadata.durationMillis ?: 0L
-            is MediaUploadUiState.Error -> st.metadata?.durationMillis ?: 0L
-            else -> 0L
-        }
+    if (showUploadDialog) {
         ReelsUploadDialog(
             creatorHandle = creatorHandle,
             captionDraft = captionDraft,
             onCaptionChange = { captionDraft = it },
             uploading = mediaUploadState is MediaUploadUiState.Uploading,
             mediaState = mediaUploadState,
-            coverThumbnailFile = coverThumbnailFile,
-            trimStartMs = trimStartMs,
-            trimEndMs = trimEndMs,
-            totalDurationMs = pickedDuration,
-            onTrimRangeChange = { startMs, endMs ->
-                val validated = ReelsVideoProcessor.validateTrimRange(startMs, endMs, pickedDuration)
-                trimStartMs = validated.startMs
-                trimEndMs = validated.endMs
-            },
-            selectedQuality = uploadQuality,
-            onQualityChange = { uploadQuality = it },
-            processingVideo = processingVideo,
             onEditCreatorPage = {
                 if (uploadJob?.isActive != true) {
                     showUploadDialog = false
@@ -896,9 +642,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
             onClearVideo = {
                 if (uploadJob?.isActive != true) {
                     mediaUploadState = MediaUploadUiState.Idle
-                    coverThumbnailFile = null
-                    trimStartMs = 0L
-                    trimEndMs = 0L
                 }
             },
             onUploadSubmit = {
@@ -912,55 +655,27 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                 }
                 if (meta != null) {
                     uploadJob = scope.launch {
-                        var processedFile: File? = null
-                        try {
-                            processingVideo = true
-                            val processedResult = ReelsVideoProcessor.processVideoForUpload(
-                                context = context,
-                                inputUri = Uri.parse(meta.uriString),
-                                trimStartMs = trimStartMs,
-                                trimEndMs = trimEndMs,
-                                totalDurationMs = meta.durationMillis ?: 0L,
-                                qualityPreset = uploadQuality
+                        mediaUploadState = MediaUploadUiState.Uploading(meta, 0.01f)
+                        repository.uploadAndSubmitReel(
+                            videoUri = Uri.parse(meta.uriString),
+                            contentType = meta.mimeType,
+                            caption = captionDraft,
+                            onProgress = { p -> mediaUploadState = MediaUploadUiState.Uploading(meta, p) }
+                        ).onSuccess {
+                            uploadJob = null
+                            mediaUploadState = MediaUploadUiState.Idle
+                            captionDraft = ""
+                            showUploadDialog = false
+                            feedbackError = false
+                            feedback = "${strings.reelsUploadTitle} — ${strings.pendingLabel}"
+                            reload()
+                        }.onFailure { err ->
+                            uploadJob = null
+                            mediaUploadState = MediaUploadUiState.Error(
+                                metadata = meta,
+                                error = MediaValidationError.UNREADABLE_URI,
+                                message = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner)
                             )
-                            processingVideo = false
-                            val readyFile = processedResult.getOrNull()
-                            if (readyFile == null) {
-                                uploadJob = null
-                                mediaUploadState = MediaUploadUiState.Error(
-                                    metadata = meta,
-                                    error = MediaValidationError.UNREADABLE_URI,
-                                    message = processedResult.exceptionOrNull()?.message ?: strings.mediaErrorUnreadable
-                                )
-                                return@launch
-                            }
-                            processedFile = readyFile
-                            mediaUploadState = MediaUploadUiState.Uploading(meta, 0.01f)
-                            repository.uploadAndSubmitReel(
-                                videoUri = Uri.fromFile(readyFile),
-                                contentType = "video/mp4",
-                                caption = captionDraft,
-                                onProgress = { p -> mediaUploadState = MediaUploadUiState.Uploading(meta, p) }
-                            ).onSuccess {
-                                uploadJob = null
-                                mediaUploadState = MediaUploadUiState.Idle
-                                coverThumbnailFile = null
-                                captionDraft = ""
-                                showUploadDialog = false
-                                feedbackError = false
-                                feedback = "${strings.reelsUploadTitle} — ${strings.pendingLabel}"
-                                reload()
-                            }.onFailure { err ->
-                                uploadJob = null
-                                mediaUploadState = MediaUploadUiState.Error(
-                                    metadata = meta,
-                                    error = MediaValidationError.UNREADABLE_URI,
-                                    message = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner)
-                                )
-                            }
-                        } finally {
-                            processingVideo = false
-                            runCatching { processedFile?.delete() }
                         }
                     }
                 }
@@ -968,7 +683,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
             onCancelUpload = {
                 uploadJob?.cancel()
                 uploadJob = null
-                processingVideo = false
                 val current = mediaUploadState
                 mediaUploadState = if (current is MediaUploadUiState.Uploading) {
                     MediaUploadUiState.PreviewReady(current.metadata)
@@ -977,7 +691,7 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                 }
             },
             onDismiss = {
-                if (uploadJob?.isActive != true && !processingVideo) {
+                if (uploadJob?.isActive != true) {
                     showUploadDialog = false
                 }
             }
@@ -1007,15 +721,6 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                 sendingComment = true
                 commentError = null
                 scope.launch {
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                            ReelsBehavioralEngine.recordEngagementAction(
-                                dao = chatDao,
-                                reel = reel,
-                                commented = true
-                            )
-                        }
-                    }
                     repository.addReelComment(reel.id, cleanText)
                         .onSuccess { updatedCount ->
                             commentsCountMap = commentsCountMap + (reel.id to updatedCount)
@@ -1103,36 +808,26 @@ private fun ReelsFeedPager(
     viewsMap: Map<String, Int>,
     commentsCountMap: Map<String, Int>,
     followingCreators: Map<String, Boolean>,
-    bookmarkedIds: Set<String>,
-    wifiOnlyPreload: Boolean,
     isMuted: Boolean,
     isAdmin: Boolean,
     moderatingId: String?,
     showDoubleTapHeart: Boolean,
-    requestedScrollReelId: String? = null,
-    onScrolledToRequestedReel: () -> Unit = {},
     repository: SocialAcademyRepository,
-    chatDao: ChatDao,
     onToggleMute: () -> Unit,
     onViewRecorded: (String) -> Unit,
     onToggleLike: (String) -> Unit,
     onDoubleTapLike: (String) -> Unit,
     onToggleFollow: (String) -> Unit,
-    onToggleBookmark: (ReelItem) -> Unit,
-    onDownloadReel: (ReelItem, String?) -> Unit,
     onOpenCreatorPage: () -> Unit,
     onOpenComments: (ReelItem) -> Unit,
     onReportReel: (ReelItem) -> Unit,
     onShowViewsFeedback: (Int) -> Unit,
-    onSharedReel: (ReelItem) -> Unit,
     onShareError: () -> Unit,
     onDeleteReel: (String) -> Unit,
-    onNotInterested: (ReelItem) -> Unit,
     onReviewReel: (String, Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
-    val trackerScope = rememberCoroutineScope()
     var resolvedUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var resolvingUrlIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var failedUrlIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -1145,24 +840,10 @@ private fun ReelsFeedPager(
     val pagerState = rememberPagerState(pageCount = { reels.size })
     val currentActiveReelId by rememberUpdatedState(reels.getOrNull(pagerState.currentPage)?.id)
 
-    LaunchedEffect(requestedScrollReelId, reels) {
-        val targetId = requestedScrollReelId ?: return@LaunchedEffect
-        val targetIndex = reels.indexOfFirst { it.id == targetId }
-        if (targetIndex >= 0) {
-            pagerState.animateScrollToPage(targetIndex)
-        }
-        onScrolledToRequestedReel()
-    }
-
     val exoPlayer = remember(context) {
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(ReelsVideoCache.getDataSourceFactory(context))
-            )
-            .build()
-            .apply {
-                repeatMode = Player.REPEAT_MODE_ONE
-            }
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ONE
+        }
     }
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
@@ -1190,32 +871,7 @@ private fun ReelsFeedPager(
         exoPlayer.volume = if (isMuted) 0f else 1f
     }
 
-    val activeReelForBehavior = reels.getOrNull(pagerState.currentPage)
-    DisposableEffect(activeReelForBehavior?.id) {
-        val watchedReel = activeReelForBehavior
-        val startedAtMs = System.currentTimeMillis()
-        onDispose {
-            if (watchedReel != null) {
-                val watchedMs = System.currentTimeMillis() - startedAtMs
-                val durMs = exoPlayer.duration.takeIf { it > 0L }
-                    ?: (watchedReel.durationSec.takeIf { it > 0 }?.times(1000L) ?: 10_000L)
-                val skippedEarly = watchedMs < 2_500L && durMs > 5_000L
-                trackerScope.launch(Dispatchers.IO) {
-                    runCatching {
-                        ReelsBehavioralEngine.recordWatchEvent(
-                            dao = chatDao,
-                            reel = watchedReel,
-                            watchedMs = watchedMs,
-                            durationMs = durMs,
-                            skippedEarly = skippedEarly
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(pagerState.currentPage, reels, retryTrigger, wifiOnlyPreload) {
+    LaunchedEffect(pagerState.currentPage, reels, retryTrigger) {
         val currentReel = reels.getOrNull(pagerState.currentPage)
         playerErrorReelId = null
         if (currentReel == null) {
@@ -1259,9 +915,8 @@ private fun ReelsFeedPager(
             exoPlayer.stop()
         }
 
-        val allowPreload = !wifiOnlyPreload || isWifiConnection(context)
         val nextReel = reels.getOrNull(pagerState.currentPage + 1)
-        if (allowPreload && nextReel != null && resolvedUrls[nextReel.id] == null) {
+        if (nextReel != null && resolvedUrls[nextReel.id] == null) {
             val nextUrl = repository.getStorageDownloadUrl(nextReel.mediaPath).getOrNull()
             if (nextUrl != null) {
                 resolvedUrls = resolvedUrls + (nextReel.id to nextUrl)
@@ -1407,10 +1062,9 @@ private fun ReelsFeedPager(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 12.dp, bottom = 24.dp, top = 76.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .padding(end = 12.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
                     color = Teal,
@@ -1457,23 +1111,6 @@ private fun ReelsFeedPager(
                     modifier = Modifier.testTag("reels_comments_button"),
                     onClick = { onOpenComments(reel) }
                 )
-                val isBookmarked = reel.id in bookmarkedIds
-                ReelActionButton(
-                    icon = if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                    tint = if (isBookmarked) Teal else Color.White,
-                    label = if (isBookmarked) strings.reelsBookmarkedBtn else strings.reelsBookmarkBtn,
-                    contentDescription = if (isBookmarked) strings.reelsBookmarkedBtn else strings.reelsBookmarkBtn,
-                    modifier = Modifier.testTag("reels_bookmark_button"),
-                    onClick = { onToggleBookmark(reel) }
-                )
-                ReelActionButton(
-                    icon = Icons.Filled.Download,
-                    tint = Color.White,
-                    label = strings.reelsDownloadBtn,
-                    contentDescription = strings.reelsDownloadBtn,
-                    modifier = Modifier.testTag("reels_download_button"),
-                    onClick = { onDownloadReel(reel, resolvedUrls[reel.id]) }
-                )
                 ReelActionButton(
                     icon = Icons.Filled.Share,
                     tint = Color.White,
@@ -1481,7 +1118,6 @@ private fun ReelsFeedPager(
                     contentDescription = strings.share,
                     modifier = Modifier.testTag("reels_share_button"),
                     onClick = {
-                        onSharedReel(reel)
                         if (!SafeIntentHelper.sharePlainText(
                                 context = context,
                                 text = "${strings.appName} Reels: ${reel.caption.ifBlank { strings.originalAudioLabel }}",
@@ -1511,14 +1147,6 @@ private fun ReelsFeedPager(
                     )
                 }
                 if (!isMine) {
-                    ReelActionButton(
-                        icon = Icons.Filled.VisibilityOff,
-                        tint = Color.White,
-                        label = strings.reelsNotInterestedBtn,
-                        contentDescription = strings.reelsNotInterestedBtn,
-                        modifier = Modifier.testTag("reels_not_interested_button"),
-                        onClick = { onNotInterested(reel) }
-                    )
                     ReelActionButton(
                         icon = Icons.Filled.Flag,
                         tint = Color.White,
@@ -1735,15 +1363,4 @@ internal fun ReelVideoErrorOverlay(
             }
         }
     }
-}
-
-private fun isWifiConnection(context: Context): Boolean {
-    return runCatching {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return@runCatching false
-        val active = cm.activeNetwork ?: return@runCatching false
-        val caps = cm.getNetworkCapabilities(active) ?: return@runCatching false
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-    }.getOrDefault(false)
 }

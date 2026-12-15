@@ -3,9 +3,10 @@ package com.walid.chat.ui
 import android.net.Uri
 import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -67,9 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import com.walid.chat.core.media.ReelsVideoCache
 import coil.compose.AsyncImage
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.LocalAppStrings
@@ -112,6 +110,7 @@ internal fun ChatDateDivider(label: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ChatMessageBubble(
     msg: ChatMessage,
@@ -129,9 +128,9 @@ internal fun ChatMessageBubble(
     onRetryFailed: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val bubbleColor = if (isMine) Blue else ImiSurface
+    val bubbleColor = if (isMine) Teal else ImiSurface
     val bubbleTextColor = if (isMine) Color.White else TextPrimary
-    val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.82f) else TextMuted
+    val bubbleMutedColor = if (isMine) Color.White.copy(alpha = 0.8f) else TextMuted
     val bubbleShape = if (isMine) {
         if (isConsecutive) {
             RoundedCornerShape(16.dp)
@@ -159,15 +158,13 @@ internal fun ChatMessageBubble(
             tonalElevation = if (isMine) 0.dp else 1.dp,
             modifier = Modifier
                 .widthIn(max = 290.dp)
-                .pointerInput(onLongClick) {
-                    detectTapGestures(onLongPress = { onLongClick() })
-                }
+                .combinedClickable(
+                    onClick = { /* normal tap */ },
+                    onLongClick = onLongClick
+                )
                 .testTag("chat_bubble_${msg.clientMessageId ?: msg.id}")
         ) {
-            Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (!msg.replyToText.isNullOrBlank()) {
                     Surface(
                         color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
@@ -182,13 +179,13 @@ internal fun ChatMessageBubble(
                                 modifier = Modifier
                                     .width(3.dp)
                                     .height(28.dp)
-                                    .background(if (isMine) Color.White else Blue)
+                                    .background(if (isMine) Color.White else Teal)
                             )
                             Spacer(Modifier.width(6.dp))
                             Column {
                                 Text(
                                     text = msg.replyToSender ?: strings.chatRoomReplyLabel,
-                                    color = if (isMine) Color.White else Blue,
+                                    color = if (isMine) Color.White else Teal,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 )
@@ -204,83 +201,48 @@ internal fun ChatMessageBubble(
                     }
                 }
 
-                when (msg.type) {
-                    "image" -> {
-                        if (downloadedUrl != null) {
-                            AsyncImage(
-                                model = downloadedUrl,
-                                contentDescription = strings.attachMedia,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 200.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                            )
-                        } else {
-                            UnavailableAttachmentBadge(
-                                label = strings.attachMedia,
-                                subtitle = strings.attachmentUnavailableLabel,
-                                isMine = isMine,
-                                tagId = msg.clientMessageId ?: msg.id
+                if (msg.type == "image" && downloadedUrl != null) {
+                    AsyncImage(
+                        model = downloadedUrl,
+                        contentDescription = strings.attachMedia,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                } else if (msg.type == "audio" && downloadedUrl != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onToggleAudio(downloadedUrl) }) {
+                            Icon(
+                                imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                contentDescription = strings.voiceMessageLabel,
+                                tint = bubbleTextColor
                             )
                         }
+                        Text(strings.voiceMessageLabel, color = bubbleTextColor, fontSize = 13.sp)
                     }
-                    "audio" -> {
-                        if (downloadedUrl != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { onToggleAudio(downloadedUrl) }) {
-                                    Icon(
-                                        imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                                        contentDescription = strings.voiceMessageLabel,
-                                        tint = bubbleTextColor
-                                    )
-                                }
-                                Text(strings.voiceMessageLabel, color = bubbleTextColor, fontSize = 13.sp)
-                            }
-                        } else {
-                            UnavailableAttachmentBadge(
-                                label = strings.voiceMessageLabel,
-                                subtitle = strings.attachmentUnavailableLabel,
-                                isMine = isMine,
-                                tagId = msg.clientMessageId ?: msg.id
-                            )
+                } else if (msg.type == "video") {
+                    if (downloadedUrl != null) {
+                        TextButton(
+                            onClick = { onPlayVideo(msg.fileName ?: strings.videoAttachmentLabel, downloadedUrl) }
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = strings.playPreviewBtn, tint = bubbleTextColor)
+                            Spacer(Modifier.size(4.dp))
+                            Text(msg.fileName ?: strings.videoAttachmentLabel, color = bubbleTextColor, fontSize = 13.sp)
                         }
-                    }
-                    "video" -> {
-                        if (downloadedUrl != null) {
-                            TextButton(
-                                onClick = { onPlayVideo(msg.fileName ?: strings.videoAttachmentLabel, downloadedUrl) },
-                                modifier = Modifier.testTag("chat_play_video_${msg.clientMessageId ?: msg.id}")
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = strings.playPreviewBtn, tint = bubbleTextColor)
-                                Spacer(Modifier.size(4.dp))
-                                Text(msg.fileName ?: strings.videoAttachmentLabel, color = bubbleTextColor, fontSize = 13.sp)
-                            }
-                        } else {
-                            UnavailableAttachmentBadge(
-                                label = msg.fileName?.takeIf { it.isNotBlank() } ?: strings.videoAttachmentLabel,
-                                subtitle = strings.attachmentUnavailableLabel,
-                                isMine = isMine,
-                                tagId = msg.clientMessageId ?: msg.id
-                            )
-                        }
+                    } else {
+                        Text("🎬 ${msg.fileName ?: strings.videoAttachmentLabel} (${strings.loadingLabel})", color = bubbleTextColor, fontSize = 13.sp)
                     }
                 }
 
-                val cleanCaption = msg.text.trim()
-                val rawMediaPath = msg.mediaPath?.trim().orEmpty()
-                val looksLikeInternalStoragePath = msg.type in setOf("image", "video", "audio") &&
-                    ((rawMediaPath.isNotEmpty() && cleanCaption == rawMediaPath) ||
-                        cleanCaption.startsWith("chats/") ||
-                        cleanCaption.startsWith("reels/") ||
-                        cleanCaption.startsWith("gs://"))
                 if (locationPayload != null) {
                     LocationBubbleCard(
                         location = locationPayload,
                         isMine = isMine,
                         onOpenMaps = { onOpenLocation(locationPayload.mapsUrl) }
                     )
-                } else if (cleanCaption.isNotEmpty() && !looksLikeInternalStoragePath) {
+                } else if (msg.text.isNotBlank()) {
                     Text(msg.text, color = bubbleTextColor, fontSize = 14.sp)
                 }
 
@@ -574,7 +536,6 @@ internal fun ChatCallOptionsDialog(
     )
 }
 
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun ChatVideoPlayerDialog(
     title: String,
@@ -584,18 +545,13 @@ internal fun ChatVideoPlayerDialog(
     val context = LocalContext.current
     val strings = LocalAppStrings.current
     val player = remember(videoUrl) {
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(ReelsVideoCache.getDataSourceFactory(context))
-            )
-            .build()
-            .apply {
-                if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
-                    setMediaItem(MediaItem.fromUri(Uri.parse(videoUrl)))
-                    prepare()
-                    playWhenReady = true
-                }
+        ExoPlayer.Builder(context).build().apply {
+            if (InputSanitizer.isAllowedExternalHttpsUrl(videoUrl)) {
+                setMediaItem(MediaItem.fromUri(Uri.parse(videoUrl)))
+                prepare()
+                playWhenReady = true
             }
+        }
     }
     DisposableEffect(player) {
         onDispose { player.release() }
@@ -622,157 +578,3 @@ internal fun ChatVideoPlayerDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text(strings.close) } }
     )
 }
-
-@Composable
-private fun UnavailableAttachmentBadge(
-    label: String,
-    subtitle: String,
-    isMine: Boolean,
-    tagId: String
-) {
-    Surface(
-        color = if (isMine) Color.White.copy(alpha = 0.16f) else SurfaceRaised,
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("chat_unavailable_attachment_$tagId")
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ErrorOutline,
-                contentDescription = subtitle,
-                tint = if (isMine) Color.White.copy(alpha = 0.9f) else TextMuted,
-                modifier = Modifier.size(18.dp)
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = label,
-                    color = if (isMine) Color.White else TextPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    color = if (isMine) Color.White.copy(alpha = 0.85f) else TextMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ChatE2eeSecurityDialog(
-    myKeyCode: String,
-    peerKeyCode: String?,
-    sharedSafetyNumber: String?,
-    isVerified: Boolean,
-    onExchangeKeys: () -> Unit,
-    onToggleVerified: (Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val strings = LocalAppStrings.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ImiSurface,
-        modifier = Modifier.testTag("chat_e2ee_security_dialog"),
-        title = {
-            Text(
-                text = strings.e2eeSheetTitle,
-                color = TextPrimary,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = strings.e2eeSheetSubtitle,
-                    color = TextMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
-                )
-                Surface(
-                    color = SurfaceRaised,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(strings.e2eeMyKeyLabel, color = TextMuted, fontSize = 11.sp)
-                        Text(myKeyCode, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-                if (!peerKeyCode.isNullOrBlank()) {
-                    Surface(
-                        color = SurfaceRaised,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(strings.e2eePeerKeyLabel, color = TextMuted, fontSize = 11.sp)
-                            Text(peerKeyCode, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                    }
-                }
-                if (!sharedSafetyNumber.isNullOrBlank()) {
-                    Surface(
-                        color = Teal.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Teal.copy(alpha = 0.35f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(strings.e2eePairFingerprintLabel, color = Teal, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text(sharedSafetyNumber, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 19.sp)
-                        }
-                    }
-                    Button(
-                        onClick = { onToggleVerified(!isVerified) },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (isVerified) Teal else Blue),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("chat_e2ee_verify_button")
-                    ) {
-                        Text(
-                            text = if (isVerified) strings.e2eeVerifiedDoneLabel else strings.e2eeMarkVerifiedBtn,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Button(
-                    onClick = onExchangeKeys,
-                    colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("chat_e2ee_sync_key_button")
-                ) {
-                    Text(strings.e2eeExchangeKeysBtn, color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.close)
-            }
-        }
-    )
-}
-

@@ -85,9 +85,7 @@ class SocialAcademyRepository(
     private val apiClient: ImiApiClient = ImiApiClient(),
     private val profileCache: PublicProfileCache = SharedPublicProfileCache.instance,
     private val appContext: Context? = null,
-    private val uploadHttpClient: OkHttpClient? = null,
-    private val currentUidProvider: (() -> String?)? = null,
-    private val idTokenProvider: (suspend () -> String?)? = null
+    private val uploadHttpClient: OkHttpClient? = null
 ) {
     internal val gson = Gson()
     internal val firestoreDb: FirebaseFirestore get() = firestore
@@ -104,13 +102,9 @@ class SocialAcademyRepository(
         )
     }
 
-    fun currentUid(): String? =
-        currentUidProvider?.invoke()?.takeIf { it.isNotBlank() }
-            ?: auth.currentUser?.takeIf { !it.isAnonymous }?.uid
+    fun currentUid(): String? = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
     fun currentEmail(): String? = auth.currentUser?.takeIf { !it.isAnonymous }?.email
     fun isCurrentEmailVerified(): Boolean = auth.currentUser?.takeIf { !it.isAnonymous }?.isEmailVerified == true
-    fun hasPasswordProvider(): Boolean =
-        auth.currentUser?.takeIf { !it.isAnonymous }?.providerData?.any { it.providerId == "password" } == true
 
     suspend fun sendPasswordResetForCurrentEmail(): Result<String> = safeFirestoreResult(
         op = OperationType.UPDATE,
@@ -124,11 +118,7 @@ class SocialAcademyRepository(
 
     internal suspend fun fetchIdToken(forceRefresh: Boolean): String? {
         requireUid()
-        if (!forceRefresh) {
-            idTokenProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { return it }
-        }
         return auth.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(forceRefresh)?.await()?.token
-            ?: idTokenProvider?.invoke()?.takeIf { it.isNotBlank() }
     }
 
     suspend fun signOut(context: Context) {
@@ -146,7 +136,6 @@ class SocialAcademyRepository(
                     UserProfileCachePreferences.clear(context.applicationContext, previousUid)
                 }
                 PrivacyPreferences.clearAll(context.applicationContext)
-                com.walid.chat.core.PushTokenPreferences.markRegistered(context.applicationContext, false)
                 ChatOutboxManager.getInstance(context.applicationContext).clearAll()
                 ImiChatDatabase.clearAllTablesSafely(context.applicationContext)
                 auth.signOut()
@@ -346,14 +335,9 @@ class SocialAcademyRepository(
     // region Friends & Blocking
 
     fun observeFriends(): Flow<Result<List<FriendItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             registration = firestore.collection("users").document(uid).collection("friends")
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
@@ -379,7 +363,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.LIST, "users/$uid/friends")
+            handleFirestoreError(error, OperationType.LIST, "friends")
             trySend(Result.failure(error))
             close()
         }
@@ -387,14 +371,9 @@ class SocialAcademyRepository(
     }
 
     fun observeFriendRequests(): Flow<Result<List<FriendRequestItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         val listeners = mutableListOf<ListenerRegistration>()
         try {
+            val uid = requireUid()
             var incoming = emptyList<FriendRequestItem>()
             var outgoing = emptyList<FriendRequestItem>()
 
@@ -464,14 +443,9 @@ class SocialAcademyRepository(
     }
 
     fun observeBlockedUsers(): Flow<Result<List<PublicProfile>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             registration = firestore.collection("users").document(uid).collection("blockedUsers")
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
@@ -599,14 +573,9 @@ class SocialAcademyRepository(
     // region Statuses (28h expiry)
 
     fun observeOwnStatuses(): Flow<Result<List<StatusItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             val minValidExpiry = com.google.firebase.Timestamp(
                 java.util.Date(System.currentTimeMillis() + 60_000L)
             )
@@ -637,7 +606,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.LIST, "users/$uid/statuses")
+            handleFirestoreError(error, OperationType.LIST, "statuses")
             trySend(Result.failure(error))
             close()
         }
@@ -645,17 +614,12 @@ class SocialAcademyRepository(
     }
 
     fun observeFriendStatuses(): Flow<Result<List<StatusItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         val statusRegistrations = mutableMapOf<String, ListenerRegistration>()
         var friendsReg: ListenerRegistration? = null
         val byFriend = mutableMapOf<String, List<StatusItem>>()
 
         try {
+            val uid = requireUid()
             friendsReg = firestore.collection("users").document(uid).collection("friends")
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
@@ -730,7 +694,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.LIST, "users/$uid/friends")
+            handleFirestoreError(error, OperationType.LIST, "statuses")
             trySend(Result.failure(error))
             close()
         }
@@ -780,14 +744,9 @@ class SocialAcademyRepository(
     // region Notifications
 
     fun observeNotifications(): Flow<Result<List<NotificationItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             registration = firestore.collection("users").document(uid).collection("notifications")
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .limit(40)
@@ -813,7 +772,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.LIST, "users/$uid/notifications")
+            handleFirestoreError(error, OperationType.LIST, "notifications")
             trySend(Result.failure(error))
             close()
         }
@@ -974,8 +933,6 @@ class SocialAcademyRepository(
         )
     }
 
-    suspend fun checkReelsUploadAvailability(): Boolean = apiClient.fetchReelsUploadAvailable()
-
     suspend fun uploadAndSubmitReel(
         videoUri: Uri,
         contentType: String,
@@ -1046,7 +1003,7 @@ class SocialAcademyRepository(
         // 2. Ensure cloud upload target is enabled and HTTPS
         if (uploadUrl.isBlank() || uploadParams == null) {
             throw ImiApiException(
-                message = "خدمة تخزين الفيديو السحابية غير مفعلة حالياً على الخادم.",
+                message = "رفع مقاطع Reels عبر Cloudinary غير مفعّل حالياً على الخادم.",
                 statusCode = 409
             )
         }
@@ -1141,7 +1098,7 @@ class SocialAcademyRepository(
                                 if (cont.isActive) {
                                     cont.resumeWithException(
                                         ImiApiException(
-                                            message = "تعذر إكمال رفع الفيديو إلى الخادم (رمز ${res.code}).",
+                                            message = "فشل رفع الفيديو إلى Cloudinary (HTTP ${res.code}).",
                                             statusCode = res.code,
                                             isServerUnavailable = res.code >= 500
                                         )
@@ -1277,14 +1234,9 @@ class SocialAcademyRepository(
     }
 
     fun observeOwnTeacherApplication(): Flow<Result<TeacherApplicationItem?>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(null))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             registration = firestore.collection("teacherApplications").document(uid)
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
@@ -1309,7 +1261,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.GET, "teacherApplications/$uid")
+            handleFirestoreError(error, OperationType.GET, "teacherApplications")
             trySend(Result.failure(error))
             close()
         }
@@ -1385,14 +1337,9 @@ class SocialAcademyRepository(
     }
 
     fun observeEnrollments(): Flow<Result<Map<String, EnrollmentItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyMap()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            val uid = requireUid()
             registration = firestore.collection("users").document(uid).collection("enrollments")
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
@@ -1412,7 +1359,7 @@ class SocialAcademyRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (error: Exception) {
-            handleFirestoreError(error, OperationType.LIST, "users/$uid/enrollments")
+            handleFirestoreError(error, OperationType.LIST, "enrollments")
             trySend(Result.failure(error))
             close()
         }
@@ -1420,14 +1367,9 @@ class SocialAcademyRepository(
     }
 
     fun observePendingTeacherApplications(): Flow<Result<List<TeacherApplicationItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         var registration: ListenerRegistration? = null
         try {
+            requireUid()
             registration = firestore.collection("teacherApplications")
                 .whereEqualTo("status", "pending")
                 .limit(50)
@@ -1686,14 +1628,9 @@ class SocialAcademyRepository(
     }
 
     fun observeCalls(): Flow<Result<List<CallItem>>> = callbackFlow {
-        val uid = currentUid()
-        if (uid.isNullOrBlank()) {
-            trySend(Result.success(emptyList()))
-            awaitClose { }
-            return@callbackFlow
-        }
         val listeners = mutableListOf<ListenerRegistration>()
         try {
+            val uid = requireUid()
             var outgoing = emptyList<CallItem>()
             var incoming = emptyList<CallItem>()
             fun emitAll() {
@@ -1836,9 +1773,8 @@ class SocialAcademyRepository(
 
     private suspend fun requireIdToken(): String {
         requireUid()
-        idTokenProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { return it }
         return auth.currentUser?.getIdToken(false)?.await()?.token
-            ?: error("تعذر التحقق من جلسة الحساب الحالية؛ أعد تسجيل الدخول.")
+            ?: error("جلسة Firebase غير صالحة؛ أعد تسجيل الدخول.")
     }
 
     private suspend inline fun <T> safeFirestoreResult(
@@ -1855,7 +1791,6 @@ class SocialAcademyRepository(
     }
 
     private fun requireUid(): String {
-        currentUidProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { return it }
         val user = auth.currentUser
         if (user == null) error("الجلسة السحابية غير متاحة؛ أعد تسجيل الدخول")
         if (user.isAnonymous) {

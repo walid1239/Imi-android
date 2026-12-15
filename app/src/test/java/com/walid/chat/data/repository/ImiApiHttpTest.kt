@@ -32,13 +32,13 @@ class ImiApiHttpTest {
             ImiApiHttp.buildRequest("https://imi.example.test", "/api/v1/status", "", """{}""")
             fail("Expected missing token to be rejected")
         } catch (error: IllegalArgumentException) {
-            assertTrue(error.message!!.contains("الجلسة السحابية"))
+            assertTrue(error.message!!.contains("جلسة Firebase"))
         }
         try {
             ImiApiHttp.buildRequest("https://imi.example.test", "/api/v1/../../admin", "token", """{}""")
             fail("Expected unknown API path to be rejected")
         } catch (error: IllegalArgumentException) {
-            assertTrue(error.message!!.contains("الخدمة المطلوبة"))
+            assertTrue(error.message!!.contains("مسار API"))
         }
         try {
             ImiApiHttp.buildRequest("https://imi.example.test/base", "/api/v1/status", "token", """{}""")
@@ -93,8 +93,6 @@ class ImiApiHttpTest {
             "/api/v1/conversations/groups/members",
             "/api/v1/conversations/groups/members/remove",
             "/api/v1/conversations/notify",
-            "/api/v1/conversations/voice/prepare",
-            "/api/v1/conversations/voice/submit",
             "/api/v1/calls/create",
             "/api/v1/calls/respond",
             "/api/v1/calls/turn-credentials",
@@ -110,12 +108,7 @@ class ImiApiHttpTest {
             "/api/v1/teachers/applications",
             "/api/v1/teachers/profile",
             "/api/v1/admin/teachers/review",
-            "/api/v1/admin/curriculum/publish",
-            "/api/v1/academy/live-sessions",
-            "/api/v1/academy/live-sessions/status",
-            "/api/v1/academy/videos",
-            "/api/v1/academy/videos/decision",
-            "/api/v1/academy/reactions"
+            "/api/v1/admin/curriculum/publish"
         )
         assertEquals(realExistingPaths, ImiApiHttp.allowedPaths)
 
@@ -128,6 +121,11 @@ class ImiApiHttpTest {
             "/api/v1/calls/start",
             "/api/v1/calls/state",
             "/api/v1/academy/teachers/profile",
+            "/api/v1/academy/live-sessions",
+            "/api/v1/academy/live-sessions/status",
+            "/api/v1/academy/videos",
+            "/api/v1/academy/videos/decision",
+            "/api/v1/academy/reactions",
             "/api/v1/notifications/token",
             "/api/v1/notifications/push"
         )
@@ -136,7 +134,7 @@ class ImiApiHttpTest {
                 ImiApiHttp.buildRequest("https://imi.example.test", path, "tok", "{}")
                 fail("Expected non-existent/invented path $path to be rejected")
             } catch (error: IllegalArgumentException) {
-                assertTrue(error.message!!.contains("الخدمة المطلوبة"))
+                assertTrue(error.message!!.contains("مسار API"))
             }
         }
     }

@@ -7,11 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -286,50 +284,6 @@ class ReelsEngagementAndCreatorTest {
         composeRule.onNodeWithTag("reels_video_error_overlay").assertIsDisplayed()
         composeRule.onNodeWithTag("reels_video_retry_button").performClick()
         assertTrue(retried)
-    }
-
-    @Test
-    fun myCreatorPageDialogDisplaysUserVideosAndTriggersActions() {
-        var selectedReelId: String? = null
-        var deletedReelId: String? = null
-        val userReels = listOf(
-            ReelItem(
-                id = "reel_own_1",
-                ownerUid = "uid_1",
-                caption = "شرح الدوال العددية",
-                mediaPath = "https://res.cloudinary.com/demo/video/upload/sample.mp4",
-                status = "pending",
-                viewsCount = 24,
-                likesCount = 6
-            )
-        )
-
-        composeRule.setContent {
-            IMITheme {
-                MyCreatorPageDialog(
-                    handle = "@walid_reels",
-                    bio = "صانع محتوى IMI",
-                    myReelsCount = 1,
-                    totalViews = 24,
-                    totalLikes = 6,
-                    onDismiss = {},
-                    onEditPage = {},
-                    onPublishReel = {},
-                    myReels = userReels,
-                    onSelectReel = { selectedReelId = it.id },
-                    onDeleteReel = { deletedReelId = it }
-                )
-            }
-        }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("reels_my_page_videos_list").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("شرح الدوال العددية").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("reels_my_page_play_reel_own_1").performScrollTo().performClick()
-        composeRule.onNodeWithTag("reels_my_page_delete_reel_own_1").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        assertEquals("reel_own_1", selectedReelId)
-        assertEquals("reel_own_1", deletedReelId)
     }
 }
 

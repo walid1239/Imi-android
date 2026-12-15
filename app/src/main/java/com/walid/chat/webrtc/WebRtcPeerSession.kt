@@ -1,13 +1,10 @@
 package com.walid.chat.webrtc
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.util.Log
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.webrtc.AudioSource
@@ -55,8 +52,6 @@ interface PeerMediaSession {
     fun setCameraEnabled(enabled: Boolean)
     fun switchCamera()
     fun setSpeakerphone(enabled: Boolean)
-    fun setAudioRoute(route: AudioRoute)
-    fun isBluetoothHeadsetAvailable(): Boolean = false
     suspend fun readConnectionMetrics(): ConnectionMetrics
     fun dispose()
 }
@@ -65,8 +60,6 @@ internal class WebRtcPeerSession(
     context: Context,
     iceServers: List<IceServerConfig>,
     private val isVideoCall: Boolean,
-    private val initialAudioRoute: AudioRoute = if (isVideoCall) AudioRoute.SPEAKER else AudioRoute.EARPIECE,
-    private val lowDataMode: Boolean = false,
     private val onLocalIceCandidate: (IceCandidatePayload) -> Unit,
     private val onIceConnectionChange: (PeerConnection.IceConnectionState) -> Unit,
     private val onRemoteVideoTrack: (VideoTrack?) -> Unit
@@ -174,9 +167,9 @@ internal class WebRtcPeerSession(
                     }
                 }
             }
-        ) ?: error("تعذر تهيئة قناة المكالمة.")
+        ) ?: error("تعذر إنشاء قناة WebRTC PeerConnection.")
 
-        configureCommunicationAudio(initialAudioRoute)
+        configureCommunicationAudio(speakerOn = isVideoCall)
 
         val audioConstraints = MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
@@ -205,10 +198,7 @@ internal class WebRtcPeerSession(
         val helper = SurfaceTextureHelper.create("ImiCaptureThread", eglBase.eglBaseContext)
         val source = factory.createVideoSource(capturer.isScreencast)
         capturer.initialize(helper, appContext, source.capturerObserver)
-        val width = if (lowDataMode) 480 else 720
-        val height = if (lowDataMode) 640 else 1280
-        val fps = if (lowDataMode) 20 else 30
-        runCatching { capturer.startCapture(width, height, fps) }
+        runCatching { capturer.startCapture(720, 1280, 30) }
 
         val track = factory.createVideoTrack("imi_video_0", source).apply {
             setEnabled(true)
@@ -321,100 +311,31 @@ internal class WebRtcPeerSession(
     }
 
     override fun setSpeakerphone(enabled: Boolean) {
-        setAudioRoute(if (enabled) AudioRoute.SPEAKER else AudioRoute.EARPIECE)
+        configureCommunicationAudio(speakerOn = enabled)
     }
 
-    override fun setAudioRoute(route: AudioRoute) {
-        configureCommunicationAudio(route)
-    }
-
-    override fun isBluetoothHeadsetAvailable(): Boolean {
-        val am = audioManager ?: return false
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (!hasBluetoothConnectPermission()) return@runCatching false
-                am.availableCommunicationDevices.any {
-                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
-                }
-            } else {
-                am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
-                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                } || am.isBluetoothScoAvailableOffCall
-            }
-        }.getOrDefault(false)
-    }
-
-    private fun hasBluetoothConnectPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        return runCatching {
-            ContextCompat.checkSelfPermission(
-                appContext,
-                Manifest.permission.BLUETOOTH_CONNECT
-            ) == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false)
-    }
-
-    private fun configureCommunicationAudio(route: AudioRoute) {
+    private fun configureCommunicationAudio(speakerOn: Boolean) {
         val am = audioManager ?: return
         runCatching {
             am.mode = AudioManager.MODE_IN_COMMUNICATION
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val devices = am.availableCommunicationDevices
-                val targetDevice = when (route) {
-                    AudioRoute.BLUETOOTH -> {
-                        if (hasBluetoothConnectPermission()) {
-                            devices.firstOrNull {
-                                it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                            }
-                        } else null
-                    }
-                    AudioRoute.SPEAKER -> devices.firstOrNull {
-                        it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                    }
-                    AudioRoute.EARPIECE -> devices.firstOrNull {
-                        it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-                    }
+                val targetType = if (speakerOn) {
+                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                } else {
+                    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
                 }
+                val targetDevice = am.availableCommunicationDevices.firstOrNull { it.type == targetType }
                 if (targetDevice != null) {
                     am.setCommunicationDevice(targetDevice)
-                } else if (route == AudioRoute.SPEAKER) {
+                } else if (!speakerOn) {
+                    am.clearCommunicationDevice()
+                } else {
                     @Suppress("DEPRECATION")
                     am.isSpeakerphoneOn = true
-                } else {
-                    am.clearCommunicationDevice()
                 }
             } else {
-                when (route) {
-                    AudioRoute.BLUETOOTH -> {
-                        @Suppress("DEPRECATION")
-                        am.isSpeakerphoneOn = false
-                        @Suppress("DEPRECATION")
-                        am.startBluetoothSco()
-                        @Suppress("DEPRECATION")
-                        am.isBluetoothScoOn = true
-                    }
-                    AudioRoute.SPEAKER -> {
-                        @Suppress("DEPRECATION")
-                        if (am.isBluetoothScoOn) {
-                            am.isBluetoothScoOn = false
-                            am.stopBluetoothSco()
-                        }
-                        @Suppress("DEPRECATION")
-                        am.isSpeakerphoneOn = true
-                    }
-                    AudioRoute.EARPIECE -> {
-                        @Suppress("DEPRECATION")
-                        if (am.isBluetoothScoOn) {
-                            am.isBluetoothScoOn = false
-                            am.stopBluetoothSco()
-                        }
-                        @Suppress("DEPRECATION")
-                        am.isSpeakerphoneOn = false
-                    }
-                }
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = speakerOn
             }
         }
     }
@@ -484,11 +405,6 @@ internal class WebRtcPeerSession(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     am.clearCommunicationDevice()
                 } else {
-                    @Suppress("DEPRECATION")
-                    if (am.isBluetoothScoOn) {
-                        am.isBluetoothScoOn = false
-                        am.stopBluetoothSco()
-                    }
                     @Suppress("DEPRECATION")
                     am.isSpeakerphoneOn = previousSpeakerOn
                 }

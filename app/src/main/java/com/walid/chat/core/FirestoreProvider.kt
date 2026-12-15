@@ -12,9 +12,9 @@ object FirestoreProvider {
         Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<FirebaseFirestore, Boolean>()))
 
     /**
-     * Resolves the appropriate Firestore instance using the configured database ID
-     * (`R.string.firestore_database_id`), falling back to the project's default instance
-     * only if no custom database ID is configured.
+     * Resolves the appropriate Firestore instance.
+     * When targeting the real Firebase project (imi-indroid), uses the project's default database.
+     * Falls back to standard default instance if a custom database ID is invalid or not found.
      */
     fun get(context: Context): FirebaseFirestore {
         val appContext = context.applicationContext
@@ -26,10 +26,11 @@ object FirestoreProvider {
         val configuredId = runCatching {
             appContext.getString(R.string.firestore_database_id).trim()
         }.getOrDefault("")
-        val instance = if (configuredId.isEmpty() || configuredId == "(default)") {
+        val instance = if (configuredId.isEmpty() || configuredId == "(default)" || configuredId.startsWith("ai-studio-android-")) {
             FirebaseFirestore.getInstance(firebaseApp)
         } else {
-            FirebaseFirestore.getInstance(firebaseApp, configuredId)
+            runCatching { FirebaseFirestore.getInstance(firebaseApp, configuredId) }
+                .getOrElse { FirebaseFirestore.getInstance(firebaseApp) }
         }
         return applyOfflineSettings(instance)
     }

@@ -99,12 +99,12 @@ import java.util.Date
 import java.util.Locale
 
 private fun studioUnavailableNotice(language: AppLanguage): String = when (language) {
-    AppLanguage.ARABIC -> "إنشاء البث المباشر ورفع الدروس المسجلة غير متاحين حالياً من التطبيق."
-    AppLanguage.FRENCH -> "La création de directs et l'envoi de vidéos ne sont pas disponibles actuellement depuis l'application."
-    AppLanguage.SPANISH -> "La creación de directos y la subida de vídeos no están disponibles actualmente en la aplicación."
-    AppLanguage.GERMAN -> "Live-Streams und Video-Uploads sind in der App derzeit nicht verfügbar."
-    AppLanguage.TURKISH -> "Canlı yayın oluşturma ve video yükleme şu anda uygulama içinde kullanılamıyor."
-    AppLanguage.ENGLISH -> "Creating live sessions and uploading recorded videos are currently unavailable in the app."
+    AppLanguage.ARABIC -> "إنشاء البث المباشر ورفع الدروس المسجلة غير متاحين حالياً من التطبيق لعدم توفر مسارات الخادم في /api/v1."
+    AppLanguage.FRENCH -> "La création de directs et l'envoi de vidéos ne sont pas disponibles car les routes /api/v1 correspondantes sont absentes du serveur."
+    AppLanguage.SPANISH -> "La creación de directos y la subida de vídeos no están disponibles porque faltan esas rutas en /api/v1."
+    AppLanguage.GERMAN -> "Live-Streams und Video-Uploads sind derzeit nicht verfügbar, da entsprechende /api/v1-Endpunkte fehlen."
+    AppLanguage.TURKISH -> "İlgili /api/v1 sunucu uç noktaları bulunmadığından canlı yayın oluşturma ve video yükleme şu anda kullanılamıyor."
+    AppLanguage.ENGLISH -> "Creating live sessions and uploading recorded videos are unavailable because those /api/v1 endpoints are not present on the server."
 }
 
 @OptIn(ExperimentalLayoutApi::class)

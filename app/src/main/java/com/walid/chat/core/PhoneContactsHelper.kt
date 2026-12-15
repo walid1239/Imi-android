@@ -44,7 +44,6 @@ data class MatchedImiContact(
 sealed interface ContactsMatchState {
     data object PermissionRequired : ContactsMatchState
     data object PermissionDenied : ContactsMatchState
-    data class ConsentRequired(val contactsCount: Int = 0) : ContactsMatchState
     data object Loading : ContactsMatchState
     data class Matched(val contacts: List<MatchedImiContact>) : ContactsMatchState
     data class EmptyNoMatches(
@@ -65,8 +64,6 @@ object PhoneDirectoryPreferences {
 
     private fun phoneKey(uid: String) = "phone_$uid"
     private fun promptDoneKey(uid: String) = "phone_prompt_done_$uid"
-    private fun cloudSyncedKey(uid: String) = "phone_cloud_synced_$uid"
-    private fun contactsConsentKey(uid: String) = "contacts_upload_consent_$uid"
 
     private val phoneUtil: PhoneNumberUtil by lazy { PhoneNumberUtil.getInstance() }
 
@@ -122,37 +119,7 @@ object PhoneDirectoryPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(phoneKey(uid), normalized)
-            .putBoolean(cloudSyncedKey(uid), false)
             .putBoolean(promptDoneKey(uid), true)
-            .apply()
-    }
-
-    fun isPhoneCloudSynced(context: Context, uid: String): Boolean {
-        if (uid.isBlank()) return false
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(phoneKey(uid), "").orEmpty().isNotBlank() &&
-            prefs.getBoolean(cloudSyncedKey(uid), false)
-    }
-
-    fun markPhoneCloudSynced(context: Context, uid: String, synced: Boolean) {
-        if (uid.isBlank()) return
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(cloudSyncedKey(uid), synced)
-            .apply()
-    }
-
-    fun hasContactsUploadConsent(context: Context, uid: String): Boolean {
-        if (uid.isBlank()) return false
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(contactsConsentKey(uid), false)
-    }
-
-    fun setContactsUploadConsent(context: Context, uid: String, consented: Boolean) {
-        if (uid.isBlank()) return
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(contactsConsentKey(uid), consented)
             .apply()
     }
 

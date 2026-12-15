@@ -113,6 +113,31 @@ class ImiApiClient(
         }
     }
 
+    /**
+     * Checks server capabilities via `/api/health`. Fails closed (`false`) if offline,
+     * unconfigured, or if media storage is not explicitly enabled on the backend.
+     */
+    suspend fun fetchReelsUploadAvailable(): Boolean = withContext(Dispatchers.IO) {
+        val cleanBase = baseUrl.trim().trimEnd('/')
+        if (cleanBase.isBlank()) return@withContext false
+        val root = cleanBase.toHttpUrlOrNull() ?: return@withContext false
+        if (!root.isHttps) return@withContext false
+        val url = root.newBuilder().addPathSegments("api/health").build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        runCatching {
+            httpClient.newCall(request).execute().use { response ->
+                if (response.code !in 200..299) return@use false
+                val body = response.body?.string().orEmpty()
+                val json = JsonParser.parseString(body).asJsonObject
+                json.get("reelsUploadAvailable")?.takeIf { !it.isJsonNull }?.asBoolean == true
+            }
+        }.getOrDefault(false)
+    }
+
     companion object {
         const val DEFAULT_API_BASE_URL = "https://imi-api-preview.vercel.app"
         const val CALLS_BACKEND_SUPPORTED = true
@@ -143,6 +168,8 @@ internal object ImiApiHttp {
         "/api/v1/conversations/groups/members",
         "/api/v1/conversations/groups/members/remove",
         "/api/v1/conversations/notify",
+        "/api/v1/conversations/voice/prepare",
+        "/api/v1/conversations/voice/submit",
         "/api/v1/calls/create",
         "/api/v1/calls/respond",
         "/api/v1/calls/turn-credentials",
@@ -158,13 +185,18 @@ internal object ImiApiHttp {
         "/api/v1/teachers/applications",
         "/api/v1/teachers/profile",
         "/api/v1/admin/teachers/review",
-        "/api/v1/admin/curriculum/publish"
+        "/api/v1/admin/curriculum/publish",
+        "/api/v1/academy/live-sessions",
+        "/api/v1/academy/live-sessions/status",
+        "/api/v1/academy/videos",
+        "/api/v1/academy/videos/decision",
+        "/api/v1/academy/reactions"
     )
 
     fun buildRequest(baseUrl: String, path: String, idToken: String, payloadJson: String): Request {
-        require(idToken.isNotBlank()) { "جلسة Firebase غير صالحة؛ أعد تسجيل الدخول." }
+        require(idToken.isNotBlank()) { "الجلسة السحابية غير صالحة؛ أعد تسجيل الدخول." }
         require(path in allowedPaths) {
-            "مسار API غير مسموح لهذا العميل."
+            "الخدمة المطلوبة غير متاحة لهذا العميل."
         }
         val cleanBase = baseUrl.trim().trimEnd('/')
         if (cleanBase.isBlank()) {

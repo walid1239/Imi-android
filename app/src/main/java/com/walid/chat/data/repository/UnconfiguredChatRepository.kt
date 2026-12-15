@@ -35,6 +35,13 @@ class UnconfiguredChatRepository : ChatRepository {
         caption: String
     ): Result<Unit> = Result.failure(IllegalStateException("إرسال المرفقات غير مفعّل قبل ربط Firebase"))
 
+    override suspend fun sendVoiceNote(
+        chatId: String,
+        file: java.io.File,
+        durationSeconds: Int,
+        clientMessageId: String
+    ): Result<Unit> = Result.failure(IllegalStateException("إرسال الرسائل الصوتية غير مفعّل قبل ربط Firebase"))
+
     override suspend fun sendMessage(chatId: String, text: String): Result<Unit> =
         Result.failure(IllegalStateException("إرسال الرسائل غير مفعّل قبل ربط Firebase"))
 

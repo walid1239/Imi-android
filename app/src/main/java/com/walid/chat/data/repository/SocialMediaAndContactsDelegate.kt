@@ -256,6 +256,8 @@ internal class SocialMediaAndContactsDelegate(
                 !ownerName.isNullOrBlank() -> ReelsEngagementPreferences.normalizeHandle(ownerName)
                 else -> ""
             }
+            val creatorFollowers = (ownerSnap?.getLong("followersCount") ?: 0L).toInt().coerceAtLeast(0)
+            val createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
             ReelItem(
                 id = doc.id,
                 ownerUid = ownerUid,
@@ -268,7 +270,9 @@ internal class SocialMediaAndContactsDelegate(
                 durationSec = (doc.getLong("durationSec") ?: 0L).toInt().coerceAtLeast(0),
                 ownerHandle = ownerHandle,
                 isLiked = likesByReel[doc.id] == true,
-                isFollowingCreator = ownerUid in followingSet
+                isFollowingCreator = ownerUid in followingSet,
+                creatorFollowersCount = creatorFollowers,
+                createdAtMillis = createdAtMillis
             )
         }
     }

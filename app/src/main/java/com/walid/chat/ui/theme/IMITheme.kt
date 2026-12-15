@@ -12,9 +12,19 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.walid.chat.R
+
+val CairoFontFamily = FontFamily(
+    Font(R.font.cairo, FontWeight.Normal),
+    Font(R.font.cairo, FontWeight.Medium),
+    Font(R.font.cairo, FontWeight.SemiBold),
+    Font(R.font.cairo, FontWeight.Bold)
+)
 
 data class ImiPalette(
     val background: Color,
@@ -48,7 +58,7 @@ private val DarkImiPalette = ImiPalette(
 
 private val LocalImiPalette = staticCompositionLocalOf { LightImiPalette }
 
-val Blue = Color(0xFF2563EB)
+val Blue = Color(0xFF3D6BFF)
 val Purple = Color(0xFF6C3DFF)
 val Teal = Color(0xFF14B8A6)
 val ErrorColor = Color(0xFFEF4444)
@@ -89,7 +99,7 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF3D6BFF),
+    primary = Blue,
     secondary = Purple,
     tertiary = Teal,
     background = Color(0xFF07090F),
@@ -105,10 +115,18 @@ private val DarkColors = darkColorScheme(
 )
 
 private val ImiTypography = Typography(
-    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 21.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp)
+    displayLarge = TextStyle(fontFamily = CairoFontFamily, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontFamily = CairoFontFamily, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp),
+    headlineSmall = TextStyle(fontFamily = CairoFontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp),
+    titleLarge = TextStyle(fontFamily = CairoFontFamily, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontFamily = CairoFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = CairoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = CairoFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Normal, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = CairoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontFamily = CairoFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = CairoFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = CairoFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = CairoFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp)
 )
 
 private val ImiShapes = Shapes(

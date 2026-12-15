@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -62,6 +65,7 @@ import com.walid.chat.core.DeviceContact
 import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.PhoneContactsHelper
+import com.walid.chat.core.PhoneDirectoryPreferences
 import com.walid.chat.core.ProfileSearchMatcher
 import com.walid.chat.core.RegisteredContactsMatcher
 import com.walid.chat.core.ServerErrorMapper
@@ -127,17 +131,25 @@ internal fun SearchUsersAndContactsDialog(
         outgoingByUid.keys + locallyRequestedUids
     }
 
+    val currentUid = remember(socialRepository) { socialRepository.currentUid().orEmpty() }
     var hasContactsPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var hasContactsConsent by remember(currentUid) {
+        mutableStateOf(PhoneDirectoryPreferences.hasContactsUploadConsent(context, currentUid))
+    }
     var scannedContacts by remember { mutableStateOf<List<DeviceContact>>(emptyList()) }
     var contactsMatchError by remember { mutableStateOf<String?>(null) }
-    var matchState by remember {
+    var matchState by remember(currentUid) {
         mutableStateOf<ContactsMatchState>(
-            if (hasContactsPermission) ContactsMatchState.Loading else ContactsMatchState.PermissionRequired
+            when {
+                !hasContactsPermission -> ContactsMatchState.PermissionRequired
+                !hasContactsConsent -> ContactsMatchState.ConsentRequired()
+                else -> ContactsMatchState.Loading
+            }
         )
     }
 
@@ -145,9 +157,55 @@ internal fun SearchUsersAndContactsDialog(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasContactsPermission = granted
-        if (!granted) {
-            matchState = ContactsMatchState.PermissionDenied
+        matchState = when {
+            !granted -> ContactsMatchState.PermissionDenied
+            !hasContactsConsent -> ContactsMatchState.ConsentRequired()
+            else -> ContactsMatchState.Loading
         }
+    }
+
+    suspend fun runCombinedUserAndDirectPhoneSearch(rawQuery: String) {
+        searching = true
+        feedback = null
+        val publicResult = chatRepository.searchPublicProfiles(rawQuery)
+        val baseProfiles = publicResult.getOrDefault(emptyList())
+        val e164Candidate = PhoneDirectoryPreferences.normalizeToE164(rawQuery)
+        val phoneMatchedProfiles = if (e164Candidate.isNotBlank()) {
+            socialRepository.matchRegisteredContacts(
+                deviceContacts = listOf(
+                    DeviceContact(
+                        id = "direct_lookup",
+                        name = rawQuery.trim(),
+                        rawPhone = rawQuery.trim(),
+                        normalizedPhone = e164Candidate
+                    )
+                ),
+                query = ""
+            ).getOrNull()?.first?.map { matched ->
+                PublicProfile(
+                    uid = matched.uid,
+                    displayName = matched.displayName,
+                    username = matched.username,
+                    photoPath = matched.photoPath
+                )
+            }.orEmpty()
+        } else {
+            emptyList()
+        }
+        val merged = (phoneMatchedProfiles + baseProfiles).distinctBy { it.uid }
+        if (merged.isNotEmpty() || publicResult.isSuccess) {
+            results = merged
+            if (merged.isEmpty()) feedback = strings.chatsSearchEmpty
+        } else {
+            publicResult.onFailure {
+                feedback = ServerErrorMapper.toLocalizedMessage(
+                    it,
+                    language,
+                    strings.chatsSearchEmpty
+                )
+            }
+        }
+        searching = false
     }
 
     LaunchedEffect(selectedTab, query) {
@@ -155,25 +213,15 @@ internal fun SearchUsersAndContactsDialog(
         if (query.isNotBlank()) {
             delay(250L)
         }
-        searching = true
-        feedback = null
-        chatRepository.searchPublicProfiles(query)
-            .onSuccess {
-                results = it
-                if (it.isEmpty()) feedback = strings.chatsSearchEmpty
-            }
-            .onFailure {
-                feedback = ServerErrorMapper.toLocalizedMessage(
-                    it,
-                    language,
-                    strings.chatsSearchEmpty
-                )
-            }
-        searching = false
+        runCombinedUserAndDirectPhoneSearch(query)
     }
 
-    LaunchedEffect(selectedTab, hasContactsPermission, query) {
+    LaunchedEffect(selectedTab, hasContactsPermission, hasContactsConsent, query) {
         if (selectedTab == 1 && hasContactsPermission) {
+            if (!hasContactsConsent) {
+                matchState = ContactsMatchState.ConsentRequired()
+                return@LaunchedEffect
+            }
             if (scannedContacts.isEmpty() && matchState !is ContactsMatchState.EmptyNoMatches) {
                 matchState = ContactsMatchState.Loading
                 scannedContacts = PhoneContactsHelper.loadDeviceContacts(context)
@@ -272,6 +320,9 @@ internal fun SearchUsersAndContactsDialog(
                         value = query,
                         onValueChange = { query = it },
                         label = { Text(strings.chatsSearchHintWithUid) },
+                        supportingText = {
+                            Text(strings.chatsDirectPhoneSearchHint, color = TextMuted, fontSize = 11.sp)
+                        },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -280,22 +331,8 @@ internal fun SearchUsersAndContactsDialog(
                     OutlinedButton(
                         enabled = !searching,
                         onClick = {
-                            searching = true
-                            feedback = null
                             scope.launch {
-                                chatRepository.searchPublicProfiles(query)
-                                    .onSuccess {
-                                        results = it
-                                        if (it.isEmpty()) feedback = strings.chatsSearchEmpty
-                                    }
-                                    .onFailure {
-                                        feedback = ServerErrorMapper.toLocalizedMessage(
-                                            it,
-                                            language,
-                                            strings.chatsSearchEmpty
-                                        )
-                                    }
-                                searching = false
+                                runCombinedUserAndDirectPhoneSearch(query)
                             }
                         },
                         modifier = Modifier
@@ -532,6 +569,51 @@ internal fun SearchUsersAndContactsDialog(
                                 Icon(Icons.Filled.Contacts, contentDescription = null, tint = Teal)
                                 Spacer(Modifier.size(8.dp))
                                 Text(strings.showContactsPermissionBtn)
+                            }
+                        }
+
+                        is ContactsMatchState.ConsentRequired -> {
+                            Surface(
+                                color = SurfaceRaised,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Blue.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("contacts_consent_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = strings.contactsConsentTitle,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = strings.contactsConsentBody,
+                                        color = TextMuted,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                    Button(
+                                        onClick = {
+                                            if (currentUid.isNotBlank()) {
+                                                PhoneDirectoryPreferences.setContactsUploadConsent(context, currentUid, true)
+                                            }
+                                            hasContactsConsent = true
+                                            matchState = ContactsMatchState.Loading
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Blue),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("contacts_consent_button")
+                                    ) {
+                                        Text(strings.contactsConsentGrantBtn, color = Color.White, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         }
 

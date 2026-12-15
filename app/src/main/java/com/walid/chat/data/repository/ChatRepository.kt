@@ -1,10 +1,12 @@
 package com.walid.chat.data.repository
 
 import android.net.Uri
+import androidx.paging.PagingData
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.ConversationSignals
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Contract for the chat data source. Implementations must not silently fall back
@@ -14,6 +16,7 @@ interface ChatRepository {
     suspend fun getChats(): Result<List<Chat>>
     fun observeChats(): Flow<Result<List<Chat>>>
     fun observeMessages(chatId: String): Flow<Result<List<ChatMessage>>>
+    fun pagedMessages(chatId: String): Flow<PagingData<ChatMessage>> = emptyFlow()
     fun observeConversationSignals(chatId: String, otherUid: String?): Flow<ConversationSignals>
     suspend fun loadOlderMessages(chatId: String, before: ChatMessage): Result<List<ChatMessage>>
     suspend fun sendMessage(chatId: String, text: String): Result<Unit>
@@ -32,6 +35,12 @@ interface ChatRepository {
         fileName: String,
         sizeBytes: Long,
         caption: String = ""
+    ): Result<Unit>
+    suspend fun sendVoiceNote(
+        chatId: String,
+        file: java.io.File,
+        durationSeconds: Int,
+        clientMessageId: String = ""
     ): Result<Unit>
     suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit>
     suspend fun markMessageDelivered(chatId: String, messageId: String): Result<Unit>

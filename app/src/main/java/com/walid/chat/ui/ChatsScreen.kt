@@ -187,23 +187,23 @@ internal fun ChatsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
-                                Surface(
-                                    color = Blue,
-                                    shape = CircleShape,
-                                    shadowElevation = 3.dp,
-                                    modifier = Modifier.size(48.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                                listOf(Blue, Purple)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "IMI",
-                                            color = Color.White,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
+                                    Text(
+                                        text = "IMI",
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,6 +327,7 @@ internal fun ChatsScreen(
                 items(displayedChats, key = { it.id }) { chat ->
                     WhatsAppChatRow(
                         chat = chat,
+                        currentUid = currentUid,
                         avatarUrl = chat.otherPhotoPath?.let { avatarUrls[it] },
                         strings = strings,
                         onClick = { selectedChat = chat }
@@ -343,7 +344,7 @@ internal fun ChatsScreen(
 
         FloatingActionButton(
             onClick = { showSearchDialog = true },
-            containerColor = Teal,
+            containerColor = Blue,
             contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -405,10 +406,12 @@ internal fun ChatsScreen(
 @Composable
 private fun WhatsAppChatRow(
     chat: Chat,
+    currentUid: String,
     avatarUrl: String?,
     strings: ImiStrings,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val resolvedTitle = chat.title.ifBlank {
         if (chat.type == "group") strings.chatsGroupBadge else strings.navChats
     }
@@ -422,8 +425,9 @@ private fun WhatsAppChatRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            color = if (chat.type == "group") Purple.copy(alpha = 0.22f) else Teal.copy(alpha = 0.22f),
+            color = if (chat.type == "group") Purple.copy(alpha = 0.22f) else Blue.copy(alpha = 0.18f),
             shape = CircleShape,
+            border = BorderStroke(1.dp, (if (chat.type == "group") Purple else Blue).copy(alpha = 0.35f)),
             modifier = Modifier.size(52.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -441,7 +445,7 @@ private fun WhatsAppChatRow(
                 } else {
                     Text(
                         text = resolvedTitle.take(1).uppercase(),
-                        color = Teal,
+                        color = Blue,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp
                     )
@@ -471,7 +475,7 @@ private fun WhatsAppChatRow(
                 if (chat.timestamp.isNotBlank()) {
                     Text(
                         text = chat.timestamp,
-                        color = if (chat.unreadCount > 0) Teal else TextMuted,
+                        color = if (chat.unreadCount > 0) Blue else TextMuted,
                         fontSize = 11.sp,
                         fontWeight = if (chat.unreadCount > 0) FontWeight.Bold else FontWeight.Normal
                     )
@@ -487,8 +491,24 @@ private fun WhatsAppChatRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    val resolvedLastMessage = remember(chat.id, chat.lastMessage, currentUid, strings.e2eeEncryptedPlaceholder) {
+                        when {
+                            chat.lastMessage.isBlank() -> strings.startConversation
+                            com.walid.chat.core.crypto.ImiE2eeEngine.isKeyAnnouncement(chat.lastMessage) ->
+                                "🔐 ${strings.e2eeBadgeActive}"
+                            com.walid.chat.core.crypto.ImiE2eeEngine.isEncryptedMessage(chat.lastMessage) ->
+                                com.walid.chat.core.crypto.ImiE2eeEngine.decryptChatTextOrFallback(
+                                    context = context,
+                                    uid = currentUid,
+                                    rawText = chat.lastMessage,
+                                    encryptedPlaceholder = "🔒 ${strings.e2eeEncryptedPlaceholder}",
+                                    chatId = chat.id
+                                )
+                            else -> chat.lastMessage
+                        }
+                    }
                     Text(
-                        text = chat.lastMessage.ifBlank { strings.startConversation },
+                        text = resolvedLastMessage,
                         color = TextMuted,
                         fontSize = 13.sp,
                         maxLines = 1,

@@ -12,19 +12,22 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.AppThemeMode
+import com.walid.chat.core.ImiTranslationsAr
 import com.walid.chat.core.ThemePreferences
 import com.walid.chat.ui.AuthScreen
+import com.walid.chat.ui.LocalPreviewApp
 import com.walid.chat.ui.ThemeSettingsCard
+import com.walid.chat.ui.theme.CairoFontFamily
 import com.walid.chat.ui.theme.IMITheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,21 +70,27 @@ class ImiRobolectricTest {
     }
 
     @Test
-    fun themeDefaultsToWhiteAndPersistsAcrossWrites() {
+    fun themeDefaultsToDarkAndPersistsAcrossWrites() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(AppThemeMode.LIGHT, ThemePreferences.read(context))
+        assertEquals(AppThemeMode.DARK, ThemePreferences.read(context))
 
         var capturedBg: Color? = null
+        var capturedPrimary: Color? = null
+        var capturedBodyFont: androidx.compose.ui.text.font.FontFamily? = null
         composeRule.setContent {
-            IMITheme {
+            IMITheme(darkTheme = true) {
                 capturedBg = MaterialTheme.colorScheme.background
+                capturedPrimary = MaterialTheme.colorScheme.primary
+                capturedBodyFont = MaterialTheme.typography.bodyMedium.fontFamily
             }
         }
         composeRule.waitForIdle()
-        assertEquals(Color(0xFFFFFFFF), capturedBg)
+        assertEquals(Color(0xFF07090F), capturedBg)
+        assertEquals(Color(0xFF3D6BFF), capturedPrimary)
+        assertEquals(CairoFontFamily, capturedBodyFont)
 
-        ThemePreferences.write(context, AppThemeMode.DARK)
-        assertEquals(AppThemeMode.DARK, ThemePreferences.read(context))
+        ThemePreferences.write(context, AppThemeMode.LIGHT)
+        assertEquals(AppThemeMode.LIGHT, ThemePreferences.read(context))
 
         ThemePreferences.write(context, AppThemeMode.SYSTEM)
         assertEquals(AppThemeMode.SYSTEM, ThemePreferences.read(context))
@@ -110,9 +119,9 @@ class ImiRobolectricTest {
         composeRule.onNodeWithTag("auth_unconfigured_notice")
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "تسجيل الدخول بالبريد الإلكتروني غير متاح في هذه المعاينة لأن ملف إعداد Firebase (google-services.json) لم يصل إلى التطبيق. لن يتم إنشاء حساب محلي وهمي."
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText(ImiTranslationsAr.strings.authDebugUnconfiguredNotice).assertIsDisplayed()
+        composeRule.onNodeWithText("google-services.json", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Firebase", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -133,12 +142,12 @@ class ImiRobolectricTest {
         composeRule.onNodeWithTag("auth_unconfigured_notice")
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("تعذّر الاتصال، حاول لاحقاً").assertIsDisplayed()
+        composeRule.onNodeWithText(ImiTranslationsAr.strings.authReleaseUnconfiguredNotice).assertIsDisplayed()
         composeRule.onNodeWithText("google-services.json", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun authScreenShowsGoogleSignInAndEmailLoginWhenFirebaseConfigured() {
+    fun authScreenShowsGoogleSignInExclusivelyWhenFirebaseConfigured() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val testAppName = "imi-test-auth"
         val app = FirebaseApp.getApps(context).firstOrNull { it.name == testAppName }
@@ -164,107 +173,38 @@ class ImiRobolectricTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("auth_brand_balloon").assertIsDisplayed()
         composeRule.onNodeWithText("IMI").assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_screen_title").assertIsDisplayed()
+        composeRule.onNodeWithText(ImiTranslationsAr.strings.authSignInTab).assertIsDisplayed()
         composeRule.onNodeWithText("مساحتك للتواصل والتعلّم").assertDoesNotExist()
         composeRule.onNodeWithTag("auth_unconfigured_notice").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_theme_toggle_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_browser_google_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_enter_local_preview_button").assertDoesNotExist()
         composeRule.onNodeWithTag("auth_google_sign_in_button")
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithText(ImiTranslationsAr.strings.authWithGoogle).assertIsDisplayed()
         composeRule.onNodeWithTag("auth_settings_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("auth_email_input")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag("auth_password_input")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag("auth_submit_button")
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_email_input").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_password_input").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_submit_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_forgot_password_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("auth_toggle_mode_button").assertDoesNotExist()
     }
 
     @Test
-    fun authScreenRejectsMalformedEmailBeforeNetworkCall() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val testAppName = "imi-test-auth"
-        val app = FirebaseApp.getApps(context).firstOrNull { it.name == testAppName }
-            ?: FirebaseApp.initializeApp(
-                context,
-                FirebaseOptions.Builder()
-                    .setProjectId("demo-imi-test")
-                    .setApplicationId("1:1234567890:android:abcdef123456")
-                    .setApiKey("AIzaSyDummyKeyForRobolectricTestOnly")
-                    .build(),
-                testAppName
-            )
-        val firebaseAuth = FirebaseAuth.getInstance(app)
-
-        composeRule.setContent {
-            IMITheme {
-                AuthScreen(
-                    auth = firebaseAuth,
-                    isDebugBuild = true
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("auth_email_input").performScrollTo().performTextInput("invalid@nodomain")
-        composeRule.onNodeWithTag("auth_password_input").performScrollTo().performTextInput("123456")
-        composeRule.onNodeWithTag("auth_submit_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("auth_status_message")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithText("أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.")
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun authScreenRejectsNonGmailAddressBeforeNetworkCall() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val testAppName = "imi-test-auth"
-        val app = FirebaseApp.getApps(context).firstOrNull { it.name == testAppName }
-            ?: FirebaseApp.initializeApp(
-                context,
-                FirebaseOptions.Builder()
-                    .setProjectId("demo-imi-test")
-                    .setApplicationId("1:1234567890:android:abcdef123456")
-                    .setApiKey("AIzaSyDummyKeyForRobolectricTestOnly")
-                    .build(),
-                testAppName
-            )
-        val firebaseAuth = FirebaseAuth.getInstance(app)
-
-        composeRule.setContent {
-            IMITheme {
-                AuthScreen(
-                    auth = firebaseAuth,
-                    isDebugBuild = true
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("auth_email_input").performScrollTo().performTextInput("testuser@yahoo.com")
-        composeRule.onNodeWithTag("auth_password_input").performScrollTo().performTextInput("123456")
-        composeRule.onNodeWithTag("auth_submit_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("auth_status_message")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithText("يُسمح فقط باستخدام بريد Gmail (@gmail.com). لا يمكن التسجيل ببريد آخر.")
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun mainActivityDisplaysGoogleAndEmailLoginWhenGoogleServicesConfigured() {
+    fun mainActivityLaunchesSafelyInBothConfiguredAndUnconfiguredFirebaseBuilds() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val hasGoogleAppId = context.resources.getIdentifier("google_app_id", "string", context.packageName) != 0
-        assumeTrue(hasGoogleAppId)
 
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         assertTrue(activity.findViewById<android.view.View>(android.R.id.content) != null)
-        assertTrue(FirebaseApp.getApps(context).isNotEmpty())
+        if (hasGoogleAppId) {
+            assertTrue(FirebaseApp.getApps(context).isNotEmpty())
+        } else {
+            assertTrue(FirebaseApp.getApps(context).none { it.name == FirebaseApp.DEFAULT_APP_NAME })
+        }
         controller.pause().stop().destroy()
     }
 
@@ -297,5 +237,65 @@ class ImiRobolectricTest {
         composeRule.onNodeWithTag("settings_theme_switch").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertEquals(AppThemeMode.DARK, mode)
+    }
+
+    @Test
+    fun unconfiguredAuthCanOpenAndExitLocalPreviewWithBundledAcademyAndSettings() {
+        var inPreview by mutableStateOf(false)
+        var mode by mutableStateOf(AppThemeMode.LIGHT)
+        var lang by mutableStateOf<AppLanguage?>(null)
+
+        composeRule.setContent {
+            IMITheme(darkTheme = mode == AppThemeMode.DARK) {
+                if (!inPreview) {
+                    AuthScreen(
+                        auth = null,
+                        isDebugBuild = true,
+                        onEnterLocalPreview = { inPreview = true }
+                    )
+                } else {
+                    LocalPreviewApp(
+                        themeMode = mode,
+                        onThemeChange = { mode = it },
+                        selectedLanguage = lang,
+                        onLanguageChange = { lang = it },
+                        onExit = { inPreview = false }
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("auth_enter_local_preview_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitForIdle()
+        assertTrue(inPreview)
+
+        composeRule.onNodeWithTag("local_preview_chats_screen").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("local_preview_tab_reels").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("local_preview_reels_screen").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("local_preview_tab_calls").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("local_preview_calls_screen").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("local_preview_tab_academy").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("academy_levels_screen").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("local_preview_tab_settings").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("local_preview_scope_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_theme_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_language_card").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("local_preview_exit_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertFalse(inPreview)
+        composeRule.onNodeWithTag("auth_unconfigured_notice").assertIsDisplayed()
     }
 }

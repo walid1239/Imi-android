@@ -185,6 +185,35 @@ class ImiApiClientTest {
         }
     }
 
+    @Test
+    fun fetchReelsUploadAvailableFailsClosedAndReadsHealthFlag() = runBlocking {
+        assertFalse(ImiApiClient(baseUrl = "").fetchReelsUploadAvailable())
+
+        val unavailableClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { request ->
+                assertEquals("GET", request.method)
+                assertEquals("/api/health", request.url.encodedPath)
+                jsonResponse(request, 200, """{"status":"ok","reelsUploadAvailable":false}""")
+            }
+        )
+        assertFalse(unavailableClient.fetchReelsUploadAvailable())
+
+        val offlineClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { throw IOException("offline") }
+        )
+        assertFalse(offlineClient.fetchReelsUploadAvailable())
+
+        val availableClient = ImiApiClient(
+            baseUrl = "https://imi.example.test",
+            httpClient = mockClient { request ->
+                jsonResponse(request, 200, """{"status":"ok","reelsUploadAvailable":true}""")
+            }
+        )
+        assertTrue(availableClient.fetchReelsUploadAvailable())
+    }
+
     private fun mockClient(handler: (okhttp3.Request) -> Response): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(Interceptor { chain -> handler(chain.request()) })

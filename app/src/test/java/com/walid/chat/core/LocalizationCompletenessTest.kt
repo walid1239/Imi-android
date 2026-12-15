@@ -48,11 +48,14 @@ class LocalizationCompletenessTest {
         val featureFields = ImiFeatureStrings::class.java.declaredFields
             .filter { it.type == String::class.java }
             .onEach { it.isAccessible = true }
+        val masterFields = ImiMasterStrings::class.java.declaredFields
+            .filter { it.type == String::class.java }
+            .onEach { it.isAccessible = true }
         val stringFields = ImiStrings::class.java.declaredFields
             .filter { it.type == String::class.java }
             .onEach { it.isAccessible = true }
 
-        assertEquals(coreFields.size + featureFields.size, stringFields.size)
+        assertEquals(coreFields.size + featureFields.size + masterFields.size, stringFields.size)
         assertTrue("Expected at least 350 total ImiStrings fields", stringFields.size >= 350)
 
         for (language in AppLanguage.entries) {
@@ -231,5 +234,52 @@ class LocalizationCompletenessTest {
         assertFalse(frLang.isRtl)
         assertEquals(AppLanguage.ENGLISH, enLang)
         assertFalse(enLang.isRtl)
+    }
+
+    @Test
+    fun allUiStringsContainZeroThirdPartyOrCompetitorJargon() {
+        val stringFields = ImiStrings::class.java.declaredFields
+            .filter { it.type == String::class.java }
+            .onEach { it.isAccessible = true }
+
+        val forbiddenPatterns = listOf(
+            Regex("\\bFirebase\\b", RegexOption.IGNORE_CASE),
+            Regex("\\bSpark\\b", RegexOption.IGNORE_CASE),
+            Regex("google-services\\.json", RegexOption.IGNORE_CASE),
+            Regex("\\bFCM\\b"),
+            Regex("Next\\.js", RegexOption.IGNORE_CASE),
+            Regex("\\bWebRTC\\b", RegexOption.IGNORE_CASE),
+            Regex("\\bSTUN\\b"),
+            Regex("\\bTURN\\b"),
+            Regex("HMAC-SHA256", RegexOption.IGNORE_CASE),
+            Regex("SHA-256", RegexOption.IGNORE_CASE),
+            Regex("SHA-1", RegexOption.IGNORE_CASE),
+            Regex("E\\.164", RegexOption.IGNORE_CASE),
+            Regex("/api/v1", RegexOption.IGNORE_CASE),
+            Regex("Cloudflare", RegexOption.IGNORE_CASE),
+            Regex("Cloudinary", RegexOption.IGNORE_CASE),
+            Regex("GitHub", RegexOption.IGNORE_CASE),
+            Regex("Google Play", RegexOption.IGNORE_CASE),
+            Regex("Vercel", RegexOption.IGNORE_CASE),
+            Regex("FFmpeg", RegexOption.IGNORE_CASE),
+            Regex("Signal Protocol", RegexOption.IGNORE_CASE),
+            Regex("\\bWhatsApp\\b", RegexOption.IGNORE_CASE),
+            Regex("\\bTelegram\\b", RegexOption.IGNORE_CASE),
+            Regex("\\bTikTok\\b", RegexOption.IGNORE_CASE),
+            Regex("\\bMeta\\b", RegexOption.IGNORE_CASE)
+        )
+
+        for (language in AppLanguage.entries) {
+            val bundle = ImiTranslations.get(language)
+            for (field in stringFields) {
+                val value = field.get(bundle) as? String ?: ""
+                for (pattern in forbiddenPatterns) {
+                    assertFalse(
+                        "Forbidden term matched (${pattern.pattern}) in ${language.name}.${field.name}: $value",
+                        pattern.containsMatchIn(value)
+                    )
+                }
+            }
+        }
     }
 }

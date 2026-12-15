@@ -60,6 +60,7 @@ data class ImiCoreStrings(
     val openInMaps: String,
     val voiceMessageLabel: String,
     val videoAttachmentLabel: String,
+    val attachmentUnavailableLabel: String,
     val chatsFilterEmpty: String,
     val chatsGroupBadge: String,
     val chatsDirectSubtitle: String,
@@ -155,6 +156,9 @@ data class ImiCoreStrings(
     val authResetSentPrefix: String,
     val authEmailProviderDisabledDebug: String,
     val authEmailProviderDisabledRelease: String,
+    val authBrowserGoogleSignIn: String,
+    val authAddGoogleAccountBtn: String,
+    val authCredentialCancelledNotice: String,
     // WebRTC Errors & Warnings
     val webrtcPreviousCallEnding: String,
     val webrtcServiceUnavailable: String,
@@ -219,6 +223,71 @@ data class ImiCoreStrings(
     val settingsLanguageAppliedMsg: String,
     val callsWebRtcActiveNotice: String,
     val contactsBackendMatchNote: String
+)
+
+data class ImiMasterStrings(
+    val previewBuildBadge: String,
+    val authSkipPreviewBtn: String,
+    val authTabsSummaryLine: String,
+    val callsWebRtcActiveHeadline: String,
+    val e2eeBadgeVerified: String,
+    val e2eeBadgeActive: String,
+    val e2eeSheetTitle: String,
+    val e2eeSheetSubtitle: String,
+    val e2eeMyKeyLabel: String,
+    val e2eePeerKeyLabel: String,
+    val e2eePairFingerprintLabel: String,
+    val e2eeExchangeKeysBtn: String,
+    val e2eeMarkVerifiedBtn: String,
+    val e2eeVerifiedDoneLabel: String,
+    val e2eeEncryptedPlaceholder: String,
+    val voiceRecordingNow: String,
+    val voiceStopBtn: String,
+    val voicePlayBtn: String,
+    val voicePauseBtn: String,
+    val voiceSendBtn: String,
+    val voicePermissionDenied: String,
+    val voiceReadyLabel: String,
+    val settingsTabCalls: String,
+    val settingsTabVideo: String,
+    val callsSettingsHeader: String,
+    val callsDefaultRouteTitle: String,
+    val callsRouteEarpiece: String,
+    val callsRouteSpeaker: String,
+    val callsRouteBluetooth: String,
+    val callsVibrateRingTitle: String,
+    val callsVibrateRingDesc: String,
+    val callsLowDataTitle: String,
+    val callsLowDataDesc: String,
+    val callsBluetoothPermissionNeeded: String,
+    val videoSettingsHeader: String,
+    val videoQualityTitle: String,
+    val videoAutoplayMuteTitle: String,
+    val videoAutoplayMuteDesc: String,
+    val videoWifiOnlyPreloadTitle: String,
+    val videoWifiOnlyPreloadDesc: String,
+    val videoCacheSizeLabel: String,
+    val videoClearCacheBtn: String,
+    val videoCacheClearedMsg: String,
+    val reelsTrimRangeLabel: String,
+    val reelsQualityPresetLabel: String,
+    val reelsAutoThumbnailLabel: String,
+    val reelsProcessingVideoLabel: String,
+    val reelsBookmarkBtn: String,
+    val reelsBookmarkedBtn: String,
+    val reelsSavedReelsSection: String,
+    val reelsNoSavedYet: String,
+    val reelsDownloadBtn: String,
+    val reelsDownloadSuccess: String,
+    val reelsDownloadFailed: String,
+    val reelsSmartFeedBadge: String,
+    val contactsConsentTitle: String,
+    val contactsConsentBody: String,
+    val contactsConsentGrantBtn: String,
+    val phoneSyncedCloudBadge: String,
+    val phoneLocalOnlyBadge: String,
+    val e2eeSendFailedError: String,
+    val chatsDirectPhoneSearchHint: String
 )
 
 data class ImiFeatureStrings(
@@ -433,6 +502,9 @@ data class ImiFeatureStrings(
     val previewDownloadBtn: String,
     val previewActionsBtn: String,
     val previewExitBtn: String,
+    val localPreviewExploreBtn: String,
+    val localPreviewHeaderTitle: String,
+    val localPreviewScopeNote: String,
     val webrtcIncomingAudio: String,
     val webrtcIncomingVideo: String,
     val webrtcCalling: String,
@@ -463,13 +535,16 @@ data class ImiFeatureStrings(
     val notifReplyHint: String,
     val notifMarkReadAction: String,
     val notifDeclineCallAction: String,
-    val notifIncomingVideoSubtitle: String
+    val notifIncomingVideoSubtitle: String,
+    val reelsNotInterestedBtn: String,
+    val reelsNotInterestedFeedback: String
 )
 
 @Immutable
 class ImiStrings(
     val core: ImiCoreStrings,
-    val feature: ImiFeatureStrings
+    val feature: ImiFeatureStrings,
+    val master: ImiMasterStrings
 ) {
     val language: AppLanguage = core.language
     val navChats: String = core.navChats
@@ -524,6 +599,7 @@ class ImiStrings(
     val openInMaps: String = core.openInMaps
     val voiceMessageLabel: String = core.voiceMessageLabel
     val videoAttachmentLabel: String = core.videoAttachmentLabel
+    val attachmentUnavailableLabel: String = core.attachmentUnavailableLabel
     val chatsFilterEmpty: String = core.chatsFilterEmpty
     val chatsGroupBadge: String = core.chatsGroupBadge
     val chatsDirectSubtitle: String = core.chatsDirectSubtitle
@@ -616,6 +692,9 @@ class ImiStrings(
     val authResetSentPrefix: String = core.authResetSentPrefix
     val authEmailProviderDisabledDebug: String = core.authEmailProviderDisabledDebug
     val authEmailProviderDisabledRelease: String = core.authEmailProviderDisabledRelease
+    val authBrowserGoogleSignIn: String = core.authBrowserGoogleSignIn
+    val authAddGoogleAccountBtn: String = core.authAddGoogleAccountBtn
+    val authCredentialCancelledNotice: String = core.authCredentialCancelledNotice
     val webrtcPreviousCallEnding: String = core.webrtcPreviousCallEnding
     val webrtcServiceUnavailable: String = core.webrtcServiceUnavailable
     val webrtcNetworkError: String = core.webrtcNetworkError
@@ -834,6 +913,9 @@ class ImiStrings(
     val previewDownloadBtn: String = feature.previewDownloadBtn
     val previewActionsBtn: String = feature.previewActionsBtn
     val previewExitBtn: String = feature.previewExitBtn
+    val localPreviewExploreBtn: String = feature.localPreviewExploreBtn
+    val localPreviewHeaderTitle: String = feature.localPreviewHeaderTitle
+    val localPreviewScopeNote: String = feature.localPreviewScopeNote
     val webrtcIncomingAudio: String = feature.webrtcIncomingAudio
     val webrtcIncomingVideo: String = feature.webrtcIncomingVideo
     val webrtcCalling: String = feature.webrtcCalling
@@ -914,11 +996,80 @@ class ImiStrings(
     val settingsLanguageAppliedMsg: String = core.settingsLanguageAppliedMsg
     val callsWebRtcActiveNotice: String = core.callsWebRtcActiveNotice
     val contactsBackendMatchNote: String = core.contactsBackendMatchNote
+    val previewBuildBadge: String = master.previewBuildBadge
+    val authSkipPreviewBtn: String = master.authSkipPreviewBtn
+    val authTabsSummaryLine: String = master.authTabsSummaryLine
+    val callsWebRtcActiveHeadline: String = master.callsWebRtcActiveHeadline
+    val e2eeBadgeVerified: String = master.e2eeBadgeVerified
+    val e2eeBadgeActive: String = master.e2eeBadgeActive
+    val e2eeSheetTitle: String = master.e2eeSheetTitle
+    val e2eeSheetSubtitle: String = master.e2eeSheetSubtitle
+    val e2eeMyKeyLabel: String = master.e2eeMyKeyLabel
+    val e2eePeerKeyLabel: String = master.e2eePeerKeyLabel
+    val e2eePairFingerprintLabel: String = master.e2eePairFingerprintLabel
+    val e2eeExchangeKeysBtn: String = master.e2eeExchangeKeysBtn
+    val e2eeMarkVerifiedBtn: String = master.e2eeMarkVerifiedBtn
+    val e2eeVerifiedDoneLabel: String = master.e2eeVerifiedDoneLabel
+    val e2eeEncryptedPlaceholder: String = master.e2eeEncryptedPlaceholder
+    val voiceRecordingNow: String = master.voiceRecordingNow
+    val voiceStopBtn: String = master.voiceStopBtn
+    val voicePlayBtn: String = master.voicePlayBtn
+    val voicePauseBtn: String = master.voicePauseBtn
+    val voiceSendBtn: String = master.voiceSendBtn
+    val voicePermissionDenied: String = master.voicePermissionDenied
+    val voiceReadyLabel: String = master.voiceReadyLabel
+    val settingsTabCalls: String = master.settingsTabCalls
+    val settingsTabVideo: String = master.settingsTabVideo
+    val callsSettingsHeader: String = master.callsSettingsHeader
+    val callsDefaultRouteTitle: String = master.callsDefaultRouteTitle
+    val callsRouteEarpiece: String = master.callsRouteEarpiece
+    val callsRouteSpeaker: String = master.callsRouteSpeaker
+    val callsRouteBluetooth: String = master.callsRouteBluetooth
+    val callsVibrateRingTitle: String = master.callsVibrateRingTitle
+    val callsVibrateRingDesc: String = master.callsVibrateRingDesc
+    val callsLowDataTitle: String = master.callsLowDataTitle
+    val callsLowDataDesc: String = master.callsLowDataDesc
+    val callsBluetoothPermissionNeeded: String = master.callsBluetoothPermissionNeeded
+    val videoSettingsHeader: String = master.videoSettingsHeader
+    val videoQualityTitle: String = master.videoQualityTitle
+    val videoAutoplayMuteTitle: String = master.videoAutoplayMuteTitle
+    val videoAutoplayMuteDesc: String = master.videoAutoplayMuteDesc
+    val videoWifiOnlyPreloadTitle: String = master.videoWifiOnlyPreloadTitle
+    val videoWifiOnlyPreloadDesc: String = master.videoWifiOnlyPreloadDesc
+    val videoCacheSizeLabel: String = master.videoCacheSizeLabel
+    val videoClearCacheBtn: String = master.videoClearCacheBtn
+    val videoCacheClearedMsg: String = master.videoCacheClearedMsg
+    val reelsTrimRangeLabel: String = master.reelsTrimRangeLabel
+    val reelsQualityPresetLabel: String = master.reelsQualityPresetLabel
+    val reelsAutoThumbnailLabel: String = master.reelsAutoThumbnailLabel
+    val reelsProcessingVideoLabel: String = master.reelsProcessingVideoLabel
+    val reelsBookmarkBtn: String = master.reelsBookmarkBtn
+    val reelsBookmarkedBtn: String = master.reelsBookmarkedBtn
+    val reelsSavedReelsSection: String = master.reelsSavedReelsSection
+    val reelsNoSavedYet: String = master.reelsNoSavedYet
+    val reelsDownloadBtn: String = master.reelsDownloadBtn
+    val reelsDownloadSuccess: String = master.reelsDownloadSuccess
+    val reelsDownloadFailed: String = master.reelsDownloadFailed
+    val reelsSmartFeedBadge: String = master.reelsSmartFeedBadge
+    val contactsConsentTitle: String = master.contactsConsentTitle
+    val contactsConsentBody: String = master.contactsConsentBody
+    val contactsConsentGrantBtn: String = master.contactsConsentGrantBtn
+    val phoneSyncedCloudBadge: String = master.phoneSyncedCloudBadge
+    val phoneLocalOnlyBadge: String = master.phoneLocalOnlyBadge
+    val e2eeSendFailedError: String = master.e2eeSendFailedError
+    val chatsDirectPhoneSearchHint: String = master.chatsDirectPhoneSearchHint
+    val reelsNotInterestedBtn: String = feature.reelsNotInterestedBtn
+    val reelsNotInterestedFeedback: String = feature.reelsNotInterestedFeedback
 
     override fun equals(other: Any?): Boolean =
-        other is ImiStrings && core == other.core && feature == other.feature
+        other is ImiStrings && core == other.core && feature == other.feature && master == other.master
 
-    override fun hashCode(): Int = 31 * core.hashCode() + feature.hashCode()
+    override fun hashCode(): Int {
+        var result = core.hashCode()
+        result = 31 * result + feature.hashCode()
+        result = 31 * result + master.hashCode()
+        return result
+    }
 }
 
 object ImiTranslations {

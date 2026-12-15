@@ -117,7 +117,9 @@ data class ReelItem(
     val durationSec: Int = 0,
     val ownerHandle: String = "",
     val isLiked: Boolean = false,
-    val isFollowingCreator: Boolean = false
+    val isFollowingCreator: Boolean = false,
+    val creatorFollowersCount: Int = 0,
+    val createdAtMillis: Long = 0L
 )
 
 data class TeacherApplicationItem(

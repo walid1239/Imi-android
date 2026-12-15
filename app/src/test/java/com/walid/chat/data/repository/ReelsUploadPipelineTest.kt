@@ -22,6 +22,7 @@ import com.walid.chat.core.MediaKind
 import com.walid.chat.core.MediaUploadUiState
 import com.walid.chat.core.MediaValidationError
 import com.walid.chat.core.PickedMediaMetadata
+import com.walid.chat.ui.MyCreatorPageDialog
 import com.walid.chat.ui.ReelsUploadDialog
 import com.walid.chat.ui.theme.IMITheme
 import kotlinx.coroutines.CancellationException
@@ -383,6 +384,33 @@ class ReelsUploadPipelineTest {
             mediaPath = "https://cdn.example.com/reel.mp4"
         )
         assertEquals("https://cdn.example.com/reel.mp4", fallback)
+    }
+
+    @Test
+    fun creatorPageHidesPublishButtonAndShowsSparkNoticeWhenStorageUnavailable() {
+        composeRule.setContent {
+            val strings = ImiTranslations.get(AppLanguage.ARABIC)
+            CompositionLocalProvider(
+                LocalAppLanguage provides AppLanguage.ARABIC,
+                LocalAppStrings provides strings
+            ) {
+                IMITheme {
+                    MyCreatorPageDialog(
+                        handle = "@walid_reels",
+                        bio = "قناة تعليمية",
+                        myReelsCount = 0,
+                        totalViews = 0,
+                        totalLikes = 0,
+                        onDismiss = {},
+                        onEditPage = {},
+                        onPublishReel = null
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reels_my_page_publish_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("reels_my_page_spark_note").assertIsDisplayed()
     }
 
     private fun mockClient(handler: (okhttp3.Request) -> Response): OkHttpClient {

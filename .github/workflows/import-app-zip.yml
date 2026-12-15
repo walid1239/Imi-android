@@ -2,10 +2,6 @@ name: Import owner-approved IMI Android app ZIP
 
 on:
   workflow_dispatch:
-  push:
-    branches: [lab/ai-studio]
-    paths:
-      - '.github/workflows/import-app-zip.yml'
 
 permissions:
   contents: write

@@ -28,6 +28,17 @@ fun isOfflineFirestoreException(exception: Throwable?): Boolean {
     }
 }
 
+fun isSessionUnavailableException(exception: Throwable?): Boolean {
+    if (exception == null) return false
+    val causes = generateSequence(exception) { it.cause }.toList()
+    return causes.any { cause ->
+        val msg = cause.message.orEmpty()
+        msg.contains("الجلسة السحابية غير متاحة", ignoreCase = true) ||
+            msg.contains("الجلسات المجهولة مرفوضة", ignoreCase = true) ||
+            msg.contains("User is not signed in", ignoreCase = true)
+    }
+}
+
 fun handleFirestoreError(
     exception: Throwable,
     operationType: OperationType,
@@ -62,6 +73,8 @@ fun handleFirestoreError(
     val jsonString = errorInfoJson.toString()
     if (isOfflineFirestoreException(rootError)) {
         Log.w("FirestoreError", "Firestore Offline: $jsonString")
+    } else if (isSessionUnavailableException(rootError)) {
+        Log.w("FirestoreError", "Firestore Session: $jsonString")
     } else {
         Log.e("FirestoreError", "Firestore Error: $jsonString")
     }

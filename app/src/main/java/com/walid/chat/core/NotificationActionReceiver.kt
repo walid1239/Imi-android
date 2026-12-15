@@ -63,11 +63,29 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         ?: runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
                     val uid = currentUser?.takeIf { !it.isAnonymous }?.uid
                     if (!uid.isNullOrBlank()) {
+                        val wireText = if (!chatId.startsWith("group_")) {
+                            val peerPub = com.walid.chat.core.crypto.ImiE2eeEngine.getPeerPublicKey(appContext, uid, chatId)
+                            if (!peerPub.isNullOrBlank()) {
+                                val myPair = com.walid.chat.core.crypto.ImiE2eeEngine.getOrCreateIdentityKeyPair(appContext, uid)
+                                runCatching {
+                                    com.walid.chat.core.crypto.ImiE2eeEngine.encryptPairwise(
+                                        myPrivateKey = myPair.privateKey,
+                                        peerPubBase64 = peerPub,
+                                        plaintext = replyText,
+                                        contextId = chatId
+                                    )
+                                }.getOrElse { replyText }
+                            } else {
+                                replyText
+                            }
+                        } else {
+                            replyText
+                        }
                         val outbox = ChatOutboxManager.getInstance(appContext)
                         outbox.enqueue(
                             chatId = chatId,
                             senderUid = uid,
-                            text = replyText
+                            text = wireText
                         )
                         OutboxSyncWorker.enqueueSync(appContext)
                     }

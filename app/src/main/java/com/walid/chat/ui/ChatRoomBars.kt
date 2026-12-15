@@ -23,10 +23,19 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +57,7 @@ import com.walid.chat.data.model.ChatMessage
 import com.walid.chat.data.model.ConversationSignals
 import com.walid.chat.data.repository.ImiApiClient
 import com.walid.chat.ui.theme.Blue
+import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.ErrorColor
 import com.walid.chat.ui.theme.Purple
 import com.walid.chat.ui.theme.SuccessColor
@@ -65,6 +75,9 @@ internal fun ChatRoomTopBar(
     currentUid: String,
     signals: ConversationSignals,
     lastSeenFormatter: SimpleDateFormat,
+    e2eeReady: Boolean = false,
+    e2eeVerified: Boolean = false,
+    onOpenSecuritySheet: (() -> Unit)? = null,
     onBack: () -> Unit,
     onAudioCall: () -> Unit,
     onVideoCall: () -> Unit,
@@ -77,102 +90,122 @@ internal fun ChatRoomTopBar(
         if (chat.type == "group") strings.chatsGroupBadge else strings.navChats
     }
     Surface(color = ImiSurface, tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.testTag("chat_room_back_button")) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = TextPrimary)
-            }
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (chat.type == "group" && onOpenGroupInfo != null) {
-                            Modifier.clickable(onClick = onOpenGroupInfo)
-                        } else Modifier
-                    )
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = if (chat.type == "group") Purple.copy(alpha = 0.22f) else Teal.copy(alpha = 0.22f),
-                    shape = CircleShape,
-                    modifier = Modifier.size(40.dp)
+                IconButton(onClick = onBack, modifier = Modifier.testTag("chat_room_back_button")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back, tint = TextPrimary)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (chat.type == "group" && onOpenGroupInfo != null) {
+                                Modifier.clickable(onClick = onOpenGroupInfo)
+                            } else Modifier
+                        )
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Surface(
+                        color = if (chat.type == "group") Purple.copy(alpha = 0.22f) else Blue.copy(alpha = 0.20f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, (if (chat.type == "group") Purple else Blue).copy(alpha = 0.45f)),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = resolvedTitle.take(1).uppercase(),
+                                color = if (chat.type == "group") Purple else Blue,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                    Spacer(Modifier.size(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = resolvedTitle.take(1).uppercase(),
-                            color = if (chat.type == "group") Purple else Teal,
+                            text = resolvedTitle,
+                            color = TextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val lastSeenMillis = signals.otherLastSeenMillis
+                        val subtitle = when {
+                            signals.otherTyping -> strings.typingNow
+                            signals.otherOnline -> strings.onlineNow
+                            chat.type == "group" -> "${chat.participants.size} ${strings.membersCount}"
+                            lastSeenMillis != null && lastSeenMillis > 0L ->
+                                lastSeenFormatter.format(Date(lastSeenMillis))
+                            else -> strings.offlineNow
+                        }
+                        Text(
+                            text = subtitle,
+                            color = if (signals.otherTyping || signals.otherOnline) SuccessColor else TextMuted,
+                            fontSize = 11.sp
                         )
                     }
                 }
-                Spacer(Modifier.size(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = resolvedTitle,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val lastSeenMillis = signals.otherLastSeenMillis
-                    val subtitle = when {
-                        signals.otherTyping -> strings.typingNow
-                        signals.otherOnline -> strings.onlineNow
-                        chat.type == "group" -> "${chat.participants.size} ${strings.membersCount}"
-                        lastSeenMillis != null && lastSeenMillis > 0L ->
-                            lastSeenFormatter.format(Date(lastSeenMillis))
-                        else -> strings.offlineNow
-                    }
-                    Text(
-                        text = subtitle,
-                        color = if (signals.otherTyping || signals.otherOnline) SuccessColor else TextMuted,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-            if (ImiApiClient.CALLS_BACKEND_SUPPORTED && chat.type != "group" && !chat.otherUid.isNullOrBlank()) {
-                IconButton(
-                    onClick = onAudioCall,
-                    modifier = Modifier.testTag("chat_audio_call_button")
-                ) {
-                    Icon(Icons.Filled.Call, contentDescription = strings.audioCallTitle, tint = Teal)
-                }
-                IconButton(
-                    onClick = onVideoCall,
-                    modifier = Modifier.testTag("chat_video_call_button")
-                ) {
-                    Icon(Icons.Filled.Videocam, contentDescription = strings.videoCallTitle, tint = Blue)
-                }
-            }
-            if (chat.type == "group") {
-                if (currentUid in chat.admins) {
+                if (chat.type != "group" && onOpenSecuritySheet != null) {
                     IconButton(
-                        onClick = onAddMember,
-                        modifier = Modifier.testTag("chat_add_group_member_button")
+                        onClick = onOpenSecuritySheet,
+                        modifier = Modifier.testTag("chat_e2ee_security_button")
                     ) {
-                        Icon(Icons.Filled.PersonAdd, contentDescription = strings.add, tint = Blue)
+                        Icon(
+                            imageVector = if (e2eeVerified) Icons.Filled.VerifiedUser else Icons.Filled.Lock,
+                            contentDescription = if (e2eeVerified) strings.e2eeBadgeVerified else strings.e2eeBadgeActive,
+                            tint = when {
+                                e2eeVerified -> SuccessColor
+                                e2eeReady -> Teal
+                                else -> TextMuted
+                            }
+                        )
                     }
                 }
-                if (onOpenGroupInfo != null) {
+                if (ImiApiClient.CALLS_BACKEND_SUPPORTED && chat.type != "group" && !chat.otherUid.isNullOrBlank()) {
                     IconButton(
-                        onClick = onOpenGroupInfo,
-                        modifier = Modifier.testTag("chat_group_info_button")
+                        onClick = onAudioCall,
+                        modifier = Modifier.testTag("chat_audio_call_button")
                     ) {
-                        Icon(Icons.Filled.Info, contentDescription = strings.chatRoomGroupInfoTitle, tint = Purple)
+                        Icon(Icons.Filled.Call, contentDescription = strings.audioCallTitle, tint = Teal)
+                    }
+                    IconButton(
+                        onClick = onVideoCall,
+                        modifier = Modifier.testTag("chat_video_call_button")
+                    ) {
+                        Icon(Icons.Filled.Videocam, contentDescription = strings.videoCallTitle, tint = Blue)
+                    }
+                }
+                if (chat.type == "group") {
+                    if (currentUid in chat.admins) {
+                        IconButton(
+                            onClick = onAddMember,
+                            modifier = Modifier.testTag("chat_add_group_member_button")
+                        ) {
+                            Icon(Icons.Filled.PersonAdd, contentDescription = strings.add, tint = Blue)
+                        }
+                    }
+                    if (onOpenGroupInfo != null) {
+                        IconButton(
+                            onClick = onOpenGroupInfo,
+                            modifier = Modifier.testTag("chat_group_info_button")
+                        ) {
+                            Icon(Icons.Filled.Info, contentDescription = strings.chatRoomGroupInfoTitle, tint = Purple)
+                        }
+                    }
+                }
+                chat.otherUid?.let { targetUid ->
+                    IconButton(onClick = { onBlockUser(targetUid) }) {
+                        Icon(Icons.Filled.Block, contentDescription = strings.chatRoomBlockUser, tint = ErrorColor)
                     }
                 }
             }
-            chat.otherUid?.let { targetUid ->
-                IconButton(onClick = { onBlockUser(targetUid) }) {
-                    Icon(Icons.Filled.Block, contentDescription = strings.chatRoomBlockUser, tint = ErrorColor)
-                }
-            }
+            androidx.compose.material3.HorizontalDivider(color = DividerColor.copy(alpha = 0.55f))
         }
     }
 }
@@ -224,6 +257,14 @@ internal fun ChatMessageComposer(
     draft: String,
     sending: Boolean,
     replyingTo: ChatMessage?,
+    isRecordingVoice: Boolean = false,
+    recordingSeconds: Int = 0,
+    hasRecordedVoice: Boolean = false,
+    isPlayingVoicePreview: Boolean = false,
+    onToggleVoiceRecord: () -> Unit = {},
+    onToggleVoicePreview: () -> Unit = {},
+    onDiscardVoice: () -> Unit = {},
+    onSendVoice: () -> Unit = {},
     onCancelReply: () -> Unit,
     onAttachMedia: () -> Unit,
     onShareLocation: () -> Unit,
@@ -266,8 +307,15 @@ internal fun ChatMessageComposer(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
+                            val safeReplyPreview = when {
+                                com.walid.chat.core.crypto.ImiE2eeEngine.isEncryptedMessage(target.text) ->
+                                    strings.e2eeEncryptedPlaceholder
+                                com.walid.chat.core.crypto.ImiE2eeEngine.isKeyAnnouncement(target.text) ->
+                                    strings.e2eeBadgeActive
+                                else -> target.text.ifBlank { strings.attachMedia }
+                            }
                             Text(
-                                text = target.text.ifBlank { strings.attachMedia },
+                                text = safeReplyPreview,
                                 color = TextMuted,
                                 fontSize = 11.sp,
                                 maxLines = 1,
@@ -279,6 +327,85 @@ internal fun ChatMessageComposer(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(Icons.Filled.Close, contentDescription = strings.chatRoomCancelReply, tint = TextMuted)
+                        }
+                    }
+                }
+            }
+
+            if (isRecordingVoice || hasRecordedVoice) {
+                Surface(
+                    color = SurfaceRaised,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, if (isRecordingVoice) ErrorColor else Teal.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("chat_voice_bar")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isRecordingVoice) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .background(ErrorColor, CircleShape)
+                            )
+                            Text(
+                                text = "${strings.voiceRecordingNow} (${recordingSeconds}s)",
+                                color = ErrorColor,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = onToggleVoiceRecord,
+                                colors = ButtonDefaults.buttonColors(containerColor = ErrorColor),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.testTag("chat_voice_stop_button")
+                            ) {
+                                Icon(Icons.Filled.Stop, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(strings.voiceStopBtn, color = Color.White, fontSize = 12.sp)
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onToggleVoicePreview,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .testTag("chat_voice_preview_play_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlayingVoicePreview) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription = if (isPlayingVoicePreview) strings.voicePauseBtn else strings.voicePlayBtn,
+                                    tint = Teal
+                                )
+                            }
+                            Text(
+                                text = "${strings.voiceReadyLabel} (${recordingSeconds}s)",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = onDiscardVoice,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .testTag("chat_voice_discard_button")
+                            ) {
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = strings.delete, tint = ErrorColor)
+                            }
+                            Button(
+                                onClick = onSendVoice,
+                                colors = ButtonDefaults.buttonColors(containerColor = Teal),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.testTag("chat_voice_send_button")
+                            ) {
+                                Text(strings.voiceSendBtn, color = Color.White, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -300,6 +427,20 @@ internal fun ChatMessageComposer(
                         imageVector = Icons.Filled.AttachFile,
                         contentDescription = strings.attachMedia,
                         tint = Teal
+                    )
+                }
+
+                IconButton(
+                    enabled = !sending,
+                    onClick = onToggleVoiceRecord,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("chat_record_voice_button")
+                ) {
+                    Icon(
+                        imageVector = if (isRecordingVoice) Icons.Filled.Stop else Icons.Filled.Mic,
+                        contentDescription = strings.recordVoice,
+                        tint = if (isRecordingVoice) ErrorColor else Teal
                     )
                 }
 
@@ -343,15 +484,28 @@ internal fun ChatMessageComposer(
                         .weight(1f)
                         .testTag("chat_message_input")
                 )
-                IconButton(
-                    enabled = !sending && draft.trim().isNotEmpty(),
-                    onClick = onSend,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("chat_send_button")
+                Surface(
+                    color = if (!sending && draft.trim().isNotEmpty()) Blue else SurfaceRaised,
+                    shape = CircleShape,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    if (sending) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = strings.sendBtn, tint = Teal)
+                    IconButton(
+                        enabled = !sending && draft.trim().isNotEmpty(),
+                        onClick = onSend,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("chat_send_button")
+                    ) {
+                        if (sending) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                        } else {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Send,
+                                contentDescription = strings.sendBtn,
+                                tint = if (draft.trim().isNotEmpty()) Color.White else TextMuted
+                            )
+                        }
+                    }
                 }
             }
         }

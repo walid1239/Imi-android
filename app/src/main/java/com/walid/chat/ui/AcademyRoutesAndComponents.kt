@@ -128,9 +128,9 @@ internal fun AcademySectionTabs(
         AcademyHomeSection.entries.forEach { section ->
             val selected = section == selectedSection
             Surface(
-                color = if (selected) Blue.copy(alpha = 0.16f) else SurfaceRaised,
+                color = if (selected) Blue.copy(alpha = 0.18f) else SurfaceRaised,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (selected) Blue else DividerColor),
+                border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) Blue else DividerColor),
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
@@ -138,7 +138,7 @@ internal fun AcademySectionTabs(
                     .testTag(section.testTag)
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 3.dp),
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

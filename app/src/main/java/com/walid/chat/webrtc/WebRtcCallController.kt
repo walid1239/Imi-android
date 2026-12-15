@@ -1,6 +1,9 @@
 package com.walid.chat.webrtc
 
 import android.content.Context
+import com.walid.chat.core.AudioRoutePreference
+import com.walid.chat.core.CallPreferences
+import com.walid.chat.core.CallSettings
 import com.walid.chat.core.ImiNotificationHelper
 import com.walid.chat.core.ImiStrings
 import com.walid.chat.core.ImiTranslations
@@ -134,6 +137,8 @@ class WebRtcCallController(
                         if (currentPhase == CallPhase.IDLE) {
                             pendingIncomingDoc = incoming
                             val peerName = signaling.fetchPeerDisplayName(incoming.callerUid)
+                            val initialRoute = resolveInitialAudioRoute(incoming.type)
+                            val callPrefs = readCallSettingsSafe()
                             _state.value = CallUiState(
                                 callId = incoming.callId,
                                 conversationId = incoming.conversationId,
@@ -143,12 +148,13 @@ class WebRtcCallController(
                                 isOutgoing = false,
                                 phase = CallPhase.RINGING_INCOMING,
                                 isCameraEnabled = incoming.type == CallKind.VIDEO,
-                                isSpeakerOn = incoming.type == CallKind.VIDEO,
+                                isSpeakerOn = initialRoute == AudioRoute.SPEAKER,
+                                audioRoute = initialRoute,
                                 isMinimized = false,
                                 isControlsVisible = true
                             )
                             currentSignalingState = CallSignalingState.RINGING
-                            audioFeedback?.startIncomingRingtone()
+                            audioFeedback?.startIncomingRingtone(vibrateEnabled = callPrefs.vibrateOnIncoming)
                             startLocalIncomingExpiry(incoming, serverNow, fallbackNow)
                         }
                     } else if (currentPhase == CallPhase.RINGING_INCOMING) {
@@ -204,6 +210,8 @@ class WebRtcCallController(
             if (_state.value.phase == CallPhase.IDLE) {
                 pendingIncomingDoc = doc
                 val peerName = signaling.fetchPeerDisplayName(doc.callerUid)
+                val initialRoute = resolveInitialAudioRoute(doc.type)
+                val callPrefs = readCallSettingsSafe()
                 _state.value = CallUiState(
                     callId = doc.callId,
                     conversationId = doc.conversationId,
@@ -213,12 +221,13 @@ class WebRtcCallController(
                     isOutgoing = false,
                     phase = CallPhase.RINGING_INCOMING,
                     isCameraEnabled = doc.type == CallKind.VIDEO,
-                    isSpeakerOn = doc.type == CallKind.VIDEO,
+                    isSpeakerOn = initialRoute == AudioRoute.SPEAKER,
+                    audioRoute = initialRoute,
                     isMinimized = false,
                     isControlsVisible = true
                 )
                 currentSignalingState = CallSignalingState.RINGING
-                audioFeedback?.startIncomingRingtone()
+                audioFeedback?.startIncomingRingtone(vibrateEnabled = callPrefs.vibrateOnIncoming)
                 startLocalIncomingExpiry(doc, serverNow, fallbackNow)
             }
         }
@@ -261,6 +270,7 @@ class WebRtcCallController(
 
         val strings = currentStrings()
         val safeName = peerName.ifBlank { strings.notifDefaultSenderName }
+        val initialRoute = resolveInitialAudioRoute(kind)
         _state.value = CallUiState(
             conversationId = conversationId,
             peerUid = calleeUid,
@@ -269,7 +279,8 @@ class WebRtcCallController(
             isOutgoing = true,
             phase = CallPhase.CREATING,
             isCameraEnabled = kind == CallKind.VIDEO,
-            isSpeakerOn = kind == CallKind.VIDEO
+            isSpeakerOn = initialRoute == AudioRoute.SPEAKER,
+            audioRoute = initialRoute
         )
 
         if (!signaling.isServiceAvailable() || signaling.currentUid() == null) {
@@ -299,6 +310,7 @@ class WebRtcCallController(
 
             currentSignalingState = CallSignalingState.RINGING
             _state.update { it.copy(callId = callId, phase = CallPhase.RINGING_OUTGOING) }
+            syncOngoingCallForegroundService()
             startOutgoingRingTimeout(callId)
 
             val iceResult = signaling.getIceServers()
@@ -368,6 +380,7 @@ class WebRtcCallController(
         audioFeedback?.stopRingingAndRingback()
         ImiNotificationHelper.cancelCallNotification(appContext, callId)
         _state.update { it.copy(phase = CallPhase.CONNECTING, isMinimized = false) }
+        syncOngoingCallForegroundService()
         refreshProximityLock()
 
         scope.launch {
@@ -450,10 +463,32 @@ class WebRtcCallController(
     }
 
     fun toggleSpeakerphone() {
-        val nextSpeaker = !_state.value.isSpeakerOn
-        peerSession?.setSpeakerphone(nextSpeaker)
-        _state.update { it.copy(isSpeakerOn = nextSpeaker) }
+        val nextRoute = if (_state.value.isSpeakerOn) AudioRoute.EARPIECE else AudioRoute.SPEAKER
+        selectAudioRoute(nextRoute)
+    }
+
+    fun selectAudioRoute(route: AudioRoute) {
+        val btAvail = peerSession?.isBluetoothHeadsetAvailable() ?: _state.value.isBluetoothAvailable
+        peerSession?.setAudioRoute(route)
+        _state.update {
+            it.copy(
+                audioRoute = route,
+                isSpeakerOn = route == AudioRoute.SPEAKER,
+                isBluetoothAvailable = btAvail
+            )
+        }
         refreshProximityLock()
+    }
+
+    fun cycleAudioRoute() {
+        val current = _state.value.audioRoute
+        val btAvailable = peerSession?.isBluetoothHeadsetAvailable() ?: _state.value.isBluetoothAvailable
+        val next = when (current) {
+            AudioRoute.EARPIECE -> AudioRoute.SPEAKER
+            AudioRoute.SPEAKER -> if (btAvailable) AudioRoute.BLUETOOTH else AudioRoute.EARPIECE
+            AudioRoute.BLUETOOTH -> AudioRoute.EARPIECE
+        }
+        selectAudioRoute(next)
     }
 
     fun minimizeCall() {
@@ -558,11 +593,14 @@ class WebRtcCallController(
         iceServers: List<IceServerConfig>
     ): PeerMediaSession? {
         return try {
+            val callPrefs = readCallSettingsSafe()
             val custom = peerSessionFactory?.invoke(callId, isCaller, kind, iceServers)
             val created = custom ?: WebRtcPeerSession(
                 context = appContext,
                 iceServers = iceServers,
                 isVideoCall = kind == CallKind.VIDEO,
+                initialAudioRoute = _state.value.audioRoute,
+                lowDataMode = callPrefs.lowDataMode,
                 onLocalIceCandidate = { payload ->
                     scope.launch { signaling.addIceCandidate(callId, payload) }
                 },
@@ -573,7 +611,9 @@ class WebRtcCallController(
                     _state.update { it.copy(remoteVideoTrack = track) }
                 }
             )
-            created.setSpeakerphone(_state.value.isSpeakerOn)
+            created.setAudioRoute(_state.value.audioRoute)
+            val btAvail = created.isBluetoothHeadsetAvailable()
+            _state.update { it.copy(isBluetoothAvailable = btAvail) }
             created.also { peerSession = it }
         } catch (_: Throwable) {
             setErrorState(currentStrings().webrtcAudioCameraInitFailed)
@@ -757,6 +797,7 @@ class WebRtcCallController(
                 ringTimeoutJob?.cancel()
                 audioFeedback?.stopRingingAndRingback()
                 _state.update { it.copy(phase = CallPhase.CONNECTED, warningMessage = null) }
+                syncOngoingCallForegroundService()
                 refreshProximityLock()
                 startCallMetersIfNeeded()
 
@@ -799,6 +840,11 @@ class WebRtcCallController(
     private fun triggerIceRestart(callId: String) {
         val session = peerSession ?: return
         if (makingOffer || iceRestartInFlight || localIceRestartsUsed >= MAX_ICE_RESTARTS) return
+        if (!isActiveCaller) {
+            localIceRestartsUsed += 1
+            _state.update { it.copy(phase = CallPhase.RECONNECTING, warningMessage = currentStrings().webrtcNetworkReconnecting) }
+            return
+        }
         iceRestartInFlight = true
         localIceRestartsUsed += 1
         _state.update { it.copy(phase = CallPhase.RECONNECTING) }
@@ -879,6 +925,7 @@ class WebRtcCallController(
     private fun refreshProximityLock() {
         val s = _state.value
         val activeEarCall = s.kind == CallKind.AUDIO &&
+            s.audioRoute == AudioRoute.EARPIECE &&
             !s.isSpeakerOn &&
             s.phase in ACTIVE_MINIMIZABLE_PHASES
         audioFeedback?.updateProximityScreenOff(activeEarCall)
@@ -910,13 +957,51 @@ class WebRtcCallController(
         localIceRestartsUsed = 0
         audioFocusController.abandonCallFocus()
         audioFeedback?.stopAll()
+        if (enableAudioFeedback) {
+            CallForegroundService.setEndCallHandler(null)
+            CallForegroundService.stop(appContext)
+        }
         peerSession?.dispose()
         peerSession = null
+    }
+
+    private fun syncOngoingCallForegroundService() {
+        if (!enableAudioFeedback) return
+        val s = _state.value
+        if (s.phase in ACTIVE_MINIMIZABLE_PHASES) {
+            val strings = currentStrings()
+            val statusLabel = when (s.phase) {
+                CallPhase.CONNECTED -> strings.callsStatusConnected
+                CallPhase.RECONNECTING -> strings.webrtcNetworkReconnecting
+                CallPhase.RINGING_OUTGOING -> strings.callsStatusRinging
+                else -> strings.callsStatusConnecting
+            }
+            CallForegroundService.setEndCallHandler { endCurrentCall() }
+            CallForegroundService.startOrUpdate(
+                context = appContext,
+                peerName = s.peerName,
+                isVideo = s.kind == CallKind.VIDEO,
+                statusText = statusLabel
+            )
+        }
     }
 
     private fun resetToIdle() {
         resetSessionArtifacts()
         _state.value = CallUiState()
+    }
+
+    private fun readCallSettingsSafe(): CallSettings =
+        runCatching { CallPreferences.read(appContext) }.getOrDefault(CallSettings())
+
+    private fun resolveInitialAudioRoute(kind: CallKind): AudioRoute {
+        val settings = readCallSettingsSafe()
+        return when (settings.defaultRoute) {
+            AudioRoutePreference.BLUETOOTH -> AudioRoute.BLUETOOTH
+            AudioRoutePreference.SPEAKER -> AudioRoute.SPEAKER
+            AudioRoutePreference.EARPIECE ->
+                if (kind == CallKind.VIDEO) AudioRoute.SPEAKER else AudioRoute.EARPIECE
+        }
     }
 
     private fun currentStrings(): ImiStrings =

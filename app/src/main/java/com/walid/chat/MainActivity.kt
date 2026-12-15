@@ -33,6 +33,7 @@ import com.walid.chat.core.SessionCheckResult
 import com.walid.chat.core.ThemePreferences
 import com.walid.chat.ui.AuthScreen
 import com.walid.chat.ui.IMIApp
+import com.walid.chat.ui.LocalPreviewApp
 import com.walid.chat.ui.theme.IMITheme
 import com.walid.chat.webrtc.WebRtcCallViewModel
 
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
     private var lastPushSyncedUid: String? = null
     private var pendingLaunchChatId by mutableStateOf<String?>(null)
     private var pendingLaunchCallId by mutableStateOf<String?>(null)
+    private var localPreviewActive by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -104,6 +106,15 @@ class MainActivity : ComponentActivity() {
             }
 
             syncSession(firebaseAuth, isInitialCheck = true)
+            if (firebaseAuth.currentUser == null) {
+                firebaseAuth.pendingAuthResult
+                    ?.addOnSuccessListener {
+                        syncSession(firebaseAuth, isInitialCheck = false)
+                    }
+                    ?.addOnFailureListener { err ->
+                        authNotice = err.localizedMessage
+                    }
+            }
             authListener = FirebaseAuth.AuthStateListener { current ->
                 syncSession(current, isInitialCheck = false)
             }.also { firebaseAuth.addAuthStateListener(it) }
@@ -148,22 +159,33 @@ class MainActivity : ComponentActivity() {
                         else -> authNotice
                     }
                     when {
+                        localPreviewActive && BuildConfig.DEBUG -> {
+                            callViewModel.clearSession()
+                            LocalPreviewApp(
+                                themeMode = themeMode,
+                                onThemeChange = updateTheme,
+                                selectedLanguage = selectedLanguageOverride,
+                                onLanguageChange = updateLanguageSelection,
+                                onExit = { localPreviewActive = false }
+                            )
+                        }
                         firebaseSetupError != null || auth == null -> {
                             callViewModel.clearSession()
                             AuthScreen(
                                 auth = null,
                                 setupError = firebaseSetupError,
-                                themeMode = themeMode,
-                                onThemeChange = updateTheme
+                                onEnterLocalPreview = if (BuildConfig.DEBUG) {
+                                    { localPreviewActive = true }
+                                } else {
+                                    null
+                                }
                             )
                         }
                         activeUid == null -> {
                             callViewModel.clearSession()
                             AuthScreen(
                                 auth = auth,
-                                setupError = localizedAuthNotice,
-                                themeMode = themeMode,
-                                onThemeChange = updateTheme
+                                setupError = localizedAuthNotice
                             )
                         }
                         else -> key(activeUid) {

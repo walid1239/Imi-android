@@ -74,6 +74,46 @@ jobs:
         with:
           packages: ''
 
+      # Reuse the same Android debug certificate across CI runs so Firebase
+      # OAuth SHA fingerprints do not change on every build. The keystore is
+      # kept in the Actions cache, never committed to the repository.
+      - name: Restore persistent Android debug keystore
+        id: debug_keystore_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: imi-android-debug-keystore-v1
+
+      - name: Create Android debug keystore when cache is empty
+        if: steps.debug_keystore_cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \\
+            -keystore "$HOME/.android/debug.keystore" \\
+            -storepass android \\
+            -alias androiddebugkey \\
+            -keypass android \\
+            -keyalg RSA -keysize 2048 -validity 10000 \\
+            -dname "CN=Android Debug,O=Android,C=US"
+          chmod 600 "$HOME/.android/debug.keystore"
+
+      - name: Save Android debug keystore to Actions cache
+        if: steps.debug_keystore_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: imi-android-debug-keystore-v1
+
+      - name: Report stable debug certificate fingerprints
+        run: |
+          set -euo pipefail
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -v \\
+            -keystore "$HOME/.android/debug.keystore" \\
+            -storepass android -alias androiddebugkey \\
+            | grep -E 'SHA1:|SHA256:'
+
       - name: Install Android SDK 35
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
 

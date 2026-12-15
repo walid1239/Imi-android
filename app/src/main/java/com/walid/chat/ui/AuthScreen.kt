@@ -118,7 +118,7 @@ internal fun AuthScreen(
         if (auth == null || auth.currentUser != null || !setupError.isNullOrBlank()) return@LaunchedEffect
         if (!NetworkMonitor.isOnline(context)) return@LaunchedEffect
         val activity = context.findActivity() ?: return@LaunchedEffect
-        val clientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrNull().orEmpty()
+        val clientId = googleWebClientId(context)
         if (!isValidWebClientId(context, clientId)) return@LaunchedEffect
 
         try {
@@ -347,9 +347,7 @@ internal fun AuthScreen(
                                 message = strings.authGoogleNoAccount
                                 return@OutlinedButton
                             }
-                            val clientId = runCatching {
-                                context.getString(R.string.default_web_client_id)
-                            }.getOrNull().orEmpty()
+                            val clientId = googleWebClientId(context)
                             if (!isValidWebClientId(context, clientId)) {
                                 message = strings.academyServerErrorFallback
                                 return@OutlinedButton
@@ -567,6 +565,17 @@ private suspend fun finalizeSignedInGoogleUser(
             }
         }
     }
+}
+
+private fun googleWebClientId(context: Context): String {
+    val resourceId = context.resources.getIdentifier(
+        "default_web_client_id",
+        "string",
+        context.packageName
+    )
+    return if (resourceId == 0) "" else runCatching {
+        context.getString(resourceId)
+    }.getOrDefault("")
 }
 
 private fun isValidWebClientId(context: Context, clientId: String): Boolean {

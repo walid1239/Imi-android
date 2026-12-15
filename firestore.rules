@@ -484,7 +484,16 @@ service cloud.firestore {
           && (!('replyToId' in request.resource.data)
             || (request.resource.data.type == 'text'
               && request.resource.data.replyToId is string
-              && request.resource.data.replyToId.matches('^[A-Za-z0-9_-]{1,128}
+              && request.resource.data.replyToId.size() > 0
+              && request.resource.data.replyToId.size() <= 128))
+          && (!('replyToText' in request.resource.data)
+            || (request.resource.data.type == 'text'
+              && request.resource.data.replyToText is string
+              && request.resource.data.replyToText.size() <= 500))
+          && (!('replyToSender' in request.resource.data)
+            || (request.resource.data.type == 'text'
+              && request.resource.data.replyToSender is string
+              && request.resource.data.replyToSender.size() <= 80))
           && request.resource.data.type in ['text', 'image', 'audio', 'video']
           && request.resource.data.createdAt == request.time
           && (

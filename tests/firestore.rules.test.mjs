@@ -392,6 +392,67 @@ test('conversation preview updates must reference a message created in the same 
   await assertFails(mismatchBatch.commit());
 });
 
+test('text messages accept bounded client tracking and reply metadata', async () => {
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const conversation = doc(aliceDb, 'conversations/chat-1');
+  const { writeBatch } = await import('firebase/firestore');
+
+  const validMessage = doc(aliceDb, 'conversations/chat-1/messages/reply-valid');
+  const validBatch = writeBatch(aliceDb);
+  validBatch.set(validMessage, {
+    senderUid: 'alice',
+    type: 'text',
+    text: 'هذا رد',
+    createdAt: serverTimestamp(),
+    clientMessageId: validMessage.id,
+    replyToId: 'original-message-1',
+    replyToText: 'النص الأصلي',
+    replyToSender: 'Bob'
+  });
+  validBatch.update(conversation, {
+    lastMessage: 'هذا رد',
+    lastMessageAt: serverTimestamp(),
+    lastSenderUid: 'alice',
+    lastMessageId: validMessage.id
+  });
+  await assertSucceeds(validBatch.commit());
+
+  const mismatchedId = doc(aliceDb, 'conversations/chat-1/messages/reply-bad-id');
+  const mismatchedBatch = writeBatch(aliceDb);
+  mismatchedBatch.set(mismatchedId, {
+    senderUid: 'alice',
+    type: 'text',
+    text: 'رسالة',
+    createdAt: serverTimestamp(),
+    clientMessageId: 'another-document-id'
+  });
+  mismatchedBatch.update(conversation, {
+    lastMessage: 'رسالة',
+    lastMessageAt: serverTimestamp(),
+    lastSenderUid: 'alice',
+    lastMessageId: mismatchedId.id
+  });
+  await assertFails(mismatchedBatch.commit());
+
+  const oversizedReply = doc(aliceDb, 'conversations/chat-1/messages/reply-too-long');
+  const oversizedBatch = writeBatch(aliceDb);
+  oversizedBatch.set(oversizedReply, {
+    senderUid: 'alice',
+    type: 'text',
+    text: 'رسالة',
+    createdAt: serverTimestamp(),
+    clientMessageId: oversizedReply.id,
+    replyToText: 'x'.repeat(501)
+  });
+  oversizedBatch.update(conversation, {
+    lastMessage: 'رسالة',
+    lastMessageAt: serverTimestamp(),
+    lastSenderUid: 'alice',
+    lastMessageId: oversizedReply.id
+  });
+  await assertFails(oversizedBatch.commit());
+});
+
 test('media message previews must match the real image, audio, or video message', async () => {
   const aliceDb = env.authenticatedContext('alice').firestore();
   const conversation = doc(aliceDb, 'conversations/chat-1');

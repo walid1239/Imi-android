@@ -66,7 +66,6 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthWebException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
@@ -535,7 +534,6 @@ private fun isAuthCancellation(error: Throwable?): Boolean {
     val causes = generateSequence(error) { it.cause }.toList()
     return causes.any { cause ->
         cause is GetCredentialCancellationException ||
-            cause is FirebaseAuthWebException ||
             cause.message?.contains("canceled by the user", ignoreCase = true) == true ||
             cause.message?.contains("cancelled", ignoreCase = true) == true ||
             cause.message?.contains("canceled", ignoreCase = true) == true

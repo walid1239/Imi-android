@@ -35,14 +35,14 @@ jobs:
             ZIP_PATH="imi-app.zip"
           else
             # AI Studio exports include a sortable timestamp in this filename.
-            # When several exports are present, import only the newest timestamped export.
-            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name 'imi-*-d-c-2026-*.zip' -printf '%f\n' | sort -V)
+            # Accept only the exact owner-uploaded archive; never select an older ZIP already in the repository.
+            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name 'imi-15-d-c-2026-12-13-44.zip' -printf '%f\n' | sort -V)
             if (( ${#ROOT_ZIPS[@]} == 0 )); then
               echo "::error::No imi-app.zip or timestamped AI Studio export found in the repository root."
               exit 1
             fi
             ZIP_PATH="${ROOT_ZIPS[${#ROOT_ZIPS[@]}-1]}"
-            echo "Multiple timestamped exports found; selecting newest by filename timestamp."
+            echo "Selected the exact owner-approved IMI export archive."
           fi
           echo "zip_path=${ZIP_PATH}" >> "${GITHUB_OUTPUT}"
           echo "Selected ZIP: ${ZIP_PATH}"

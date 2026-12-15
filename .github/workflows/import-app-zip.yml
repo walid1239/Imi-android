@@ -36,7 +36,7 @@ jobs:
           else
             # AI Studio exports include a sortable timestamp in this filename.
             # When several exports are present, import only the newest timestamped export.
-            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name 'imi-6-d-c-2026-*.zip' -printf '%f\n' | sort -V)
+            mapfile -t ROOT_ZIPS < <(find . -maxdepth 1 -type f -name 'imi-*-d-c-2026-*.zip' -printf '%f\n' | sort -V)
             if (( ${#ROOT_ZIPS[@]} == 0 )); then
               echo "::error::No imi-app.zip or timestamped AI Studio export found in the repository root."
               exit 1
@@ -82,6 +82,9 @@ jobs:
           PY
           unzip -q "${GITHUB_WORKSPACE}/${ZIP_PATH}" -d "${TMP_DIR}"
           test -d "${TMP_DIR}/app" || { echo "::error::Archive root must contain app/"; exit 1; }
+          # Firebase Android client configuration is injected from GitHub Actions secrets
+          # by android-build.yml; never import the copy bundled in an exported ZIP.
+          rm -f -- "${TMP_DIR}/app/google-services.json"
 
       - name: Validate app contents and security
         id: validate
@@ -145,7 +148,11 @@ jobs:
                 ", ".join(forbidden_files) if forbidden_files else "none found")
 
           secret_hits = []
-          allowed_dummy = "AIzaSyDummyKeyForRobolectricTestOnly"
+          allowed_dummies = [
+              "AIzaSyDummyKeyForRobolectricTestOnly",
+              "AIzaSyDummyKeyForAcademyApiTest",
+              "AIzaSyDummyKeyForVoicePipelineTest",
+          ]
           secret_patterns = [
               ("AIza API key", re.compile(r"AIza")),
               ("private key marker", re.compile(r"BEGIN PRIVATE KEY")),
@@ -155,7 +162,9 @@ jobs:
           for path in files:
               data = path.read_bytes()
               text = data.decode("utf-8", errors="ignore")
-              text_without_dummy = text.replace(allowed_dummy, "")
+              text_without_dummy = text
+              for dummy in allowed_dummies:
+                  text_without_dummy = text_without_dummy.replace(dummy, "")
               for label, pattern in secret_patterns:
                   if pattern.search(text_without_dummy):
                       secret_hits.append(f"{path.relative_to(app)} ({label})")

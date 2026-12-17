@@ -49,10 +49,17 @@ jobs:
         id: firebase_config
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+          config="${GOOGLE_SERVICES_JSON_BASE64:-$GOOGLE_SERVICES_JSON}"
+          if [ -n "$config" ]; then
             mkdir -p app
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+            umask 077
+            if printf '%s' "$config" | jq -e 'type == "object"' >/dev/null 2>&1; then
+              printf '%s' "$config" > app/google-services.json
+            else
+              printf '%s' "$config" | base64 --decode > app/google-services.json
+            fi
             test -s app/google-services.json
             jq -e '
               .project_info.project_id == "imi-indroid"
@@ -63,7 +70,7 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not configured. Build and tests may run, but no APK release artifact will be published."
+            echo "::warning::Neither GOOGLE_SERVICES_JSON_BASE64 nor GOOGLE_SERVICES_JSON is configured. Build and tests may run, but no APK release artifact will be published."
           fi
 
       - name: Run unit tests and assemble debug APK

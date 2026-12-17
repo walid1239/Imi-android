@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -52,10 +54,13 @@ private fun EmailGate(auth: FirebaseAuth) {
         }
     }
     if (ready) {
-        IMIApp(cloudSessionMessage = "متصل • البريد الإلكتروني موثق")
+        Column(Modifier.fillMaxSize()) {
+            TextButton(onClick = { auth.signOut(); ready = false; password = ""; message = "" }) { Text("تسجيل الخروج") }
+            Box(Modifier.weight(1f)) { IMIApp(cloudSessionMessage = "متصل • البريد الإلكتروني موثق") }
+        }
         return
     }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("حساب IMI", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(email, { email = it }, label = { Text("البريد الإلكتروني") }, singleLine = true, enabled = !busy)
         OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = !busy)
@@ -80,8 +85,10 @@ private fun EmailGate(auth: FirebaseAuth) {
         TextButton(enabled = !busy, onClick = { perform {
             val user = auth.currentUser ?: error("سجل الدخول أولاً")
             user.reload().await()
-            ready = auth.currentUser?.let { !it.isAnonymous && it.isEmailVerified } == true
-            if (ready) auth.currentUser?.getIdToken(true)?.await()
+            val verified = auth.currentUser?.let { !it.isAnonymous && it.isEmailVerified } == true
+            if (verified) auth.currentUser?.getIdToken(true)?.await()
+            ready = verified
+            if (ready) message = ""
             else message = "لم يتم تأكيد البريد بعد."
         } }) { Text("تحقق من تأكيد البريد") }
         TextButton(enabled = !busy && auth.currentUser?.isAnonymous == false, onClick = { perform {

@@ -5,19 +5,18 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.tasks.await
 
-/**
- * Anonymous Firebase Auth gives each installation a real Firebase UID without OTP.
- * It does not verify a phone number or provide account recovery after app data loss.
- */
+/** Requires a verified email account. */
 class FirebaseSessionRepository(
     private val auth: FirebaseAuth
 ) {
     suspend fun ensureSignedIn(): Result<String> = runCatching {
-        auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid
-            ?: error("تعذر إنشاء جلسة IMI السحابية")
+        val user = auth.currentUser ?: error("سجل الدخول أولاً")
+        user.reload().await()
+        check(!user.isAnonymous && user.isEmailVerified) { "يجب تأكيد البريد الإلكتروني" }
+        user.uid
     }
 
-    fun currentUid(): String? = auth.currentUser?.uid
+    fun currentUid(): String? = auth.currentUser?.takeIf { !it.isAnonymous && it.isEmailVerified }?.uid
 
     companion object {
         fun create(context: Context): FirebaseSessionRepository {

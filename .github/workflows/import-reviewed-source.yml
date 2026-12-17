@@ -1,0 +1,39 @@
+name: Import reviewed IMI source
+on:
+  push:
+    branches: [review-dec-17-2026]
+    paths: ['.github/workflows/import-reviewed-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/review-dec-17-2026'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract reviewed source
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, re
+          z=zipfile.ZipFile('imi-17-d-c-2026-15-53-25.zip')
+          roots={'app','web','functions','docs','public','scripts','infra','gradle','data','tests'}
+          top={'.env.example','.firebaserc','.gitignore','FIREBASE_ANDROID_SETUP.md','FIREBASE_SECURITY.md','PROJECT_FILES.md','README.md','build.gradle.kts','firebase-blueprint.json','firebase.json','firestore.indexes.json','firestore.rules','firestore.test.js','gradle.properties','gradlew','package-lock.json','package.json','settings.gradle.kts','storage.rules'}
+          for i in z.infolist():
+              p=pathlib.PurePosixPath(i.filename)
+              if i.is_dir() or p.is_absolute() or '..' in p.parts: continue
+              if p.parts[0] not in roots and str(p) not in top: continue
+              if any(x in {'.git','node_modules','.next','build'} for x in p.parts) or p.name.endswith(('.patch','.tsbuildinfo','.jks','.keystore','.pem')) or p.name=='google-services.json' or (p.name.startswith('.env') and p.name!='.env.example'): continue
+              d=z.read(i)
+              if re.search(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|AIza[0-9A-Za-z_-]{35}',d): raise RuntimeError('Potential secret: '+str(p))
+              out=pathlib.Path(p)
+              out.parent.mkdir(parents=True,exist_ok=True)
+              out.write_bytes(d)
+          PY
+          chmod +x gradlew
+          git add -- app web functions docs public scripts infra gradle data tests .env.example .firebaserc .gitignore FIREBASE_ANDROID_SETUP.md FIREBASE_SECURITY.md PROJECT_FILES.md README.md build.gradle.kts firebase-blueprint.json firebase.json firestore.indexes.json firestore.rules firestore.test.js gradle.properties gradlew package-lock.json package.json settings.gradle.kts storage.rules
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet || git commit -m 'Import reviewed IMI source files'
+          git push origin HEAD:review-dec-17-2026

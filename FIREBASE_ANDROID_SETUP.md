@@ -19,7 +19,7 @@
 app/google-services.json
 ```
 
-لا ترفع الملف إلى GitHub العام. لا يحتوي ملف إعداد Android عادةً على مفتاح Admin، لكنه يعرّف التطبيق ومشروع Firebase. أصبح Gradle يفعّل Google Services تلقائياً عند وجود الملف. ولتفعيل Firebase في بناء GitHub Actions، أضف GitHub Actions secret باسم `GOOGLE_SERVICES_JSON_BASE64` وقيمته محتوى الملف بعد ترميزه Base64 (على جهازك نفّذ `base64 -w 0 google-services.json`). يقرأ workflow السر وينشئ `app/google-services.json` مؤقتاً أثناء البناء. إذا لم تضف السر، يستمر البناء لكن التطبيق لن يتصل بمشروع Firebase.
+لا ترفع الملف إلى GitHub العام. لا يحتوي ملف إعداد Android عادةً على مفتاح Admin، لكنه يعرّف التطبيق ومشروع Firebase. أصبح Gradle يفعّل Google Services تلقائياً عند وجود الملف. ولتفعيل Firebase في بناء GitHub Actions، أضف GitHub Actions secret باسم `GOOGLE_SERVICES_JSON_BASE64` وقيمته محتوى الملف بعد ترميزه Base64 (على جهازك نفّذ `base64 -w 0 google-services.json`). يدعم workflow أيضاً السر `GOOGLE_SERVICES_JSON` بصيغة JSON مباشرة، ويقبل JSON أو Base64 في السر الأول مع إعطائه الأولوية. يقرأ workflow السر وينشئ `app/google-services.json` مؤقتاً أثناء البناء. إذا لم تضف السر، يستمر البناء لكن التطبيق لن يتصل بمشروع Firebase.
 
 ## حالة تسجيل الدخول وقرار WhatsApp OTP
 
@@ -36,4 +36,5 @@ app/google-services.json
 - لا تعتبر نجاح بناء APK دليلاً على اتصال Firebase؛ يجب أن يحتوي البناء على إعداد التطبيق الصحيح وأن ينجح اختبار تسجيل الدخول من جهاز فعلي.
 - قبل الإنتاج، أكمل خادم WhatsApp OTP وFirebase Custom Token واختبر تدفق التسجيل والاستعادة على جهازين.
 - لا تنشر قواعد Firebase إلى الإنتاج قبل اختبارها على المشروع الصحيح ومراجعة مخطط الصداقة.
-- بعد توفير إعداد التطبيق، أضف Google Services Gradle plugin وشغّل التطبيق على جهازين لاختبار UID والمحادثات بينهما.
+- يتم تفعيل Google Services Gradle plugin تلقائياً عند وجود الإعداد. شغّل التطبيق على جهازين لاختبار UID والمحادثات بينهما.
+- لا تعتمد APK من نوع Debug كإصدار إنتاج. يتطلب توقيع Release توفير `IMI_KEYSTORE_PATH` و`IMI_KEYSTORE_PASSWORD` و`IMI_KEY_ALIAS` و`IMI_KEY_PASSWORD` في بيئة بناء موثوقة، دون حفظ قيمها في المستودع.

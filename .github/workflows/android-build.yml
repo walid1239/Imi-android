@@ -87,7 +87,35 @@ jobs:
 
       - name: Verify release compilation
         if: steps.firebase_config.outputs.configured == 'true'
-        run: gradle --no-daemon assembleRelease
+        env:
+          IMI_KEYSTORE_BASE64: ${{ secrets.IMI_KEYSTORE_BASE64 }}
+          IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}
+          IMI_KEY_ALIAS: ${{ secrets.IMI_KEY_ALIAS }}
+          IMI_KEY_PASSWORD: ${{ secrets.IMI_KEY_PASSWORD }}
+        run: |
+          if [ -n "$IMI_KEYSTORE_BASE64" ]; then
+            umask 077
+            export IMI_KEYSTORE_PATH="$RUNNER_TEMP/imi-release.jks"
+            trap 'rm -f "$IMI_KEYSTORE_PATH"' EXIT
+            printf '%s' "$IMI_KEYSTORE_BASE64" | base64 --decode > "$IMI_KEYSTORE_PATH"
+            : "${IMI_KEYSTORE_PASSWORD:?Missing signing password}"
+            : "${IMI_KEY_ALIAS:?Missing signing alias}"
+            : "${IMI_KEY_PASSWORD:?Missing key password}"
+            gradle --no-daemon assembleRelease
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+            echo "IMI_SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            gradle --no-daemon assembleRelease
+          fi
+
+      - name: Upload verified signed release
+        if: env.IMI_SIGNED_RELEASE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMI-signed-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
 
   security-rules:
     name: Firebase security rules tests

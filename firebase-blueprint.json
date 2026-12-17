@@ -1,0 +1,432 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user private profile and role record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "city": { "type": "string" },
+        "bio": { "type": "string" },
+        "languages": { "type": "array" },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "isTeacher": { "type": "boolean" },
+        "photoPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "displayName", "city", "bio", "languages", "role", "isTeacher", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII searchable directory profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "city": { "type": "string" },
+        "listed": { "type": "boolean" },
+        "photoPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "displayName", "city", "listed", "createdAt", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Pending, accepted, or rejected friend invitation.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["fromUid", "toUid", "status", "createdAt", "updatedAt"]
+    },
+    "FriendEdge": {
+      "title": "FriendEdge",
+      "description": "Mutual accepted friendship edge under user subcollection.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "requestId": { "type": "string" },
+        "status": { "type": "string", "enum": ["accepted"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["friendUid", "requestId", "status", "createdAt", "updatedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User block record owned by blocking user.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["blockedUid", "createdAt"]
+    },
+    "StatusPost": {
+      "title": "StatusPost",
+      "description": "28-hour ephemeral status visible to owner and listed accepted friends.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "text": { "type": "string" },
+        "mediaPath": { "type": "string" },
+        "viewerUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "text", "viewerUids", "createdAt", "expiresAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User notification record with client read acknowledgment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string" },
+        "readAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "body", "type", "createdAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Course enrollment progress.",
+      "type": "object",
+      "properties": {
+        "progressPercent": { "type": "integer" },
+        "completedLessons": { "type": "integer" }
+      },
+      "required": ["progressPercent", "completedLessons"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct or group chat metadata.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["direct", "group"] },
+        "name": { "type": "string" },
+        "participants": { "type": "array" },
+        "admins": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "lastMessage": { "type": "string" },
+        "lastMessageId": { "type": "string" },
+        "lastSenderUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "lastMessageAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["type", "participants", "admins", "status", "lastMessage", "lastMessageId", "lastSenderUid", "createdAt", "lastMessageAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message document inside a conversation.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "image", "audio", "video"] },
+        "text": { "type": "string" },
+        "mediaPath": { "type": "string" },
+        "contentType": { "type": "string" },
+        "fileName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["senderUid", "type", "text", "createdAt"]
+    },
+    "PresenceSignal": {
+      "title": "PresenceSignal",
+      "description": "Participant online heartbeat inside a conversation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "isOnline", "lastSeenAt", "updatedAt"]
+    },
+    "TypingSignal": {
+      "title": "TypingSignal",
+      "description": "Participant typing indicator inside a conversation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "isTyping": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "isTyping", "updatedAt"]
+    },
+    "DeliveryReceipt": {
+      "title": "DeliveryReceipt",
+      "description": "Per-user latest delivered message pointer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "lastDeliveredAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "lastDeliveredMessageId": { "type": "string" }
+      },
+      "required": ["uid", "lastDeliveredAt", "lastDeliveredMessageId"]
+    },
+    "ReadReceipt": {
+      "title": "ReadReceipt",
+      "description": "Per-user latest read message pointer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "lastReadAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "lastReadMessageId": { "type": "string" }
+      },
+      "required": ["uid", "lastReadAt", "lastReadMessageId"]
+    },
+    "Reel": {
+      "title": "Reel",
+      "description": "Educational or social short video reel.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "caption": { "type": "string" },
+        "contentType": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["ownerUid", "caption", "contentType", "storagePath", "status", "likesCount", "commentsCount", "durationSec", "createdAt", "updatedAt"]
+    },
+    "TeacherApplication": {
+      "title": "TeacherApplication",
+      "description": "Teacher verification application submitted by a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "proofUrl": { "type": "string" },
+        "subjectIds": { "type": "array" },
+        "levelIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "fullName", "proofUrl", "subjectIds", "levelIds", "status", "reviewNote", "createdAt", "updatedAt"]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Public directory profile for verified teachers.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "headline": { "type": "string" },
+        "bio": { "type": "string" },
+        "subjectIds": { "type": "array" },
+        "levelIds": { "type": "array" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "displayName", "headline", "bio", "subjectIds", "levelIds", "published", "createdAt", "updatedAt"]
+    },
+    "CurriculumNode": {
+      "title": "CurriculumNode",
+      "description": "Academic hierarchy node (level, track, subject, unit).",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string" },
+        "type": { "type": "string", "enum": ["level", "track", "subject", "unit"] },
+        "nameAr": { "type": "string" },
+        "nameFr": { "type": "string" },
+        "language": { "type": "string" },
+        "order": { "type": "integer" },
+        "status": { "type": "string" },
+        "needsReview": { "type": "boolean" }
+      },
+      "required": ["type", "nameAr", "order", "status"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Published academy course.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subject": { "type": "string" },
+        "level": { "type": "string" },
+        "lessonsCount": { "type": "integer" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["title", "published"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Lesson inside an academy course.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "documentUrl": { "type": "string" },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["title", "order", "published"]
+    },
+    "TeacherContent": {
+      "title": "TeacherContent",
+      "description": "Published educational item authored by a teacher.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "subjectNodeId": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "kind": { "type": "string" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["title", "ownerUid", "published"]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "description": "Scheduled or live teacher broadcast session.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "live", "ended"] },
+        "subject": { "type": "string" }
+      },
+      "required": ["title", "teacherUid", "status"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "Voice/video call log entry between caller and callee.",
+      "type": "object",
+      "properties": {
+        "callerUid": { "type": "string" },
+        "calleeUid": { "type": "string" },
+        "mode": { "type": "string", "enum": ["audio", "video"] },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["callerUid", "calleeUid", "mode", "status", "createdAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed administrator role marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Server-provisioned admin role lookup table."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account and role state."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public directory entries for user search and chat titles."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend invitations between users."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendEdge" },
+      "description": "Accepted friendships scoped to user."
+    },
+    "/users/{userId}/blockedUsers/{blockedUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Blocked user records scoped to owner."
+    },
+    "/users/{userId}/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusPost" },
+      "description": "28-hour statuses scoped to owner and viewer allowlist."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User notifications."
+    },
+    "/users/{userId}/enrollments/{courseId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "User course enrollments."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Direct and group conversations."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a conversation."
+    },
+    "/conversations/{conversationId}/presence/{userId}": {
+      "schema": { "$ref": "#/entities/PresenceSignal" },
+      "description": "Online presence indicator inside a conversation."
+    },
+    "/conversations/{conversationId}/typing/{userId}": {
+      "schema": { "$ref": "#/entities/TypingSignal" },
+      "description": "Typing status inside a conversation."
+    },
+    "/conversations/{conversationId}/deliveryReceipts/{userId}": {
+      "schema": { "$ref": "#/entities/DeliveryReceipt" },
+      "description": "Delivery receipt watermark inside a conversation."
+    },
+    "/conversations/{conversationId}/readReceipts/{userId}": {
+      "schema": { "$ref": "#/entities/ReadReceipt" },
+      "description": "Read receipt watermark inside a conversation."
+    },
+    "/reels/{reelId}": {
+      "schema": { "$ref": "#/entities/Reel" },
+      "description": "Short video reels feed."
+    },
+    "/teacherApplications/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherApplication" },
+      "description": "Teacher accreditation applications."
+    },
+    "/teacherProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Published teacher profiles."
+    },
+    "/curriculumNodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/CurriculumNode" },
+      "description": "Academy curriculum tree nodes."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Academy courses."
+    },
+    "/courses/{courseId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Course lessons."
+    },
+    "/teacherContent/{contentId}": {
+      "schema": { "$ref": "#/entities/TeacherContent" },
+      "description": "Published teacher educational content."
+    },
+    "/teacherLiveSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LiveSession" },
+      "description": "Scheduled and live teacher sessions."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallRecord" },
+      "description": "Call history entries."
+    }
+  }
+}

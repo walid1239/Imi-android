@@ -1,8 +1,12 @@
 package com.walid.chat.data.repository
 
+import android.net.Uri
+import androidx.paging.PagingData
 import com.walid.chat.data.model.Chat
 import com.walid.chat.data.model.ChatMessage
+import com.walid.chat.data.model.ConversationSignals
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Contract for the chat data source. Implementations must not silently fall back
@@ -10,6 +14,43 @@ import kotlinx.coroutines.flow.Flow
  */
 interface ChatRepository {
     suspend fun getChats(): Result<List<Chat>>
+    fun observeChats(): Flow<Result<List<Chat>>>
     fun observeMessages(chatId: String): Flow<Result<List<ChatMessage>>>
+    fun pagedMessages(chatId: String): Flow<PagingData<ChatMessage>> = emptyFlow()
+    fun observeConversationSignals(chatId: String, otherUid: String?): Flow<ConversationSignals>
+    suspend fun loadOlderMessages(chatId: String, before: ChatMessage): Result<List<ChatMessage>>
     suspend fun sendMessage(chatId: String, text: String): Result<Unit>
+    suspend fun sendMessageWithClientTracking(
+        chatId: String,
+        text: String,
+        clientMessageId: String,
+        replyToId: String? = null,
+        replyToText: String? = null,
+        replyToSender: String? = null
+    ): Result<Unit>
+    suspend fun sendMediaMessage(
+        chatId: String,
+        uri: Uri,
+        contentType: String,
+        fileName: String,
+        sizeBytes: Long,
+        caption: String = ""
+    ): Result<Unit>
+    suspend fun sendVoiceNote(
+        chatId: String,
+        file: java.io.File,
+        durationSeconds: Int,
+        clientMessageId: String = ""
+    ): Result<Unit>
+    suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit>
+    suspend fun markMessageDelivered(chatId: String, messageId: String): Result<Unit>
+    suspend fun markConversationRead(chatId: String, messageId: String): Result<Unit>
+    suspend fun getMediaDownloadUrl(storagePath: String): Result<String>
+    suspend fun setTyping(chatId: String, typing: Boolean): Result<Unit>
+    suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit>
+    suspend fun removeGroupParticipant(chatId: String, targetUid: String? = null): Result<Unit> =
+        Result.failure(UnsupportedOperationException("إزالة عضو المجموعة غير مدعومة في هذا المزود."))
+    suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String>
+    suspend fun editMessage(chatId: String, messageId: String, newText: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("تعديل الرسائل غير مدعوم في هذا المزود."))
 }

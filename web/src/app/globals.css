@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --surface-raised: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #475569;
+  --primary: #3d6bff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #07090f;
+  --surface: #111626;
+  --surface-raised: #18213a;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f5f7ff;
+  --muted: #9aa5bd;
+  --primary: #3d6bff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top right, #eff6ff 0, transparent 48%), var(--background);
+  color: var(--text);
+  font-family: 'Cairo', 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+}
+
+:root[data-theme='dark'] body {
+  background: radial-gradient(ellipse at top right, #172554 0, transparent 42%), var(--background);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* White-first surface/text adaptation across all IMI web pages and panels */
+:root[data-theme='light'] .bg-slate-950,
+:root[data-theme='light'] .bg-slate-950\/95,
+:root[data-theme='light'] .bg-slate-950\/80,
+:root[data-theme='light'] .bg-slate-950\/60,
+:root[data-theme='light'] .bg-slate-950\/50 {
+  background-color: #ffffff;
+}
+
+:root[data-theme='light'] .bg-slate-900,
+:root[data-theme='light'] .bg-slate-900\/80,
+:root[data-theme='light'] .bg-slate-900\/70,
+:root[data-theme='light'] .bg-slate-900\/60,
+:root[data-theme='light'] .bg-white\/\[\.035\],
+:root[data-theme='light'] .bg-white\/5 {
+  background-color: #f8fafc;
+}
+
+:root[data-theme='light'] .bg-white\/10,
+:root[data-theme='light'] .bg-black\/20 {
+  background-color: #f1f5f9;
+}
+
+:root[data-theme='light'] .border-white\/10,
+:root[data-theme='light'] .border-white\/15,
+:root[data-theme='light'] .border-white\/20 {
+  border-color: #e2e8f0;
+}
+
+:root[data-theme='light'] .text-slate-100,
+:root[data-theme='light'] .text-slate-200,
+:root[data-theme='light'] .text-slate-300 {
+  color: #1e293b;
+}
+
+:root[data-theme='light'] .text-slate-400,
+:root[data-theme='light'] .text-slate-500 {
+  color: #475569;
+}
+
+:root[data-theme='light'] .text-blue-200,
+:root[data-theme='light'] .text-blue-300,
+:root[data-theme='light'] .text-blue-400 {
+  color: #2563eb;
+}
+
+:root[data-theme='light'] .text-violet-200 {
+  color: #6d28d9;
+}
+
+:root[data-theme='light'] .text-amber-200 {
+  color: #92400e;
+}
+
+:root[data-theme='light'] .text-emerald-200 {
+  color: #065f46;
+}
+
+:root[data-theme='light'] .text-red-200,
+:root[data-theme='light'] .text-rose-300 {
+  color: #b91c1c;
+}
+
+:root[data-theme='light'] .hover\:bg-white\/10:hover,
+:root[data-theme='light'] .hover\:bg-white\/5:hover {
+  background-color: #eef2ff;
+}
+
+:root[data-theme='light'] .bg-blue-600 {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme='light'] input,
+:root[data-theme='light'] textarea,
+:root[data-theme='light'] select {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}

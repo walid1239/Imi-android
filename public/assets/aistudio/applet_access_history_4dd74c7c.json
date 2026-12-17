@@ -1,0 +1,38 @@
+{
+  "applets": [{
+    "lastAccessTime": "2026-12-04T09:08:34.072256Z",
+    "firstAccessTime": "2026-11-23T19:36:34.758464Z",
+    "source": {
+      "sourceType": "SPANNER",
+      "spanner": {
+        "id": "cae6251c-74ed-4bce-ad1c-ce40e6cc3825"
+      }
+    },
+    "name": "IMI",
+    "description": "تطبيق اجتماعي وتعليمي متكامل يجمع بين المحادثات والحالات والأكاديمية",
+    "runtimeType": 2
+  }, {
+    "lastAccessTime": "2026-11-22T08:25:08.508071Z",
+    "firstAccessTime": "2026-08-06T22:29:44.180326Z",
+    "source": {
+      "sourceType": "SPANNER",
+      "spanner": {
+        "id": "0137a133-20bb-4c62-8c25-f9122bbc821e"
+      }
+    },
+    "name": "imi",
+    "description": "A simple messaging app based on phone number registration.",
+    "runtimeType": 1
+  }, {
+    "lastAccessTime": "2026-11-07T20:02:57.353125Z",
+    "firstAccessTime": "2026-08-08T23:39:44.823985Z",
+    "source": {
+      "sourceType": "SPANNER",
+      "spanner": {
+        "id": "cfc18399-7117-49df-9d2a-e4504f0dd974"
+      }
+    },
+    "name": "Remix imi",
+    "description": "A simple messaging app based on phone number registration."
+  }]
+}

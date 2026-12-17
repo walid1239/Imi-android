@@ -1,0 +1,948 @@
+{
+  "collection": "level-2bac",
+  "level": "الثانية بكالوريا (علوم)",
+  "levelOrder": 6,
+  "subjects": [
+    "الرياضيات",
+    "الفيزياء والكيمياء",
+    "علوم الحياة والأرض"
+  ],
+  "count": 21,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u01-l01",
+      "unit": "النهايات والاتصال",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "النهايات والاتصال",
+      "objectives": [
+        "فهم: النهايات والاتصال"
+      ],
+      "explanation": "دالة f متصلة عند a إذا كانت lim f(x)=f(a). مبرهنة القيم الوسيطة: إذا كانت f متصلة على [a,b] و f(a)·f(b)<0 فللمعادلة f(x)=0 حل في ]a,b[.",
+      "examples": [
+        "f(x)=x³+x−1: f(0)=−1 و f(1)=1 إذن للمعادلة حل في ]0,1[."
+      ],
+      "exercises": [
+        {
+          "question": "احسب lim (2x²+1)/(x²−3) عند +∞.",
+          "answer": "2"
+        }
+      ],
+      "summary": "دالة f متصلة عند a إذا كانت lim f(x)=f(a).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Limites et continuité",
+        "explanation": "f est continue en a si lim f(x)=f(a). Théorème des valeurs intermédiaires : si f est continue sur [a,b] et f(a)·f(b)<0, l'équation f(x)=0 a une solution dans ]a,b[.",
+        "examples": [
+          "f(x)=x³+x−1 : f(0)=−1 et f(1)=1 donc l'équation a une solution dans ]0,1[."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule lim (2x²+1)/(x²−3) en +∞.",
+            "answer": "2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u02-l01",
+      "unit": "الاشتقاق",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الاشتقاق",
+      "objectives": [
+        "فهم: الاشتقاق"
+      ],
+      "explanation": "(xⁿ)'=n·xⁿ⁻¹. (uⁿ)'=n·u'·uⁿ⁻¹. (u·v)'=u'v+uv'.",
+      "examples": [
+        "f(x)=(3x+1)² ⇒ f'(x)=6(3x+1)."
+      ],
+      "exercises": [
+        {
+          "question": "اشتق (x²+1)³.",
+          "answer": "6x(x²+1)²"
+        }
+      ],
+      "summary": "(xⁿ)'=n·xⁿ⁻¹.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Dérivation",
+        "explanation": "(xⁿ)'=n·xⁿ⁻¹. (uⁿ)'=n·u'·uⁿ⁻¹. (u·v)'=u'v+uv'.",
+        "examples": [
+          "f(x)=(3x+1)² ⇒ f'(x)=6(3x+1)."
+        ],
+        "exercises": [
+          {
+            "question": "Dérive (x²+1)³.",
+            "answer": "6x(x²+1)²"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u03-l01",
+      "unit": "دراسة الدوال وتمثيلها المبياني",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "دراسة الدوال وتمثيلها المبياني",
+      "objectives": [
+        "فهم: دراسة الدوال وتمثيلها المبياني"
+      ],
+      "explanation": "إذا كانت lim f(x)=ℓ عند ∞ فالمستقيم y=ℓ مقارب أفقي. وإذا كانت lim f(x)=∞ عند a فالمستقيم x=a مقارب عمودي.",
+      "examples": [
+        "f(x)=(2x+1)/(x−1): المقاربان x=1 و y=2."
+      ],
+      "exercises": [
+        {
+          "question": "حدد مقاربي f(x)=1/(x+2).",
+          "answer": "x=−2 و y=0"
+        }
+      ],
+      "summary": "إذا كانت lim f(x)=ℓ عند ∞ فالمستقيم y=ℓ مقارب أفقي.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Étude de fonctions et représentation graphique",
+        "explanation": "Si lim f(x)=ℓ en ∞, la droite y=ℓ est asymptote horizontale. Si lim f(x)=∞ en a, la droite x=a est asymptote verticale.",
+        "examples": [
+          "f(x)=(2x+1)/(x−1) : asymptotes x=1 et y=2."
+        ],
+        "exercises": [
+          {
+            "question": "Détermine les asymptotes de f(x)=1/(x+2).",
+            "answer": "x=−2 و y=0"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u04-l01",
+      "unit": "الدوال الأصلية",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الدوال الأصلية",
+      "objectives": [
+        "فهم: الدوال الأصلية"
+      ],
+      "explanation": "F دالة أصلية لـ f إذا F'=f. دالة أصلية لـ xⁿ هي xⁿ⁺¹/(n+1)، ولـ 1/x هي ln|x|، ولـ eˣ هي eˣ.",
+      "examples": [
+        "دالة أصلية لـ x² هي x³/3."
+      ],
+      "exercises": [
+        {
+          "question": "أوجد الدالة الأصلية لـ 2x+3 التي تنعدم قيمتها 1 عند 0.",
+          "answer": "F(x)=x²+3x+1"
+        }
+      ],
+      "summary": "F دالة أصلية لـ f إذا F'=f.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Primitives",
+        "explanation": "F est une primitive de f si F'=f. Une primitive de xⁿ est xⁿ⁺¹/(n+1), de 1/x est ln|x|, de eˣ est eˣ.",
+        "examples": [
+          "Une primitive de x² est x³/3."
+        ],
+        "exercises": [
+          {
+            "question": "Trouve la primitive de 2x+3 qui vaut 1 en 0.",
+            "answer": "F(x)=x²+3x+1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u05-l01",
+      "unit": "المتتاليات العددية",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "المتتاليات العددية",
+      "objectives": [
+        "فهم: المتتاليات العددية"
+      ],
+      "explanation": "إذا كان |q|<1 فإن lim qⁿ=0. متتالية هندسية أساسها q: uₙ=u₀qⁿ.",
+      "examples": [
+        "uₙ=(1/2)ⁿ ⇒ lim uₙ=0."
+      ],
+      "exercises": [
+        {
+          "question": "احسب lim (2/3)ⁿ.",
+          "answer": "0"
+        }
+      ],
+      "summary": "إذا كان |q|<1 فإن lim qⁿ=0.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Suites numériques",
+        "explanation": "Si |q|<1, lim qⁿ=0. Suite géométrique de raison q : uₙ=u₀qⁿ.",
+        "examples": [
+          "uₙ=(1/2)ⁿ ⇒ lim uₙ=0."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule lim (2/3)ⁿ.",
+            "answer": "0"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u06-l01",
+      "unit": "الدوال اللوغاريتمية",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "الدوال اللوغاريتمية",
+      "objectives": [
+        "فهم: الدوال اللوغاريتمية"
+      ],
+      "explanation": "ln(ab)=ln a+ln b ، ln(aⁿ)=n·ln a ، ln e=1 ، (ln x)'=1/x.",
+      "examples": [
+        "ln 8=3 ln 2."
+      ],
+      "exercises": [
+        {
+          "question": "حل ln x=1.",
+          "answer": "x=e"
+        }
+      ],
+      "summary": "ln(ab)=ln a+ln b ، ln(aⁿ)=n·ln a ، ln e=1 ، (ln x)'=1/x.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Fonctions logarithmes",
+        "explanation": "ln(ab)=ln a+ln b, ln(aⁿ)=n·ln a, ln e=1, (ln x)'=1/x.",
+        "examples": [
+          "ln 8=3 ln 2."
+        ],
+        "exercises": [
+          {
+            "question": "Résous ln x=1.",
+            "answer": "x=e"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u07-l01",
+      "unit": "الأعداد العقدية",
+      "unitOrder": 7,
+      "order": 1,
+      "title": "الأعداد العقدية",
+      "objectives": [
+        "فهم: الأعداد العقدية"
+      ],
+      "explanation": "z=r(cosθ+i sinθ) حيث r=|z| وθ عمدة z.",
+      "examples": [
+        "1+i=√2(cos π/4+i sin π/4)."
+      ],
+      "exercises": [
+        {
+          "question": "احسب |1+i√3| وعمدته.",
+          "answer": "المعيار 2 والعمدة π/3"
+        }
+      ],
+      "summary": "z=r(cosθ+i sinθ) حيث r=|z| وθ عمدة z.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Nombres complexes",
+        "explanation": "z=r(cosθ+i sinθ) où r=|z| et θ est un argument de z.",
+        "examples": [
+          "1+i=√2(cos π/4+i sin π/4)."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule |1+i√3| et son argument.",
+            "answer": "المعيار 2 والعمدة π/3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u08-l01",
+      "unit": "الدوال الأسية",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "الدوال الأسية",
+      "objectives": [
+        "فهم: الدوال الأسية"
+      ],
+      "explanation": "(eˣ)'=eˣ ، eᵃ⁺ᵇ=eᵃ·eᵇ ، e^(ln a)=a لكل a>0.",
+      "examples": [
+        "e^(ln 3)=3."
+      ],
+      "exercises": [
+        {
+          "question": "حل eˣ=e².",
+          "answer": "x=2"
+        }
+      ],
+      "summary": "(eˣ)'=eˣ ، eᵃ⁺ᵇ=eᵃ·eᵇ ، e^(ln a)=a لكل a>0.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Fonctions exponentielles",
+        "explanation": "(eˣ)'=eˣ, eᵃ⁺ᵇ=eᵃ·eᵇ, e^(ln a)=a pour a>0.",
+        "examples": [
+          "e^(ln 3)=3."
+        ],
+        "exercises": [
+          {
+            "question": "Résous eˣ=e².",
+            "answer": "x=2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u09-l01",
+      "unit": "المعادلات التفاضلية",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "المعادلات التفاضلية",
+      "objectives": [
+        "فهم: المعادلات التفاضلية"
+      ],
+      "explanation": "حلول y'=ay هي Ceᵃˣ. حلول y''+ω²y=0 هي A cos ωx+B sin ωx.",
+      "examples": [
+        "y''+4y=0 ⇒ y=A cos 2x+B sin 2x."
+      ],
+      "exercises": [
+        {
+          "question": "حل y'=3y مع y(0)=2.",
+          "answer": "y=2e^(3x)"
+        }
+      ],
+      "summary": "حلول y'=ay هي Ceᵃˣ.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Équations différentielles",
+        "explanation": "Les solutions de y'=ay sont Ceᵃˣ. Celles de y''+ω²y=0 sont A cos ωx+B sin ωx.",
+        "examples": [
+          "y''+4y=0 ⇒ y=A cos 2x+B sin 2x."
+        ],
+        "exercises": [
+          {
+            "question": "Résous y'=3y avec y(0)=2.",
+            "answer": "y=2e^(3x)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u10-l01",
+      "unit": "التكامل",
+      "unitOrder": 10,
+      "order": 1,
+      "title": "التكامل",
+      "objectives": [
+        "فهم: التكامل"
+      ],
+      "explanation": "∫ₐᵇ f=F(b)−F(a). التكامل بالأجزاء: ∫u v'=[u v]−∫u' v.",
+      "examples": [
+        "∫₁ᵉ ln x dx=[x ln x−x]₁ᵉ=1."
+      ],
+      "exercises": [
+        {
+          "question": "احسب ∫₀¹ eˣ dx.",
+          "answer": "e−1"
+        }
+      ],
+      "summary": "∫ₐᵇ f=F(b)−F(a).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Calcul intégral",
+        "explanation": "∫ₐᵇ f=F(b)−F(a). Intégration par parties : ∫u v'=[u v]−∫u' v.",
+        "examples": [
+          "∫₁ᵉ ln x dx=[x ln x−x]₁ᵉ=1."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule ∫₀¹ eˣ dx.",
+            "answer": "e−1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u11-l01",
+      "unit": "الهندسة الفضائية",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "الهندسة الفضائية",
+      "objectives": [
+        "فهم: الهندسة الفضائية"
+      ],
+      "explanation": "في معلم فضائي: AB→(xB−xA, yB−yA, zB−zA) و AB=√(Δx²+Δy²+Δz²).",
+      "examples": [
+        "A(1,2,3) و B(3,2,1): AB→(2,0,−2) و AB=2√2."
+      ],
+      "exercises": [
+        {
+          "question": "احسب AB حيث A(0,0,0) و B(1,2,2).",
+          "answer": "3"
+        }
+      ],
+      "summary": "في معلم فضائي: AB→(xB−xA, yB−yA, zB−zA) و AB=√(Δx²+Δy²+Δz²).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Géométrie dans l'espace",
+        "explanation": "Dans un repère de l'espace : AB→(xB−xA, yB−yA, zB−zA) et AB=√(Δx²+Δy²+Δz²).",
+        "examples": [
+          "A(1,2,3) et B(3,2,1) : AB→(2,0,−2) et AB=2√2."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule AB avec A(0,0,0) et B(1,2,2).",
+            "answer": "3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u12-l01",
+      "unit": "الجداء السلمي في الفضاء",
+      "unitOrder": 12,
+      "order": 1,
+      "title": "الجداء السلمي في الفضاء",
+      "objectives": [
+        "فهم: الجداء السلمي في الفضاء"
+      ],
+      "explanation": "u·v=xx'+yy'+zz' و ‖u‖=√(x²+y²+z²). u⊥v ⇔ u·v=0.",
+      "examples": [
+        "u(1,1,0) و v(1,−1,5): u·v=0 فهما متعامدتان."
+      ],
+      "exercises": [
+        {
+          "question": "احسب ‖u‖ حيث u(1,2,2).",
+          "answer": "3"
+        }
+      ],
+      "summary": "u·v=xx'+yy'+zz' و ‖u‖=√(x²+y²+z²).",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Produit scalaire dans l'espace",
+        "explanation": "u·v=xx'+yy'+zz' et ‖u‖=√(x²+y²+z²). u⊥v ⇔ u·v=0.",
+        "examples": [
+          "u(1,1,0) et v(1,−1,5) : u·v=0 donc orthogonaux."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule ‖u‖ pour u(1,2,2).",
+            "answer": "3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u13-l01",
+      "unit": "الجداء المتجهي",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "الجداء المتجهي",
+      "objectives": [
+        "فهم: الجداء المتجهي"
+      ],
+      "explanation": "u∧v=(yz'−zy' , zx'−xz' , xy'−yx'). ‖u∧v‖ مساحة متوازي الأضلاع المبني على u وv.",
+      "examples": [
+        "i∧j=k أي (1,0,0)∧(0,1,0)=(0,0,1)."
+      ],
+      "exercises": [
+        {
+          "question": "احسب u∧v حيث u(1,2,0) و v(0,1,0).",
+          "answer": "(0,0,1)"
+        }
+      ],
+      "summary": "u∧v=(yz'−zy' , zx'−xz' , xy'−yx').",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Produit vectoriel",
+        "explanation": "u∧v=(yz'−zy' , zx'−xz' , xy'−yx'). ‖u∧v‖ est l'aire du parallélogramme construit sur u et v.",
+        "examples": [
+          "i∧j=k soit (1,0,0)∧(0,1,0)=(0,0,1)."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule u∧v pour u(1,2,0) et v(0,1,0).",
+            "answer": "(0,0,1)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u14-l01",
+      "unit": "الفلكة",
+      "unitOrder": 14,
+      "order": 1,
+      "title": "الفلكة",
+      "objectives": [
+        "فهم: الفلكة"
+      ],
+      "explanation": "معادلة الفلكة التي مركزها Ω(a,b,c) وشعاعها R: (x−a)²+(y−b)²+(z−c)²=R².",
+      "examples": [
+        "المركز (1,0,−2) والشعاع 3: (x−1)²+y²+(z+2)²=9."
+      ],
+      "exercises": [
+        {
+          "question": "ما مركز وشعاع الفلكة x²+y²+z²=4؟",
+          "answer": "المركز O والشعاع 2"
+        }
+      ],
+      "summary": "معادلة الفلكة التي مركزها Ω(a,b,c) وشعاعها R: (x−a)²+(y−b)²+(z−c)²=R².",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "La sphère",
+        "explanation": "Équation de la sphère de centre Ω(a,b,c) et de rayon R : (x−a)²+(y−b)²+(z−c)²=R².",
+        "examples": [
+          "Centre (1,0,−2) et rayon 3 : (x−1)²+y²+(z+2)²=9."
+        ],
+        "exercises": [
+          {
+            "question": "Quel est le centre et le rayon de la sphère x²+y²+z²=4 ?",
+            "answer": "المركز O والشعاع 2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم فيزيائية)",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "outlineSource": "moutamadris.ma",
+      "outlineMatch": true,
+      "id": "math-2bac-u15-l01",
+      "unit": "الاحتمالات",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "الاحتمالات",
+      "objectives": [
+        "فهم: الاحتمالات"
+      ],
+      "explanation": "في حالة تساوي الاحتمالات P(A)=card A/card Ω. P(A∪B)=P(A)+P(B)−P(A∩B). الاحتمال الشرطي P(A|B)=P(A∩B)/P(B).",
+      "examples": [
+        "احتمال ظهور عدد زوجي في رمي نرد: 1/2."
+      ],
+      "exercises": [
+        {
+          "question": "P(A∩B)=0,2 و P(B)=0,5. احسب P(A|B).",
+          "answer": "0,4"
+        }
+      ],
+      "summary": "في حالة تساوي الاحتمالات P(A)=card A/card Ω.",
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Probabilités",
+        "explanation": "En équiprobabilité P(A)=card A/card Ω. P(A∪B)=P(A)+P(B)−P(A∩B). Probabilité conditionnelle P(A|B)=P(A∩B)/P(B).",
+        "examples": [
+          "Probabilité d'obtenir un nombre pair avec un dé : 1/2."
+        ],
+        "exercises": [
+          {
+            "question": "P(A∩B)=0,2 et P(B)=0,5. Calcule P(A|B).",
+            "answer": "0,4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2bac-u01-l01",
+      "unit": "التحولات النووية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "التناقص الإشعاعي",
+      "objectives": [
+        "أن أستعمل قانون التناقص الإشعاعي"
+      ],
+      "explanation": "N(t)=N₀·e^(−λt). زمن نصف العمر t½=ln2/λ. بعد t½ يبقى نصف النوى.",
+      "examples": [
+        "λ=0,1 s⁻¹ ⇒ t½≈6,93 s."
+      ],
+      "exercises": [
+        {
+          "question": "λ=0,05 s⁻¹. احسب t½.",
+          "answer": "ln2/0,05≈13,9 s"
+        }
+      ],
+      "summary": "نصف العمر لا يتغير مع الزمن.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2bac-u02-l01",
+      "unit": "الكهرباء",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "ثنائي القطب RC",
+      "objectives": [
+        "أن أحسب ثابتة الزمن"
+      ],
+      "explanation": "τ=R·C. شحن مكثف: u_C(t)=E(1−e^(−t/τ)). عند t=τ يصل التوتر إلى حوالي 63% من E.",
+      "examples": [
+        "R=1 kΩ و C=100 µF ⇒ τ=0,1 s."
+      ],
+      "exercises": [
+        {
+          "question": "R=2 kΩ و C=50 µF. احسب τ.",
+          "answer": "0,1 s"
+        }
+      ],
+      "summary": "τ تحدد سرعة الشحن.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2bac-u03-l01",
+      "unit": "الأمواج",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الأمواج الميكانيكية",
+      "objectives": [
+        "أن أستعمل v=λ·f"
+      ],
+      "explanation": "سرعة الانتشار v=λ·f حيث λ طول الموجة وf التردد.",
+      "examples": [
+        "f=440 Hz و v=340 m/s ⇒ λ≈0,77 m."
+      ],
+      "exercises": [
+        {
+          "question": "احسب v إذا λ=2 m و f=50 Hz.",
+          "answer": "100 m/s"
+        }
+      ],
+      "summary": "الموجة تنقل الطاقة دون نقل المادة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-2bac-u04-l01",
+      "unit": "الكيمياء",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "pH المحلول المائي",
+      "objectives": [
+        "أن أحسب pH"
+      ],
+      "explanation": "pH=−log[H₃O⁺]. [H₃O⁺]=10^(−pH) mol/L.",
+      "examples": [
+        "[H₃O⁺]=10⁻³ ⇒ pH=3.",
+        "pH=11 ⇒ [H₃O⁺]=10⁻¹¹ mol/L."
+      ],
+      "exercises": [
+        {
+          "question": "ما pH محلول [H₃O⁺]=10⁻⁵ mol/L؟",
+          "answer": "5"
+        }
+      ],
+      "summary": "pH يقل كلما زاد التركيز الحمضي.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-2bac-u01-l01",
+      "unit": "الوراثة الجزيئية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "تركيب البروتين",
+      "objectives": [
+        "أن أصف النسخ والترجمة"
+      ],
+      "explanation": "تنتقل المعلومة الوراثية من ADN إلى ARNm بالنسخ في النواة، ثم تترجم في الريبوصومات إلى بروتين. الرامزة (codon) ثلاث نيوكليوتيدات. ARN يحتوي U بدل T. الرامزة AUG للبدء.",
+      "examples": [
+        "الخيط المنسوخ TAC GGA ⇒ ARNm AUG CCU."
+      ],
+      "exercises": [
+        {
+          "question": "اكتب ARNm للخيط المنسوخ ATG.",
+          "answer": "UAC"
+        }
+      ],
+      "summary": "A تقابل U وT تقابل A وC تقابل G.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثانية بكالوريا (علوم تجريبية)",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-2bac-u02-l01",
+      "unit": "الطاقة الخلوية",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "التنفس الخلوي والتخمر",
+      "objectives": [
+        "أن أقارن التنفس بالتخمر"
+      ],
+      "explanation": "التنفس: C₆H₁₂O₆+6O₂→6CO₂+6H₂O+طاقة (حوالي 36 إلى 38 ATP). التخمر اللبني ينتج حمض اللبن وحوالي 2 ATP، والتخمر الكحولي ينتج الإيثانول وCO₂ وحوالي 2 ATP.",
+      "examples": [
+        "العضلة في غياب الأوكسجين تلجأ للتخمر اللبني."
+      ],
+      "exercises": [
+        {
+          "question": "أي العمليتين أنتج لـ ATP أكثر: التنفس أم التخمر؟",
+          "answer": "التنفس"
+        }
+      ],
+      "summary": "الأوكسجين يرفع مردود الطاقة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

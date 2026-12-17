@@ -4,7 +4,7 @@
 
 ## إعداد التطبيق في Firebase Console
 
-1. افتح مشروع Firebase المقصود: `cosmic-altar-m6shk`.
+1. افتح مشروع Firebase المقصود: `imi-indroid`.
 2. من Project settings > Your apps، أضف تطبيق Android بالحزمة الدقيقة `com.walid.chat` (أو اختره إذا كان موجوداً).
 3. نزّل ملف `google-services.json` الخاص بهذا التطبيق.
 4. إعداد Firebase الحالي يستخدم Anonymous مؤقتاً للبناء والاختبار فقط؛ لا تعتبره تسجيل IMI النهائي برقم الهاتف.
@@ -31,7 +31,7 @@ app/google-services.json
 
 ## ما يجب التحقق منه قبل النشر
 
-- تأكد أن `project_id` في الملف هو `cosmic-altar-m6shk`.
+- تأكد أن `project_id` في الملف هو `imi-indroid`.
 - تأكد أن `package_name` هو `com.walid.chat`.
 - لا تعتبر نجاح بناء APK دليلاً على اتصال Firebase؛ يجب أن يحتوي البناء على إعداد التطبيق الصحيح وأن ينجح اختبار تسجيل الدخول من جهاز فعلي.
 - قبل الإنتاج، أكمل خادم WhatsApp OTP وFirebase Custom Token واختبر تدفق التسجيل والاستعادة على جهازين.

@@ -23,6 +23,29 @@ android {
         versionName = "1.0.0"
     }
 
+    val releaseSigningValues = listOf("IMI_KEYSTORE_PATH", "IMI_KEYSTORE_PASSWORD", "IMI_KEY_ALIAS", "IMI_KEY_PASSWORD")
+        .associateWith { System.getenv(it) }
+    val releaseSigningReady = releaseSigningValues.values.all { !it.isNullOrBlank() }
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("production") {
+                storeFile = file(releaseSigningValues.getValue("IMI_KEYSTORE_PATH")!!)
+                storePassword = releaseSigningValues.getValue("IMI_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningValues.getValue("IMI_KEY_ALIAS")
+                keyPassword = releaseSigningValues.getValue("IMI_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("production")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

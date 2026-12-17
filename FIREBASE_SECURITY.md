@@ -30,7 +30,7 @@ Never trust a UID supplied by the client as proof of identity. Every protected w
 
 ## Important deployment blockers
 
-1. Add the Android Firebase app with package name `com.walid.chat` to Firebase project `cosmic-altar-m6shk`.
+1. Add the Android Firebase app with package name `com.walid.chat` to Firebase project `imi-indroid`.
 2. Download that app's `google-services.json`. Keep it out of public commits; supply it to local builds or a protected CI secret/file mechanism.
 3. Enable Anonymous sign-in in Firebase Authentication.
 4. Create the Firestore database and Storage bucket in the intended region.

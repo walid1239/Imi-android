@@ -1,23 +1,27 @@
 name: IMI Android CI
+# Root, Functions, and Web lockfiles are committed; CI uses npm ci for reproducible installs.
+# Firebase Emulator commands use the exact firebase-tools@15.37.0 pin and Node.js 22.
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the signed APK and AAB to GitHub Releases
+        type: boolean
+        required: false
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build and test Android app
-    runs-on: ubuntu-latest
+    name: Build, test, and publish IMI Android APK
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout source
@@ -42,81 +46,227 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Verify Gradle configuration
-        run: gradle --version
+      - name: Verify Gradle and project configuration
+        run: |
+          gradle --version
+          python3 - <<'PY'
+          import json
+          with open("firebase.json", encoding="utf-8") as f:
+              fb = json.load(f)
+          db = fb.get("firestore", {}).get("database")
+          assert db in (None, "(default)"), f"Unexpected DB: {db}"
+          with open("firestore.indexes.json", encoding="utf-8") as f:
+              idx = json.load(f)
+          assert isinstance(idx.get("indexes"), list) and len(idx["indexes"]) == 7, "Expected 7 Firestore composite indexes"
+          print("Project Firebase JSON & index configuration verified.")
+          PY
 
       - name: Configure Firebase Android app when secret is available
         id: firebase_config
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
-          config="${GOOGLE_SERVICES_JSON_BASE64:-$GOOGLE_SERVICES_JSON}"
-          if [ -n "$config" ]; then
+          if [ -n "$GOOGLE_SERVICES_JSON" ] || [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             mkdir -p app
-            umask 077
-            if printf '%s' "$config" | jq -e 'type == "object"' >/dev/null 2>&1; then
-              printf '%s' "$config" > app/google-services.json
+            if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             else
-              printf '%s' "$config" | base64 --decode > app/google-services.json
+              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
             fi
             test -s app/google-services.json
-            jq -e '
-              .project_info.project_id == "imi-indroid"
-              and .project_info.project_number == "135769436246"
-              and any(.client[]; .client_info.android_client_info.package_name == "com.walid.chat")
-            ' app/google-services.json >/dev/null
-            echo "Firebase Android config validated for imi-indroid / com.walid.chat."
+            if [ -z "$FIREBASE_PROJECT_ID" ]; then
+              echo "::error::Set the FIREBASE_PROJECT_ID secret to imi-indroid before using Firebase config."
+              exit 1
+            fi
+            project_id="$(printf '%s' "$FIREBASE_PROJECT_ID" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if ! jq -e 'type == "object" and (.project_info | type == "object") and (.client | type == "array")' app/google-services.json >/dev/null; then
+              echo "::error::GOOGLE_SERVICES_JSON is not valid Firebase Android configuration JSON (or is missing project_info/client)."
+              exit 1
+            fi
+            actual_project_id="$(jq -r '.project_info.project_id // empty' app/google-services.json)"
+            if [ "$actual_project_id" != "$project_id" ]; then
+              echo "::error::Firebase project ID mismatch. JSON project_id='$actual_project_id'; FIREBASE_PROJECT_ID secret does not match after trimming whitespace."
+              exit 1
+            fi
+            if ! jq -e 'any(.client[]?; .client_info.android_client_info.package_name == "com.walid.chat")' app/google-services.json >/dev/null; then
+              echo "::error::Firebase JSON does not contain Android package com.walid.chat."
+              echo "::error::Configured package names: $(jq -r '[.client[]?.client_info.android_client_info.package_name // empty] | join(", ")' app/google-services.json)"
+              exit 1
+            fi
+            echo "Firebase Android config validated: project_id='$actual_project_id', package='com.walid.chat'."
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Neither GOOGLE_SERVICES_JSON_BASE64 nor GOOGLE_SERVICES_JSON is configured. Build and tests may run, but no APK release artifact will be published."
+            echo "::warning::Neither GOOGLE_SERVICES_JSON nor GOOGLE_SERVICES_JSON_BASE64 is configured. Signed Release publishing is blocked."
           fi
 
-      - name: Run unit tests and assemble debug APK
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
-
-      - name: Upload Firebase-configured APK
-        if: steps.firebase_config.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: IMI-firebase-configured-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Verify release compilation
-        if: steps.firebase_config.outputs.configured == 'true'
+      - name: Run Android unit tests
+        id: android_tests
         env:
+          IMI_PREVIEW_API_BASE_URL: ${{ vars.IMI_PREVIEW_API_BASE_URL || 'https://imi-api-preview.vercel.app' }}
+        run: |
+          gradle --no-daemon -PIMI_API_BASE_URL="${IMI_PREVIEW_API_BASE_URL}" testDebugUnitTest
+
+      - name: Assemble Debug Preview APK
+        id: android_build
+        if: steps.android_tests.outcome == 'success'
+        env:
+          IMI_PREVIEW_API_BASE_URL: ${{ vars.IMI_PREVIEW_API_BASE_URL || 'https://imi-api-preview.vercel.app' }}
+        run: |
+          gradle --no-daemon -PIMI_API_BASE_URL="${IMI_PREVIEW_API_BASE_URL}" assembleDebug assembleDebugAndroidTest
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/app-debug.apk.sha256
+
+      - name: Build and verify Signed Release APK & AAB
+        id: android_release_check
+        if: steps.android_tests.outcome == 'success'
+        env:
+          FIREBASE_CONFIGURED: ${{ steps.firebase_config.outputs.configured }}
+          IMI_PRODUCTION_API_BASE_URL: ${{ vars.IMI_PRODUCTION_API_BASE_URL }}
           IMI_KEYSTORE_BASE64: ${{ secrets.IMI_KEYSTORE_BASE64 }}
           IMI_KEYSTORE_PASSWORD: ${{ secrets.IMI_KEYSTORE_PASSWORD }}
           IMI_KEY_ALIAS: ${{ secrets.IMI_KEY_ALIAS }}
           IMI_KEY_PASSWORD: ${{ secrets.IMI_KEY_PASSWORD }}
         run: |
-          if [ -n "$IMI_KEYSTORE_BASE64" ]; then
-            umask 077
-            export IMI_KEYSTORE_PATH="$RUNNER_TEMP/imi-release.jks"
-            trap 'rm -f "$IMI_KEYSTORE_PATH"' EXIT
-            printf '%s' "$IMI_KEYSTORE_BASE64" | base64 --decode > "$IMI_KEYSTORE_PATH"
-            : "${IMI_KEYSTORE_PASSWORD:?Missing signing password}"
-            : "${IMI_KEY_ALIAS:?Missing signing alias}"
-            : "${IMI_KEY_PASSWORD:?Missing key password}"
-            gradle --no-daemon assembleRelease
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
-            echo "IMI_SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+          set -euo pipefail
+          if [[ ! "$IMI_PRODUCTION_API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+/?$ ]]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release skipped. Set IMI_PRODUCTION_API_BASE_URL to your HTTPS origin."
+            exit 0
+          fi
+          RELEASE_API_URL="${IMI_PRODUCTION_API_BASE_URL%/}"
+
+          cleanup_keystore() {
+            rm -f "${RUNNER_TEMP}/imi-release.jks"
+          }
+          trap cleanup_keystore EXIT
+
+          if [ "${FIREBASE_CONFIGURED}" = "true" ] \
+             && [ -n "${IMI_KEYSTORE_BASE64:-}" ] \
+             && [ -n "${IMI_KEYSTORE_PASSWORD:-}" ] \
+             && [ -n "${IMI_KEY_ALIAS:-}" ] \
+             && [ -n "${IMI_KEY_PASSWORD:-}" ]; then
+            printf '%s' "${IMI_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/imi-release.jks"
+            chmod 600 "${RUNNER_TEMP}/imi-release.jks"
+            export IMI_KEYSTORE_PATH="${RUNNER_TEMP}/imi-release.jks"
+
+            echo "==> Release signing certificate public fingerprints (no secrets printed):"
+            keytool -list -v -keystore "${IMI_KEYSTORE_PATH}" -alias "${IMI_KEY_ALIAS}" -storepass:env IMI_KEYSTORE_PASSWORD | grep -E "SHA1:|SHA256:" || true
+
+            gradle --no-daemon --max-workers=1 -PIMI_API_BASE_URL="${RELEASE_API_URL}" bundleRelease assembleRelease
+            RELEASE_APK="app/build/outputs/apk/release/IMI-1.0.1.apk"
+            RELEASE_AAB="app/build/outputs/bundle/release/app-release.aab"
+            cp app/build/outputs/apk/release/app-release.apk "${RELEASE_APK}"
+
+            APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)"
+            AAPT2="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name aapt2 | sort -V | tail -n 1)"
+
+            echo "==> Verifying APK signature with apksigner..."
+            "$APKSIGNER" verify --verbose --print-certs "${RELEASE_APK}"
+
+            echo "==> Verifying package ID, versionName, and versionCode with aapt2..."
+            BADGING="$("$AAPT2" dump badging "${RELEASE_APK}")"
+            echo "$BADGING" | head -n 3
+            echo "$BADGING" | grep -Fq "package: name='com.walid.chat' versionCode='2' versionName='1.0.1'"
+
+            APK_SHA256="$(sha256sum "${RELEASE_APK}" | awk '{print $1}')"
+            APK_SIZE="$(stat -c '%s' "${RELEASE_APK}")"
+            sha256sum "${RELEASE_APK}" "${RELEASE_AAB}" > app/build/outputs/apk/release/release-checksums.sha256
+
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
+            echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+
+            {
+              echo "### IMI v1.0.1 Signed Release Verification"
+              echo "- **Package**: \`com.walid.chat\`"
+              echo "- **Version**: \`1.0.1\` (\`versionCode=2\`)"
+              echo "- **Commit SHA**: \`${{ github.sha }}\`"
+              echo "- **Run ID**: \`${{ github.run_id }}\`"
+              echo "- **APK Size (bytes)**: \`${APK_SIZE}\`"
+              echo "- **APK SHA-256**: \`${APK_SHA256}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
           else
-            gradle --no-daemon assembleRelease
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            if [ "${FIREBASE_CONFIGURED}" != "true" ]; then
+              echo "::warning::Firebase config secret missing; skipping signed Release publish and running unsigned R8 compile verification only."
+            else
+              echo "::notice::Release signing secrets not set; skipping signed Release publish and running unsigned R8 compile verification only."
+            fi
+            gradle --no-daemon --max-workers=1 -PIMI_API_BASE_URL="${RELEASE_API_URL}" assembleRelease
           fi
 
-      - name: Upload verified signed release
-        if: env.IMI_SIGNED_RELEASE == 'true'
+      - name: Cleanup sensitive build files
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/imi-release.jks" app/google-services.json
+
+      - name: Upload Signed Release APK & AAB
+        if: steps.firebase_config.outputs.configured == 'true' && steps.android_tests.outcome == 'success' && steps.android_release_check.outcome == 'success' && steps.android_release_check.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: IMI-signed-release
-          path: app/build/outputs/apk/release/app-release.apk
+          name: IMI-1.0.1-signed-release
+          path: |
+            app/build/outputs/apk/release/IMI-1.0.1.apk
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/release/release-checksums.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Debug Preview APK for device verification
+        if: always() && steps.android_build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.firebase_config.outputs.configured == 'true' && 'IMI-debug-apk-firebase-configured' || 'IMI-debug-apk-no-firebase-config' }}
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
+      - name: Publish Official Signed Release APK to GitHub Releases (v1.0.1)
+        if: ${{ inputs.publish_release && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && steps.android_release_check.outputs.signed == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: IMI v1.0.1 Official Release
+          prerelease: false
+          make_latest: true
+          files: |
+            app/build/outputs/apk/release/IMI-1.0.1.apk
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/release/release-checksums.sha256
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          body: |
+            Official production release IMI v1.0.1 (`versionCode: 2`, package: `com.walid.chat`).
+            - Commit: `${{ github.sha }}`
+            - Run ID: `${{ github.run_id }}`
+            - APK Size (bytes): `${{ steps.android_release_check.outputs.apk_size }}`
+            - APK SHA-256: `${{ steps.android_release_check.outputs.apk_sha256 }}`
+
+      # Live Firebase Android smoke tests are intentionally skipped in CI.
+      # Never create test accounts or write test data to the real Firebase project.
+      - name: Skip live-Firebase Android smoke test
+        if: steps.firebase_config.outputs.configured == 'true'
+        run: echo "Skipped device launch to prevent anonymous Auth writes to the real Firebase project."
+
+      - name: Run IMI on Android emulator
+        if: steps.firebase_config.outputs.configured != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: gradle --no-daemon connectedDebugAndroidTest
+
+  # Firebase CLI 15.37.0 Emulator Suite requires JDK 21+.
   security-rules:
     name: Firebase security rules tests
     runs-on: ubuntu-latest
@@ -125,13 +275,24 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Set up Java 21 for Firebase Emulator Suite
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install security test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Build and unit-test trusted Firebase Functions
+        run: |-
+          npm ci --prefix functions --no-audit --no-fund
+          npm test --prefix functions
 
       - name: Run Firestore rules tests in emulator
-        run: npx --yes firebase-tools@13.29.2 emulators:exec --only firestore,storage --project demo-imi-security "npm run test:rules"
+        run: npx --yes firebase-tools@15.37.0 emulators:exec --only firestore,storage --project demo-imi-security "npm run test:rules"

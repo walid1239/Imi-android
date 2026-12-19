@@ -1,0 +1,6 @@
+{
+  "name": "IMI",
+  "description": "تطبيق اجتماعي وتعليمي متكامل يجمع بين المحادثات والحالات والأكاديمية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

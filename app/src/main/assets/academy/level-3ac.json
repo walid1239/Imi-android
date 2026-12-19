@@ -1,0 +1,3264 @@
+{
+  "collection": "level-3ac",
+  "level": "الثالثة إعدادي",
+  "levelOrder": 3,
+  "subjects": [
+    "الرياضيات",
+    "الفيزياء والكيمياء",
+    "علوم الحياة والأرض",
+    "اللغة العربية",
+    "اللغة الفرنسية",
+    "اللغة الإنجليزية"
+  ],
+  "count": 71,
+  "note": "كل الدروس visible=true. تحت كل درس حقل aiNotice لعرضه كتنبيه صغير. الدروس العلمية المتوفرة بالفرنسية فيها حقل fr وlanguages=['ar','fr'].",
+  "lessons": [
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u01-l01",
+      "unit": "المتطابقات الهامة والحساب الحرفي",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "النشر والمتطابقات الهامة",
+      "objectives": [
+        "أن أنشر باستعمال المتطابقات الهامة"
+      ],
+      "explanation": "(a+b)²=a²+2ab+b² ؛ (a−b)²=a²−2ab+b² ؛ (a+b)(a−b)=a²−b².",
+      "examples": [
+        "(x+3)²=x²+6x+9.",
+        "(2x−1)²=4x²−4x+1."
+      ],
+      "exercises": [
+        {
+          "question": "انشر (x+5)(x−5).",
+          "answer": "x²−25"
+        },
+        {
+          "question": "انشر (3x+2)².",
+          "answer": "9x²+12x+4"
+        }
+      ],
+      "summary": "نتعرف الشكل ثم نطبق المتطابقة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Développement et identités remarquables",
+        "explanation": "(a+b)²=a²+2ab+b² ; (a−b)²=a²−2ab+b² ; (a+b)(a−b)=a²−b².",
+        "examples": [
+          "(x+3)²=x²+6x+9.",
+          "(2x−1)²=4x²−4x+1."
+        ],
+        "exercises": [
+          {
+            "question": "Développe (x+5)(x−5).",
+            "answer": "x²−25"
+          },
+          {
+            "question": "Développe (3x+2)².",
+            "answer": "9x²+12x+4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u01-l02",
+      "unit": "المتطابقات الهامة والحساب الحرفي",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "التعميل",
+      "objectives": [
+        "أن أعمّل عبارة جبرية"
+      ],
+      "explanation": "التعميل تحويل مجموع إلى جداء: إخراج عامل مشترك، أو استعمال المتطابقات الهامة.",
+      "examples": [
+        "x²−9=(x−3)(x+3).",
+        "4x²+12x+9=(2x+3)²."
+      ],
+      "exercises": [
+        {
+          "question": "عمّل x²−16.",
+          "answer": "(x−4)(x+4)"
+        },
+        {
+          "question": "عمّل 2x²−8x.",
+          "answer": "2x(x−4)"
+        }
+      ],
+      "summary": "العامل المشترك أولاً، ثم المتطابقات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Factorisation",
+        "explanation": "Factoriser, c'est transformer une somme en produit : mise en facteur commun ou identités remarquables.",
+        "examples": [
+          "x²−9=(x−3)(x+3).",
+          "4x²+12x+9=(2x+3)²."
+        ],
+        "exercises": [
+          {
+            "question": "Factorise x²−16.",
+            "answer": "(x−4)(x+4)"
+          },
+          {
+            "question": "Factorise 2x²−8x.",
+            "answer": "2x(x−4)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u01-l03",
+      "unit": "المتطابقات الهامة والحساب الحرفي",
+      "unitOrder": 1,
+      "order": 3,
+      "title": "معادلات الجداء المنعدم",
+      "objectives": [
+        "أن أحل معادلة بتعميلها"
+      ],
+      "explanation": "الجداء ينعدم إذا وفقط إذا انعدم أحد عامليه: A×B=0 ⇔ A=0 أو B=0.",
+      "examples": [
+        "(x−2)(x+5)=0 ⇒ x=2 أو x=−5.",
+        "x²−9=0 ⇔ (x−3)(x+3)=0 ⇒ x=3 أو x=−3."
+      ],
+      "exercises": [
+        {
+          "question": "حل x²+4x=0.",
+          "answer": "x(x+4)=0 ⇒ x=0 أو x=−4"
+        },
+        {
+          "question": "حل (2x−1)(x+3)=0.",
+          "answer": "x=1/2 أو x=−3"
+        }
+      ],
+      "summary": "نعمّل ثم نساوي كل عامل بـ 0.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Équations produit nul",
+        "explanation": "Un produit est nul si et seulement si l'un de ses facteurs est nul : A×B=0 ⇔ A=0 ou B=0.",
+        "examples": [
+          "(x−2)(x+5)=0 ⇒ x=2 ou x=−5.",
+          "x²−9=0 ⇔ (x−3)(x+3)=0 ⇒ x=3 ou x=−3."
+        ],
+        "exercises": [
+          {
+            "question": "Résous x²+4x=0.",
+            "answer": "x(x+4)=0 ⇒ x=0 ou x=−4"
+          },
+          {
+            "question": "Résous (2x−1)(x+3)=0.",
+            "answer": "x=1/2 ou x=−3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u02-l01",
+      "unit": "القوى",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "قوى عدد بأس صحيح",
+      "objectives": [
+        "أن أحسب a^n بأس موجب أو سالب أو منعدم"
+      ],
+      "explanation": "a^n=a×a×...×a (n مرة). a^0=1 لكل a≠0. و a^(−n)=1/a^n لكل a≠0.",
+      "examples": [
+        "2^(−3)=1/8.",
+        "(−2)^3=−8 و(−2)^4=16."
+      ],
+      "exercises": [
+        {
+          "question": "احسب 3^(−2).",
+          "answer": "1/9"
+        },
+        {
+          "question": "احسب (−2)^3 و5^0.",
+          "answer": "−8 و1"
+        }
+      ],
+      "summary": "الأس السالب يعني مقلوباً. العدد أس 0 يساوي 1.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Puissances d'exposant entier",
+        "explanation": "a^n=a×a×...×a (n fois). a^0=1 pour a≠0 et a^(−n)=1/a^n pour a≠0.",
+        "examples": [
+          "2^(−3)=1/8.",
+          "(−2)^3=−8 et (−2)^4=16."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule 3^(−2).",
+            "answer": "1/9"
+          },
+          {
+            "question": "Calcule (−2)^3 et 5^0.",
+            "answer": "−8 et 1"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u02-l02",
+      "unit": "القوى",
+      "unitOrder": 2,
+      "order": 2,
+      "title": "قواعد الحساب على القوى",
+      "objectives": [
+        "أن أستعمل خواص القوى"
+      ],
+      "explanation": "لكل a,b غير منعدمين وm,n صحيحين: a^m×a^n=a^(m+n) ؛ a^m/a^n=a^(m−n) ؛ (a^m)^n=a^(mn) ؛ (ab)^n=a^n·b^n ؛ (a/b)^n=a^n/b^n.",
+      "examples": [
+        "2^3×2^4=2^7=128.",
+        "(3^2)^3=3^6=729."
+      ],
+      "exercises": [
+        {
+          "question": "بسّط (2^5×2^(−2))/2^2.",
+          "answer": "2^(5−2−2)=2"
+        },
+        {
+          "question": "احسب (2×5)^3.",
+          "answer": "10^3=1000"
+        }
+      ],
+      "summary": "نجمع الأسس في الجداء، ونطرحها في الخارج، ونضربها في قوة قوة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Règles de calcul sur les puissances",
+        "explanation": "Pour a, b non nuls et m, n entiers : a^m×a^n=a^(m+n) ; a^m/a^n=a^(m−n) ; (a^m)^n=a^(mn) ; (ab)^n=a^n·b^n ; (a/b)^n=a^n/b^n.",
+        "examples": [
+          "2^3×2^4=2^7=128.",
+          "(3^2)^3=3^6=729."
+        ],
+        "exercises": [
+          {
+            "question": "Simplifie (2^5×2^(−2))/2^2.",
+            "answer": "2^(5−2−2)=2"
+          },
+          {
+            "question": "Calcule (2×5)^3.",
+            "answer": "10^3=1000"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u02-l03",
+      "unit": "القوى",
+      "unitOrder": 2,
+      "order": 3,
+      "title": "الكتابة العلمية",
+      "objectives": [
+        "أن أكتب عدداً بالشكل a×10^n"
+      ],
+      "explanation": "الكتابة العلمية لعدد موجب هي a×10^n حيث 1≤a<10 و n عدد صحيح نسبي.",
+      "examples": [
+        "45000=4,5×10^4.",
+        "0,00032=3,2×10^(−4)."
+      ],
+      "exercises": [
+        {
+          "question": "اكتب 6,2×10^3 كتابة عشرية.",
+          "answer": "6200"
+        },
+        {
+          "question": "اكتب 0,0071 كتابة علمية.",
+          "answer": "7,1×10^(−3)"
+        }
+      ],
+      "summary": "نحرك الفاصلة حتى يصير العدد بين 1 و10، وعدد الخطوات هو الأس.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Écriture scientifique",
+        "explanation": "L'écriture scientifique d'un nombre positif est a×10^n avec 1≤a<10 et n entier relatif.",
+        "examples": [
+          "45000=4,5×10^4.",
+          "0,00032=3,2×10^(−4)."
+        ],
+        "exercises": [
+          {
+            "question": "Écris 6,2×10^3 en écriture décimale.",
+            "answer": "6200"
+          },
+          {
+            "question": "Écris 0,0071 en écriture scientifique.",
+            "answer": "7,1×10^(−3)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u03-l01",
+      "unit": "الجذر المربع",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الجذر المربع لعدد موجب",
+      "objectives": [
+        "أن أعرف √a",
+        "أن أحل المعادلة x²=a"
+      ],
+      "explanation": "الجذر المربع لعدد موجب a هو العدد الموجب الوحيد الذي مربعه a، ونرمز له √a. لدينا (√a)²=a و √(a²)=a لكل a≥0. لا جذر مربع لعدد سالب. المعادلة x²=a: إذا كان a>0 فلها حلان √a و −√a، وإذا a=0 فحلها 0، وإذا a<0 فلا حل لها.",
+      "examples": [
+        "√49=7 و √(25/4)=5/2.",
+        "x²=7 ⇒ x=√7 أو x=−√7."
+      ],
+      "exercises": [
+        {
+          "question": "احسب √81+√16.",
+          "answer": "9+4=13"
+        },
+        {
+          "question": "حل x²=−4 وحل x²=9.",
+          "answer": "x²=−4 لا حل. x²=9 ⇒ x=3 أو x=−3."
+        }
+      ],
+      "summary": "√a موجب و(√a)²=a. المعادلة x²=a لها حلان إذا a>0.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Racine carrée d'un nombre positif",
+        "explanation": "La racine carrée d'un nombre positif a est l'unique nombre positif dont le carré est a, noté √a. On a (√a)²=a et √(a²)=a pour a≥0. Un nombre négatif n'a pas de racine carrée. L'équation x²=a a deux solutions √a et −√a si a>0, une solution 0 si a=0, aucune si a<0.",
+        "examples": [
+          "√49=7 et √(25/4)=5/2.",
+          "x²=7 ⇒ x=√7 ou x=−√7."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule √81+√16.",
+            "answer": "9+4=13"
+          },
+          {
+            "question": "Résous x²=−4 puis x²=9.",
+            "answer": "x²=−4 : aucune solution. x²=9 ⇒ x=3 ou x=−3."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u03-l02",
+      "unit": "الجذر المربع",
+      "unitOrder": 3,
+      "order": 2,
+      "title": "العمليات على الجذور المربعة",
+      "objectives": [
+        "أن أستعمل √(ab)=√a·√b",
+        "أن أبسّط جذراً"
+      ],
+      "explanation": "لكل a≥0 و b≥0: √(ab)=√a×√b. ولكل a≥0 و b>0: √(a/b)=√a/√b. لا يصح √(a+b)=√a+√b. لتبسيط جذر نُخرج من تحته مربعاً كاملاً.",
+      "examples": [
+        "√12=√(4×3)=2√3.",
+        "√2×√8=√16=4."
+      ],
+      "exercises": [
+        {
+          "question": "بسّط √75.",
+          "answer": "√75=√(25×3)=5√3"
+        },
+        {
+          "question": "احسب √18−√8.",
+          "answer": "3√2−2√2=√2"
+        }
+      ],
+      "summary": "الجداء والخارج يُوزَّعان على الجذر، أما المجموع فلا.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Opérations sur les racines carrées",
+        "explanation": "Pour a≥0 et b≥0 : √(ab)=√a×√b. Pour a≥0 et b>0 : √(a/b)=√a/√b. Attention : √(a+b)≠√a+√b. Pour simplifier une racine, on fait sortir un carré parfait.",
+        "examples": [
+          "√12=√(4×3)=2√3.",
+          "√2×√8=√16=4."
+        ],
+        "exercises": [
+          {
+            "question": "Simplifie √75.",
+            "answer": "√75=√(25×3)=5√3"
+          },
+          {
+            "question": "Calcule √18−√8.",
+            "answer": "3√2−2√2=√2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u03-l03",
+      "unit": "الجذر المربع",
+      "unitOrder": 3,
+      "order": 3,
+      "title": "تبسيط المقام ومقارنة الجذور",
+      "objectives": [
+        "أن أحذف الجذر من المقام",
+        "أن أقارن عددين يتضمنان جذراً"
+      ],
+      "explanation": "لحذف الجذر من مقام a/√b نضرب البسط والمقام في √b: a/√b=a√b/b. لمقارنة عددين موجبين نقارن مربعيهما: إذا كان x²<y² و x,y≥0 فإن x<y.",
+      "examples": [
+        "1/√3=√3/3.",
+        "قارن 3√2 و4: (3√2)²=18 و4²=16، إذن 3√2>4."
+      ],
+      "exercises": [
+        {
+          "question": "اكتب 6/√2 بدون جذر في المقام.",
+          "answer": "6√2/2=3√2"
+        },
+        {
+          "question": "قارن √3 و1,7.",
+          "answer": "1,7²=2,89<3 إذن √3>1,7"
+        }
+      ],
+      "summary": "نضرب في المرافق البسيط √b، ونقارن بالمربعات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Dénominateur rationnel et comparaison",
+        "explanation": "Pour supprimer la racine du dénominateur de a/√b, on multiplie numérateur et dénominateur par √b : a/√b=a√b/b. Pour comparer deux positifs, on compare leurs carrés.",
+        "examples": [
+          "1/√3=√3/3.",
+          "Compare 3√2 et 4 : (3√2)²=18 et 4²=16, donc 3√2>4."
+        ],
+        "exercises": [
+          {
+            "question": "Écris 6/√2 sans racine au dénominateur.",
+            "answer": "6√2/2=3√2"
+          },
+          {
+            "question": "Compare √3 et 1,7.",
+            "answer": "1,7²=2,89<3 donc √3>1,7"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "مبرهنة فيتاغورس",
+      "title": "مبرهنة فيتاغورس المباشرة",
+      "objectives": [
+        "أن أحسب طول ضلع في مثلث قائم"
+      ],
+      "explanation": "في مثلث ABC قائم الزاوية في A: BC²=AB²+AC² (BC هو الوتر).",
+      "examples": [
+        "AB=6 و AC=8 ⇒ BC²=100 ⇒ BC=10.",
+        "BC=13 و AB=5 ⇒ AC²=169−25=144 ⇒ AC=12."
+      ],
+      "exercises": [
+        {
+          "question": "ABC قائم في A، AB=9 و BC=15. احسب AC.",
+          "answer": "AC²=225−81=144 ⇒ AC=12"
+        }
+      ],
+      "summary": "مربع الوتر يساوي مجموع مربعي الضلعين الآخرين.",
+      "id": "math-3ac-u04-l01",
+      "unitOrder": 4,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Théorème de Pythagore",
+        "explanation": "Dans un triangle ABC rectangle en A : BC²=AB²+AC² (BC est l'hypoténuse).",
+        "examples": [
+          "AB=6 et AC=8 ⇒ BC²=100 ⇒ BC=10.",
+          "BC=13 et AB=5 ⇒ AC²=169−25=144 ⇒ AC=12."
+        ],
+        "exercises": [
+          {
+            "question": "ABC rectangle en A, AB=9 et BC=15. Calcule AC.",
+            "answer": "AC²=225−81=144 ⇒ AC=12"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "مبرهنة فيتاغورس",
+      "title": "الخاصية العكسية لفيتاغورس",
+      "objectives": [
+        "أن أبرر أن مثلثاً قائم الزاوية"
+      ],
+      "explanation": "إذا كان BC²=AB²+AC² فإن المثلث ABC قائم الزاوية في A. نقارن مربع أكبر ضلع بمجموع مربعي الضلعين الآخرين.",
+      "examples": [
+        "5 و12 و13: 25+144=169=13² ⇒ قائم.",
+        "3 و4 و6: 9+16=25≠36 ⇒ غير قائم."
+      ],
+      "exercises": [
+        {
+          "question": "هل المثلث الذي أطوال أضلاعه 7 و9 و12 قائم؟",
+          "answer": "49+81=130≠144 ⇒ ليس قائماً"
+        }
+      ],
+      "summary": "نقارن مربع أطول ضلع بمجموع مربعي الآخرين.",
+      "id": "math-3ac-u04-l02",
+      "unitOrder": 4,
+      "order": 2,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Réciproque du théorème de Pythagore",
+        "explanation": "Si BC²=AB²+AC², alors le triangle ABC est rectangle en A. On compare le carré du plus grand côté à la somme des carrés des deux autres.",
+        "examples": [
+          "5, 12 et 13 : 25+144=169=13² ⇒ rectangle.",
+          "3, 4 et 6 : 9+16=25≠36 ⇒ non rectangle."
+        ],
+        "exercises": [
+          {
+            "question": "Le triangle de côtés 7, 9 et 12 est-il rectangle ?",
+            "answer": "49+81=130≠144 ⇒ non"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u05-l01",
+      "unit": "الترتيب",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "الترتيب والعمليات",
+      "objectives": [
+        "أن أؤطر عبارة"
+      ],
+      "explanation": "إذا كان a≤b فإن a+c≤b+c. وإذا c>0 فإن ac≤bc. وإذا c<0 فإن ac≥bc.",
+      "examples": [
+        "2<x<5 ⇒ 5<x+3<8.",
+        "2<x<5 ⇒ −10<−2x<−4."
+      ],
+      "exercises": [
+        {
+          "question": "1≤x≤3. أطّر 2x+1.",
+          "answer": "3≤2x+1≤7"
+        }
+      ],
+      "summary": "الضرب في سالب يعكس الترتيب.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Ordre et opérations",
+        "explanation": "Si a≤b alors a+c≤b+c. Si c>0 alors ac≤bc. Si c<0 alors ac≥bc.",
+        "examples": [
+          "2<x<5 ⇒ 5<x+3<8.",
+          "2<x<5 ⇒ −10<−2x<−4."
+        ],
+        "exercises": [
+          {
+            "question": "1≤x≤3. Encadre 2x+1.",
+            "answer": "3≤2x+1≤7"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u05-l02",
+      "unit": "الترتيب",
+      "unitOrder": 5,
+      "order": 2,
+      "title": "القيم المقربة ومقارنة الأعداد",
+      "objectives": [
+        "أن أعطي تأطيراً لجذر"
+      ],
+      "explanation": "نؤطر √a بين عددين عشريين بمقارنة المربعات.",
+      "examples": [
+        "1,41²=1,9881 و1,42²=2,0164 إذن 1,41<√2<1,42."
+      ],
+      "exercises": [
+        {
+          "question": "قارن √3 و1,7.",
+          "answer": "1,7²=2,89<3 ⇒ √3>1,7"
+        }
+      ],
+      "summary": "نقارن بالمربعات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Valeurs approchées et comparaison",
+        "explanation": "On encadre √a entre deux décimaux en comparant les carrés.",
+        "examples": [
+          "1,41²=1,9881 et 1,42²=2,0164 donc 1,41<√2<1,42."
+        ],
+        "exercises": [
+          {
+            "question": "Compare √3 et 1,7.",
+            "answer": "1,7²=2,89<3 ⇒ √3>1,7"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u06-l01",
+      "unit": "مبرهنة طالس",
+      "unitOrder": 6,
+      "order": 1,
+      "title": "مبرهنة طالس المباشرة",
+      "objectives": [
+        "أن أستعمل المبرهنة لحساب طول"
+      ],
+      "explanation": "في المثلث ABC إذا كانت M∈[AB] و N∈[AC] و (MN)//(BC) فإن AM/AB=AN/AC=MN/BC.",
+      "examples": [
+        "AB=6 و AM=2 و AC=9: 2/6=AN/9 ⇒ AN=3."
+      ],
+      "exercises": [
+        {
+          "question": "AM=4 و AB=10 و BC=15 و (MN)//(BC). احسب MN.",
+          "answer": "4/10=MN/15 ⇒ MN=6"
+        }
+      ],
+      "summary": "نكتب المتناسبة بحذر من ترتيب الرؤوس.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Théorème de Thalès direct",
+        "explanation": "Dans le triangle ABC, si M∈[AB], N∈[AC] et (MN)//(BC), alors AM/AB=AN/AC=MN/BC.",
+        "examples": [
+          "AB=6, AM=2, AC=9 : 2/6=AN/9 ⇒ AN=3."
+        ],
+        "exercises": [
+          {
+            "question": "AM=4, AB=10, BC=15 et (MN)//(BC). Calcule MN.",
+            "answer": "4/10=MN/15 ⇒ MN=6"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u06-l02",
+      "unit": "مبرهنة طالس",
+      "unitOrder": 6,
+      "order": 2,
+      "title": "الخاصية العكسية",
+      "objectives": [
+        "أن أبرر توازي مستقيمين"
+      ],
+      "explanation": "إذا كانت M,B على نفس نصف المستقيم [AB) و N,C على [AC) وكان AM/AB=AN/AC فإن (MN)//(BC).",
+      "examples": [
+        "AM=3 و AB=5 و AN=4,5 و AC=7,5: 0,6=0,6 إذن (MN)//(BC)."
+      ],
+      "exercises": [
+        {
+          "question": "AM=2 و AB=6 و AN=3 و AC=10. هل (MN)//(BC)؟",
+          "answer": "1/3≠3/10 إذن لا"
+        }
+      ],
+      "summary": "نتحقق من تساوي النسبتين ومن ترتيب النقط.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Réciproque du théorème de Thalès",
+        "explanation": "Si M, B sont sur la même demi-droite [AB), N, C sur [AC), et AM/AB=AN/AC, alors (MN)//(BC).",
+        "examples": [
+          "AM=3, AB=5, AN=4,5, AC=7,5 : 0,6=0,6 donc (MN)//(BC)."
+        ],
+        "exercises": [
+          {
+            "question": "AM=2, AB=6, AN=3, AC=10. A-t-on (MN)//(BC) ?",
+            "answer": "1/3≠3/10 donc non"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u06-l03",
+      "unit": "مبرهنة طالس",
+      "unitOrder": 6,
+      "order": 3,
+      "title": "تطبيقات طالس",
+      "objectives": [
+        "أن أحل مسألة قياس"
+      ],
+      "explanation": "نستعمل تشابه المثلثات الناتج عن التوازي لحساب أطوال لا تُقاس مباشرة.",
+      "examples": [
+        "عصا طولها 1 m ظلها 1,5 m، وظل شجرة 12 m: h/1=12/1,5 ⇒ h=8 m."
+      ],
+      "exercises": [
+        {
+          "question": "عصا 2 m ظلها 3 m، وظل عمود 9 m. طول العمود؟",
+          "answer": "h/2=9/3 ⇒ h=6 m"
+        }
+      ],
+      "summary": "الأشعة الشمسية متوازية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Applications de Thalès",
+        "explanation": "On utilise les triangles semblables dus au parallélisme pour calculer des longueurs inaccessibles.",
+        "examples": [
+          "Un bâton de 1 m a une ombre de 1,5 m ; l'ombre d'un arbre est 12 m : h/1=12/1,5 ⇒ h=8 m."
+        ],
+        "exercises": [
+          {
+            "question": "Bâton de 2 m, ombre 3 m ; ombre d'un poteau 9 m. Hauteur du poteau ?",
+            "answer": "h/2=9/3 ⇒ h=6 m"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "المثلث القائم الزاوية والدائرة المحيطة",
+      "title": "المتوسط المتعلق بالوتر",
+      "objectives": [
+        "أن أستعمل خاصية المتوسط في مثلث قائم"
+      ],
+      "explanation": "إذا كان ABC قائماً في A و I منتصف [BC] فإن AI=BC/2. والعكس: إذا كان المتوسط AI يساوي نصف BC فإن ABC قائم في A. ومنه مركز الدائرة المحيطة بالمثلث القائم هو منتصف وتره.",
+      "examples": [
+        "BC=14 ⇒ AI=7."
+      ],
+      "exercises": [
+        {
+          "question": "I منتصف [BC] و IA=IB=IC=4. ماذا تستنتج؟",
+          "answer": "BC=8 والمثلث ABC قائم في A"
+        }
+      ],
+      "summary": "منتصف الوتر مركز الدائرة المحيطة.",
+      "id": "math-3ac-u07-l01",
+      "unitOrder": 7,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Médiane relative à l'hypoténuse",
+        "explanation": "Si ABC est rectangle en A et I milieu de [BC], alors AI=BC/2. Réciproquement, si la médiane AI vaut la moitié de BC, alors ABC est rectangle en A. Le centre du cercle circonscrit à un triangle rectangle est le milieu de l'hypoténuse.",
+        "examples": [
+          "BC=14 ⇒ AI=7."
+        ],
+        "exercises": [
+          {
+            "question": "I est le milieu de [BC] et IA=IB=IC=4. Que conclure ?",
+            "answer": "BC=8 et ABC est rectangle en A"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u08-l01",
+      "unit": "حساب المثلثات",
+      "unitOrder": 8,
+      "order": 1,
+      "title": "جيب التمام والجيب وظل الزاوية",
+      "objectives": [
+        "أن أعرف النسب المثلثية"
+      ],
+      "explanation": "في مثلث قائم الزاوية: cos=المجاور÷الوتر، sin=المقابل÷الوتر، tan=المقابل÷المجاور.",
+      "examples": [
+        "ABC قائم في A: AB=3، AC=4، BC=5: cosB=3/5، sinB=4/5، tanB=4/3."
+      ],
+      "exercises": [
+        {
+          "question": "AB=5 و AC=12 و BC=13 قائم في A. احسب sinC.",
+          "answer": "AB/BC=5/13"
+        }
+      ],
+      "summary": "نحدد المقابل والمجاور بالنسبة للزاوية المعنية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Cosinus, sinus et tangente d'un angle",
+        "explanation": "Dans un triangle rectangle : cos=adjacent÷hypoténuse, sin=opposé÷hypoténuse, tan=opposé÷adjacent.",
+        "examples": [
+          "ABC rectangle en A, AB=3, AC=4, BC=5 : cosB=3/5, sinB=4/5, tanB=4/3."
+        ],
+        "exercises": [
+          {
+            "question": "AB=5, AC=12, BC=13, rectangle en A. Calcule sinC.",
+            "answer": "AB/BC=5/13"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u08-l02",
+      "unit": "حساب المثلثات",
+      "unitOrder": 8,
+      "order": 2,
+      "title": "العلاقات بين النسب المثلثية",
+      "objectives": [
+        "أن أستعمل cos²+sin²=1"
+      ],
+      "explanation": "لكل زاوية حادة x: cos²x+sin²x=1 و tanx=sinx/cosx.",
+      "examples": [
+        "cosx=0,6 ⇒ sin²x=0,64 ⇒ sinx=0,8."
+      ],
+      "exercises": [
+        {
+          "question": "sinx=5/13. احسب cosx وtanx.",
+          "answer": "cosx=12/13 و tanx=5/12"
+        }
+      ],
+      "summary": "نستعمل الزاوية الحادة فتكون النسب موجبة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Relations trigonométriques",
+        "explanation": "Pour tout angle aigu x : cos²x+sin²x=1 et tanx=sinx/cosx.",
+        "examples": [
+          "cosx=0,6 ⇒ sin²x=0,64 ⇒ sinx=0,8."
+        ],
+        "exercises": [
+          {
+            "question": "sinx=5/13. Calcule cosx et tanx.",
+            "answer": "cosx=12/13 et tanx=5/12"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u08-l03",
+      "unit": "حساب المثلثات",
+      "unitOrder": 8,
+      "order": 3,
+      "title": "القيم الخاصة",
+      "objectives": [
+        "أن أحفظ نسب 30° و45° و60°"
+      ],
+      "explanation": "30°: sin=1/2، cos=√3/2، tan=√3/3. 45°: sin=cos=√2/2، tan=1. 60°: sin=√3/2، cos=1/2، tan=√3.",
+      "examples": [
+        "مثلث قائم فيه B=30° ووتره BC=10: AC=10×sin30°=5."
+      ],
+      "exercises": [
+        {
+          "question": "مثلث قائم وتره 8 وإحدى زواياه 60°. احسب الضلع المجاور لها.",
+          "answer": "8×cos60°=4"
+        }
+      ],
+      "summary": "نحفظ الجدول ونستعمله.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Valeurs particulières",
+        "explanation": "30° : sin=1/2, cos=√3/2, tan=√3/3. 45° : sin=cos=√2/2, tan=1. 60° : sin=√3/2, cos=1/2, tan=√3.",
+        "examples": [
+          "Triangle rectangle avec B=30° et hypoténuse BC=10 : AC=10×sin30°=5."
+        ],
+        "exercises": [
+          {
+            "question": "Triangle rectangle d'hypoténuse 8 et d'un angle de 60°. Calcule le côté adjacent à cet angle.",
+            "answer": "8×cos60°=4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u09-l01",
+      "unit": "الزوايا المحيطية",
+      "unitOrder": 9,
+      "order": 1,
+      "title": "الزاوية المحيطية والزاوية المركزية",
+      "objectives": [
+        "أن أستعمل خاصية الزاويتين"
+      ],
+      "explanation": "قياس الزاوية المحيطية نصف قياس الزاوية المركزية التي تحصر نفس القوس.",
+      "examples": [
+        "زاوية مركزية 80° ⇒ زاوية محيطية 40°."
+      ],
+      "exercises": [
+        {
+          "question": "زاوية محيطية 35°. ما الزاوية المركزية؟",
+          "answer": "70°"
+        }
+      ],
+      "summary": "الزاوية المركزية تساوي ضعف المحيطية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Angle inscrit et angle au centre",
+        "explanation": "La mesure d'un angle inscrit est la moitié de celle de l'angle au centre qui intercepte le même arc.",
+        "examples": [
+          "Angle au centre 80° ⇒ angle inscrit 40°."
+        ],
+        "exercises": [
+          {
+            "question": "Un angle inscrit mesure 35°. Quel est l'angle au centre ?",
+            "answer": "70°"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u09-l02",
+      "unit": "الزوايا المحيطية",
+      "unitOrder": 9,
+      "order": 2,
+      "title": "الزاوية المحيطية المحصورة في نصف دائرة",
+      "objectives": [
+        "أن أبرر تعامد مستقيمين"
+      ],
+      "explanation": "كل زاوية محيطية تحصر قطراً قائمة. والعكس: مثلث قائم الزاوية وتره قطر دائرته المحيطة.",
+      "examples": [
+        "A على الدائرة التي قطرها [BC] ⇒ ABC قائم في A."
+      ],
+      "exercises": [
+        {
+          "question": "ABC قائم في A و BC=10. ما شعاع الدائرة المحيطة؟",
+          "answer": "5"
+        }
+      ],
+      "summary": "منتصف الوتر مركز الدائرة المحيطة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Angle inscrit interceptant un demi-cercle",
+        "explanation": "Tout angle inscrit qui intercepte un diamètre est droit. Réciproquement, l'hypoténuse d'un triangle rectangle est un diamètre de son cercle circonscrit.",
+        "examples": [
+          "A est sur le cercle de diamètre [BC] ⇒ ABC rectangle en A."
+        ],
+        "exercises": [
+          {
+            "question": "ABC est rectangle en A et BC=10. Quel est le rayon du cercle circonscrit ?",
+            "answer": "5"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "تقايس وتشابه المثلثات",
+      "title": "تقايس المثلثات",
+      "objectives": [
+        "أن أتعرف حالات التقايس"
+      ],
+      "explanation": "يتقايس مثلثان إذا تحقق أحد ما يلي: تساوي أطوال الأضلاع الثلاثة؛ أو تساوي ضلعين والزاوية المحصورة بينهما؛ أو تساوي ضلع وزاويتين مجاورتين له. وعندها تتقايس الأضلاع والزوايا المتناظرة.",
+      "examples": [
+        "AB=DE و AC=DF و الزاويتان A وD متقايستان ⇒ ABC وDEF متقايسان."
+      ],
+      "exercises": [
+        {
+          "question": "مثلثان ABC وDEF فيهما AB=DE=4 و BC=EF=5 و AC=DF=6. ماذا تستنتج؟",
+          "answer": "متقايسان بحالة الأضلاع الثلاثة، فزواياهما المتناظرة متقايسة"
+        }
+      ],
+      "summary": "نختار الحالة المناسبة للمعطيات.",
+      "id": "math-3ac-u10-l01",
+      "unitOrder": 10,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Triangles égaux (isométriques)",
+        "explanation": "Deux triangles sont égaux si : leurs trois côtés sont égaux deux à deux ; ou deux côtés et l'angle compris sont égaux ; ou un côté et les deux angles adjacents sont égaux. Les éléments correspondants sont alors égaux.",
+        "examples": [
+          "AB=DE, AC=DF et angles A et D égaux ⇒ ABC et DEF sont égaux."
+        ],
+        "exercises": [
+          {
+            "question": "ABC et DEF : AB=DE=4, BC=EF=5 et AC=DF=6. Que conclure ?",
+            "answer": "Triangles égaux (trois côtés), donc leurs angles correspondants sont égaux"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "تقايس وتشابه المثلثات",
+      "title": "تشابه المثلثات",
+      "objectives": [
+        "أن أحدد نسبة التشابه"
+      ],
+      "explanation": "يتشابه مثلثان إذا كانت زواياهما متقايسة، أو أضلاعهما متناسبة. النسبة k هي معامل التناسب. النسبة بين المساحتين k².",
+      "examples": [
+        "3,4,5 و6,8,10: k=2."
+      ],
+      "exercises": [
+        {
+          "question": "ABC يشبه DEF بنسبة 3 وAB=2. احسب DE ونسبة المساحتين.",
+          "answer": "DE=6 ونسبة المساحتين 9"
+        }
+      ],
+      "summary": "الأطوال تُضرب في k والمساحات في k².",
+      "id": "math-3ac-u10-l02",
+      "unitOrder": 10,
+      "order": 2,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Triangles semblables",
+        "explanation": "Deux triangles sont semblables si leurs angles sont égaux ou leurs côtés proportionnels. Le rapport k est le coefficient de proportionnalité. Le rapport des aires est k².",
+        "examples": [
+          "3, 4, 5 et 6, 8, 10 : k=2."
+        ],
+        "exercises": [
+          {
+            "question": "ABC semblable à DEF de rapport 3 et AB=2. Calcule DE et le rapport des aires.",
+            "answer": "DE=6 et rapport des aires 9"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u11-l01",
+      "unit": "المعادلات والمتراجحات من الدرجة الأولى",
+      "unitOrder": 11,
+      "order": 1,
+      "title": "المعادلات من الدرجة الأولى بمجهول واحد",
+      "objectives": [
+        "أن أحل ax+b=c"
+      ],
+      "explanation": "نحل المعادلة بالجمع أو الطرح من الطرفين ثم القسمة على معامل x (غير المنعدم).",
+      "examples": [
+        "3x−5=7 ⇒ 3x=12 ⇒ x=4.",
+        "5x−3=2x+9 ⇒ 3x=12 ⇒ x=4. تحقق: 17=17."
+      ],
+      "exercises": [
+        {
+          "question": "حل (2x+1)/3=5.",
+          "answer": "2x+1=15 ⇒ x=7"
+        },
+        {
+          "question": "حل 4x−7=x+8.",
+          "answer": "3x=15 ⇒ x=5"
+        }
+      ],
+      "summary": "نجمع الحدود في x في طرف والأعداد في الآخر.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Équations du premier degré à une inconnue",
+        "explanation": "On résout en ajoutant ou soustrayant des deux côtés puis en divisant par le coefficient de x (non nul).",
+        "examples": [
+          "3x−5=7 ⇒ 3x=12 ⇒ x=4.",
+          "5x−3=2x+9 ⇒ 3x=12 ⇒ x=4. Vérification : 17=17."
+        ],
+        "exercises": [
+          {
+            "question": "Résous (2x+1)/3=5.",
+            "answer": "2x+1=15 ⇒ x=7"
+          },
+          {
+            "question": "Résous 4x−7=x+8.",
+            "answer": "3x=15 ⇒ x=5"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u11-l02",
+      "unit": "المعادلات والمتراجحات من الدرجة الأولى",
+      "unitOrder": 11,
+      "order": 2,
+      "title": "المتراجحات من الدرجة الأولى",
+      "objectives": [
+        "أن أحل متراجحة وأمثل حلها"
+      ],
+      "explanation": "نحل المتراجحة كالمعادلة، لكن عند الضرب أو القسمة في عدد سالب يتغير اتجاه المتراجحة.",
+      "examples": [
+        "2x−3<7 ⇒ x<5.",
+        "−3x+6≥0 ⇒ −3x≥−6 ⇒ x≤2."
+      ],
+      "exercises": [
+        {
+          "question": "حل 5−2x>1.",
+          "answer": "−2x>−4 ⇒ x<2"
+        },
+        {
+          "question": "حل 3x+2≤11.",
+          "answer": "x≤3"
+        }
+      ],
+      "summary": "ضرب أو قسمة في سالب يقلب اتجاه المتراجحة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Inéquations du premier degré",
+        "explanation": "On résout comme une équation, mais en multipliant ou divisant par un nombre négatif, le sens de l'inégalité change.",
+        "examples": [
+          "2x−3<7 ⇒ x<5.",
+          "−3x+6≥0 ⇒ −3x≥−6 ⇒ x≤2."
+        ],
+        "exercises": [
+          {
+            "question": "Résous 5−2x>1.",
+            "answer": "−2x>−4 ⇒ x<2"
+          },
+          {
+            "question": "Résous 3x+2≤11.",
+            "answer": "x≤3"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u11-l03",
+      "unit": "المعادلات والمتراجحات من الدرجة الأولى",
+      "unitOrder": 11,
+      "order": 3,
+      "title": "حل مسائل بالمعادلات",
+      "objectives": [
+        "أن أترجم مسألة إلى معادلة"
+      ],
+      "explanation": "نختار المجهول، ثم نكتب المعادلة، ثم نحلها، ثم نتحقق من ملاءمة الحل للمسألة.",
+      "examples": [
+        "عدد ضعفه زائد 5 يساوي 17: 2x+5=17 ⇒ x=6."
+      ],
+      "exercises": [
+        {
+          "question": "محيط مستطيل 30 cm وطوله يزيد على عرضه 3 cm. أوجد بعديه.",
+          "answer": "2(x+x+3)=30 ⇒ x=6. العرض 6 والطول 9."
+        }
+      ],
+      "summary": "التحقق من الحل جزء من الجواب.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Résoudre des problèmes par des équations",
+        "explanation": "On choisit l'inconnue, on écrit l'équation, on la résout, puis on vérifie que la solution convient au problème.",
+        "examples": [
+          "Un nombre dont le double augmenté de 5 vaut 17 : 2x+5=17 ⇒ x=6."
+        ],
+        "exercises": [
+          {
+            "question": "Un rectangle de périmètre 30 cm a une longueur supérieure de 3 cm à sa largeur. Trouve ses dimensions.",
+            "answer": "2(x+x+3)=30 ⇒ x=6. Largeur 6, longueur 9."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "الإزاحة",
+      "title": "الإزاحة",
+      "objectives": [
+        "أن أنشئ صورة نقطة بإزاحة"
+      ],
+      "explanation": "الإزاحة ذات المتجهة u تحوّل M إلى M' بحيث MM'→=u. تحافظ على المسافات والزوايا والتوازي والاستقامية، وصورة قطعة قطعة موازية لها ولها نفس الطول.",
+      "examples": [
+        "ABCD متوازي أضلاع: صورة A بالإزاحة ذات المتجهة BC→ هي D لأن AD→=BC→.",
+        "u(2,−1) و A(1,3) ⇒ A'(3,2)."
+      ],
+      "exercises": [
+        {
+          "question": "احسب صورة B(0,−2) بالإزاحة ذات المتجهة u(3,5).",
+          "answer": "B'(3,3)"
+        }
+      ],
+      "summary": "M'=M+u.",
+      "id": "math-3ac-u12-l01",
+      "unitOrder": 12,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Translation",
+        "explanation": "La translation de vecteur u transforme M en M' tel que MM'→=u. Elle conserve les distances, les angles, le parallélisme et l'alignement ; l'image d'un segment est un segment parallèle de même longueur.",
+        "examples": [
+          "ABCD parallélogramme : l'image de A par la translation de vecteur BC→ est D car AD→=BC→.",
+          "u(2,−1) et A(1,3) ⇒ A'(3,2)."
+        ],
+        "exercises": [
+          {
+            "question": "Calcule l'image de B(0,−2) par la translation de vecteur u(3,5).",
+            "answer": "B'(3,3)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u13-l01",
+      "unit": "المتجهات والإحداثيات",
+      "unitOrder": 13,
+      "order": 1,
+      "title": "المتجهات ومتوازي الأضلاع",
+      "objectives": [
+        "أن أتعرف تساوي متجهتين"
+      ],
+      "explanation": "ABCD متوازي أضلاع إذا وفقط إذا AB→=DC→. وعلاقة شال: AB→+BC→=AC→.",
+      "examples": [
+        "AB→+BC→−AC→=0→."
+      ],
+      "exercises": [
+        {
+          "question": "ABCD متوازي أضلاع. اكتب AB→+AD→ بدلالة متجهة واحدة.",
+          "answer": "AC→"
+        }
+      ],
+      "summary": "نستعمل علاقة شال لتبسيط المجاميع.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Vecteurs et parallélogramme",
+        "explanation": "ABCD est un parallélogramme si et seulement si AB→=DC→. Relation de Chasles : AB→+BC→=AC→.",
+        "examples": [
+          "AB→+BC→−AC→=0→."
+        ],
+        "exercises": [
+          {
+            "question": "ABCD est un parallélogramme. Écris AB→+AD→ avec un seul vecteur.",
+            "answer": "AC→"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u13-l02",
+      "unit": "المتجهات والإحداثيات",
+      "unitOrder": 13,
+      "order": 2,
+      "title": "إحداثيات متجهة",
+      "objectives": [
+        "أن أحسب إحداثيتي متجهة ومنتصف قطعة"
+      ],
+      "explanation": "AB→(xB−xA , yB−yA). منتصف [AB]: ((xA+xB)/2 , (yA+yB)/2).",
+      "examples": [
+        "A(1,2) و B(4,6): AB→(3,4) والمنتصف (2,5 ; 4)."
+      ],
+      "exercises": [
+        {
+          "question": "A(−1,3) و B(5,−1): إحداثيا AB→ ومنتصف [AB]؟",
+          "answer": "AB→(6,−4) والمنتصف (2,1)"
+        }
+      ],
+      "summary": "الفرق: الطرف ناقص الأصل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Coordonnées d'un vecteur",
+        "explanation": "AB→(xB−xA , yB−yA). Milieu de [AB] : ((xA+xB)/2 , (yA+yB)/2).",
+        "examples": [
+          "A(1,2) et B(4,6) : AB→(3,4) et milieu (2,5 ; 4)."
+        ],
+        "exercises": [
+          {
+            "question": "A(−1,3) et B(5,−1) : coordonnées de AB→ et milieu de [AB] ?",
+            "answer": "AB→(6,−4) et milieu (2,1)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u13-l03",
+      "unit": "المتجهات والإحداثيات",
+      "unitOrder": 13,
+      "order": 3,
+      "title": "المسافة وطويلة متجهة",
+      "objectives": [
+        "أن أحسب AB في معلم متعامد ممنظم"
+      ],
+      "explanation": "AB=√((xB−xA)²+(yB−yA)²).",
+      "examples": [
+        "A(1,2) و B(4,6): AB=√(9+16)=5."
+      ],
+      "exercises": [
+        {
+          "question": "A(0,0) و B(6,8). احسب AB.",
+          "answer": "√(36+64)=10"
+        }
+      ],
+      "summary": "نطبق مبرهنة فيتاغورس.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Distance et norme d'un vecteur",
+        "explanation": "AB=√((xB−xA)²+(yB−yA)²).",
+        "examples": [
+          "A(1,2) et B(4,6) : AB=√(9+16)=5."
+        ],
+        "exercises": [
+          {
+            "question": "A(0,0) et B(6,8). Calcule AB.",
+            "answer": "√(36+64)=10"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "المعلم في المستوى",
+      "title": "المعلم المتعامد الممنظم",
+      "objectives": [
+        "أن أعيّن نقطة بإحداثياتها"
+      ],
+      "explanation": "المعلم (O,I,J) متعامد ممنظم إذا OI⊥OJ و OI=OJ=1. للنقطة M(x,y) أفصول x وأرتوب y. المستوى يقسم إلى أربعة أرباع.",
+      "examples": [
+        "A(2,−3): الأفصول 2 والأرتوب −3."
+      ],
+      "exercises": [
+        {
+          "question": "في أي ربع توجد M(−4,5)؟",
+          "answer": "في الربع الثاني: الأفصول سالب والأرتوب موجب"
+        }
+      ],
+      "summary": "نقرأ الأفصول ثم الأرتوب.",
+      "id": "math-3ac-u14-l01",
+      "unitOrder": 14,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Repère orthonormé",
+        "explanation": "Un repère (O,I,J) est orthonormé si OI⊥OJ et OI=OJ=1. Un point M(x,y) a pour abscisse x et ordonnée y. Le plan est partagé en quatre quadrants.",
+        "examples": [
+          "A(2,−3) : abscisse 2, ordonnée −3."
+        ],
+        "exercises": [
+          {
+            "question": "Dans quel quadrant est M(−4,5) ?",
+            "answer": "Le deuxième : abscisse négative, ordonnée positive"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u15-l01",
+      "unit": "الدالة الخطية والدالة التآلفية",
+      "unitOrder": 15,
+      "order": 1,
+      "title": "مفهوم الدالة",
+      "objectives": [
+        "أن أعرف الدالة وأستعمل الرمز f(x)",
+        "أن أحسب صورة عدد وأبحث عن سابق عدد"
+      ],
+      "explanation": "الدالة قاعدة تربط كل عدد x بعدد وحيد يسمى f(x). نكتب f: x ↦ f(x). العدد f(x) هو صورة x، وx هو سابق f(x). مثال: f(x)=2x+3.",
+      "examples": [
+        "f(4)=2×4+3=11، إذن صورة 4 هي 11.",
+        "لإيجاد سابق 7 نحل 2x+3=7، أي 2x=4، إذن x=2."
+      ],
+      "exercises": [
+        {
+          "question": "لتكن f(x)=3x−2. احسب f(0) وf(2) وf(−1).",
+          "answer": "f(0)=−2 ، f(2)=4 ، f(−1)=−5."
+        },
+        {
+          "question": "أوجد سابق 7 وسابق −8 بالدالة f(x)=3x−2.",
+          "answer": "3x−2=7 ⇒ x=3 . 3x−2=−8 ⇒ x=−2 ."
+        }
+      ],
+      "summary": "الدالة تعطي لكل عدد صورة وحيدة. لإيجاد السابق نحل معادلة f(x)=العدد المعطى.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Notion de fonction",
+        "explanation": "Une fonction associe à tout nombre x un unique nombre noté f(x). On écrit f: x ↦ f(x). f(x) est l'image de x et x un antécédent de f(x). Exemple : f(x)=2x+3.",
+        "examples": [
+          "f(4)=2×4+3=11, donc l'image de 4 est 11.",
+          "Pour l'antécédent de 7 : 2x+3=7, 2x=4, x=2."
+        ],
+        "exercises": [
+          {
+            "question": "Soit f(x)=3x−2. Calcule f(0), f(2) et f(−1).",
+            "answer": "f(0)=−2, f(2)=4, f(−1)=−5."
+          },
+          {
+            "question": "Trouve l'antécédent de 7 et de −8 par f(x)=3x−2.",
+            "answer": "3x−2=7 ⇒ x=3. 3x−2=−8 ⇒ x=−2."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u15-l02",
+      "unit": "الدالة الخطية والدالة التآلفية",
+      "unitOrder": 15,
+      "order": 2,
+      "title": "الدالة الخطية",
+      "objectives": [
+        "أن أتعرف الدالة الخطية",
+        "أن أحدد معاملها"
+      ],
+      "explanation": "الدالة الخطية هي كل دالة من الشكل f(x)=ax حيث a عدد ثابت يسمى معامل الدالة. خاصيتان: f(x+y)=f(x)+f(y) و f(kx)=k·f(x). جدول قيمها جدول تناسبية معامله a.",
+      "examples": [
+        "إذا كانت f خطية وf(3)=12 فإن 3a=12، إذن a=4 و f(x)=4x.",
+        "f(x)=−5x: f(2)=−10 و f(−1)=5."
+      ],
+      "exercises": [
+        {
+          "question": "f دالة خطية و f(5)=−15. حدد f ثم احسب f(−2).",
+          "answer": "5a=−15 ⇒ a=−3 ، f(x)=−3x ، f(−2)=6 ."
+        },
+        {
+          "question": "أوجد سابق 9 بالدالة f(x)=−3x.",
+          "answer": "−3x=9 ⇒ x=−3 ."
+        }
+      ],
+      "summary": "الدالة الخطية: f(x)=ax. معامل a يُحسب بالقسمة: a=f(x)/x لكل x غير منعدم.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Fonction linéaire",
+        "explanation": "Une fonction linéaire est de la forme f(x)=ax où a est le coefficient. Propriétés : f(x+y)=f(x)+f(y) et f(kx)=k·f(x). Son tableau de valeurs est un tableau de proportionnalité de coefficient a.",
+        "examples": [
+          "f linéaire et f(3)=12 : 3a=12, a=4, f(x)=4x.",
+          "f(x)=−5x : f(2)=−10 et f(−1)=5."
+        ],
+        "exercises": [
+          {
+            "question": "f est linéaire et f(5)=−15. Détermine f puis calcule f(−2).",
+            "answer": "5a=−15 ⇒ a=−3, f(x)=−3x, f(−2)=6."
+          },
+          {
+            "question": "Trouve l'antécédent de 9 par f(x)=−3x.",
+            "answer": "−3x=9 ⇒ x=−3."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u15-l03",
+      "unit": "الدالة الخطية والدالة التآلفية",
+      "unitOrder": 15,
+      "order": 3,
+      "title": "التمثيل المبياني للدالة الخطية",
+      "objectives": [
+        "أن أرسم التمثيل المبياني لدالة خطية",
+        "أن أقرأ المعامل من المبيان"
+      ],
+      "explanation": "التمثيل المبياني للدالة الخطية x ↦ ax مستقيم يمر من أصل المعلم. تنتمي إليه النقطة (1,a)، ويكفي لرسمه تحديد نقطة أخرى غير الأصل.",
+      "examples": [
+        "g(x)=−2x: النقطتان (0,0) و (1,−2)، ومنها نرسم المستقيم. وتنتمي إليه كذلك (−2,4).",
+        "مستقيم يمر من الأصل ومن النقطة (2,6) تكون دالته خطية معاملها 6÷2=3."
+      ],
+      "exercises": [
+        {
+          "question": "هل تنتمي A(−1,−3) وB(4,11) إلى مبيان f(x)=3x؟",
+          "answer": "f(−1)=−3 إذن A تنتمي. f(4)=12≠11 إذن B لا تنتمي."
+        },
+        {
+          "question": "مبيان دالة خطية يمر من النقطة (4,−2). حدد الدالة.",
+          "answer": "a=−2÷4=−1/2 ، f(x)=−x/2 ."
+        }
+      ],
+      "summary": "مبيان الدالة الخطية مستقيم يمر من الأصل. نقطته (1,a) تعطي المعامل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Représentation graphique d'une fonction linéaire",
+        "explanation": "La représentation graphique de x ↦ ax est une droite passant par l'origine du repère. Elle contient le point (1,a) ; un autre point suffit pour la tracer.",
+        "examples": [
+          "g(x)=−2x : points (0,0) et (1,−2) ; elle contient aussi (−2,4).",
+          "Une droite passant par l'origine et par (2,6) représente une fonction linéaire de coefficient 6÷2=3."
+        ],
+        "exercises": [
+          {
+            "question": "A(−1,−3) et B(4,11) appartiennent-ils à la droite de f(x)=3x ?",
+            "answer": "f(−1)=−3 donc A y appartient. f(4)=12≠11 donc B n'y appartient pas."
+          },
+          {
+            "question": "La droite d'une fonction linéaire passe par (4,−2). Détermine la fonction.",
+            "answer": "a=−2÷4=−1/2, f(x)=−x/2."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u15-l04",
+      "unit": "الدالة الخطية والدالة التآلفية",
+      "unitOrder": 15,
+      "order": 4,
+      "title": "الدالة التآلفية",
+      "objectives": [
+        "أن أتعرف الدالة التآلفية",
+        "أن أحدد دالة تآلفية بمعرفة صورتين"
+      ],
+      "explanation": "الدالة التآلفية هي كل دالة من الشكل f(x)=ax+b حيث a وb عددان ثابتان. إذا كان b=0 فهي خطية. وإذا كان x1≠x2 فإن a=(f(x2)−f(x1))/(x2−x1) ثم نحسب b من f(x1)=a·x1+b.",
+      "examples": [
+        "f(x)=−x+5: f(2)=3.",
+        "f(1)=5 و f(3)=11: a=(11−5)/(3−1)=3، ثم b=5−3=2، إذن f(x)=3x+2."
+      ],
+      "exercises": [
+        {
+          "question": "f دالة تآلفية: f(−1)=1 و f(2)=7. حدد f.",
+          "answer": "a=(7−1)/(2−(−1))=2 ، b=1−2×(−1)=3 ، f(x)=2x+3 . تحقق: f(2)=7 ."
+        },
+        {
+          "question": "احسب سابق 9 بالدالة f(x)=2x+3.",
+          "answer": "2x+3=9 ⇒ x=3 ."
+        }
+      ],
+      "summary": "الدالة التآلفية: f(x)=ax+b. نحدد a من صورتين، ثم b.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Fonction affine",
+        "explanation": "Une fonction affine est de la forme f(x)=ax+b où a et b sont des constantes. Si b=0, elle est linéaire. Si x1≠x2, a=(f(x2)−f(x1))/(x2−x1), puis on calcule b avec f(x1)=a·x1+b.",
+        "examples": [
+          "f(x)=−x+5 : f(2)=3.",
+          "f(1)=5 et f(3)=11 : a=(11−5)/(3−1)=3, puis b=5−3=2, donc f(x)=3x+2."
+        ],
+        "exercises": [
+          {
+            "question": "f est affine : f(−1)=1 et f(2)=7. Détermine f.",
+            "answer": "a=(7−1)/(2−(−1))=2, b=1−2×(−1)=3, f(x)=2x+3. Vérification : f(2)=7."
+          },
+          {
+            "question": "Calcule l'antécédent de 9 par f(x)=2x+3.",
+            "answer": "2x+3=9 ⇒ x=3."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u15-l05",
+      "unit": "الدالة الخطية والدالة التآلفية",
+      "unitOrder": 15,
+      "order": 5,
+      "title": "التمثيل المبياني للدالة التآلفية",
+      "objectives": [
+        "أن أرسم مبيان دالة تآلفية",
+        "أن أقرأ a وb من مبيان"
+      ],
+      "explanation": "التمثيل المبياني للدالة التآلفية x ↦ ax+b مستقيم لا يمر من الأصل في الحالة العامة. العدد b هو أرتوب نقطة تقاطعه مع محور الأراتيب (النقطة (0,b)). والعدد a هو المعامل الموجه.",
+      "examples": [
+        "h(x)=2x−1: النقط (0,−1) و(1,1) و(2,3)، ومنها نرسم المستقيم.",
+        "تقاطعه مع محور الأفاصيل: 2x−1=0 ⇒ x=1/2."
+      ],
+      "exercises": [
+        {
+          "question": "مستقيم يمر من (0,3) و(2,−1). حدد دالته التآلفية.",
+          "answer": "b=3 ، a=(−1−3)/2=−2 ، f(x)=−2x+3 ."
+        },
+        {
+          "question": "لهذه الدالة: أوجد نقطة تقاطع مبيانها مع محور الأفاصيل، وهل تنتمي C(3,−3) إليه؟",
+          "answer": "−2x+3=0 ⇒ x=3/2 ، النقطة (3/2,0) . f(3)=−3 إذن C تنتمي ."
+        }
+      ],
+      "summary": "مبيان f(x)=ax+b مستقيم يقطع محور الأراتيب عند (0,b).",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Représentation graphique d'une fonction affine",
+        "explanation": "La représentation graphique de x ↦ ax+b est une droite qui ne passe pas par l'origine en général. b est l'ordonnée du point d'intersection avec l'axe des ordonnées, le point (0,b). a est le coefficient directeur.",
+        "examples": [
+          "h(x)=2x−1 : points (0,−1), (1,1), (2,3).",
+          "Intersection avec l'axe des abscisses : 2x−1=0 ⇒ x=1/2."
+        ],
+        "exercises": [
+          {
+            "question": "Une droite passe par (0,3) et (2,−1). Détermine sa fonction affine.",
+            "answer": "b=3, a=(−1−3)/2=−2, f(x)=−2x+3."
+          },
+          {
+            "question": "Pour cette fonction : intersection avec l'axe des abscisses ? Le point C(3,−3) appartient-il à la droite ?",
+            "answer": "−2x+3=0 ⇒ x=3/2, point (3/2,0). f(3)=−3 donc C appartient à la droite."
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "معادلة مستقيم",
+      "title": "معادلة مستقيم غير موازٍ لمحور الأراتيب",
+      "objectives": [
+        "أن أحدد معادلة مستقيم"
+      ],
+      "explanation": "كل مستقيم غير موازٍ لمحور الأراتيب معادلته y=ax+b، حيث a المعامل الموجه=(yB−yA)/(xB−xA) و b الأرتوب عند الأصل.",
+      "examples": [
+        "A(1,3) و B(3,7): a=2 ثم b=3−2=1 ⇒ y=2x+1."
+      ],
+      "exercises": [
+        {
+          "question": "أوجد معادلة المستقيم المار من (0,−2) و(2,4).",
+          "answer": "a=6/2=3، b=−2 ⇒ y=3x−2"
+        }
+      ],
+      "summary": "نحسب a بالفرق ثم b بالتعويض.",
+      "id": "math-3ac-u16-l01",
+      "unitOrder": 16,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Équation d'une droite non parallèle à l'axe des ordonnées",
+        "explanation": "Toute droite non parallèle à l'axe des ordonnées a une équation y=ax+b, où a=(yB−yA)/(xB−xA) est le coefficient directeur et b l'ordonnée à l'origine.",
+        "examples": [
+          "A(1,3) et B(3,7) : a=2 puis b=3−2=1 ⇒ y=2x+1."
+        ],
+        "exercises": [
+          {
+            "question": "Trouve l'équation de la droite passant par (0,−2) et (2,4).",
+            "answer": "a=6/2=3, b=−2 ⇒ y=3x−2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "معادلة مستقيم",
+      "title": "المستقيمات الموازية والمستقيمات الخاصة",
+      "objectives": [
+        "أن أستعمل المعامل الموجه للتوازي"
+      ],
+      "explanation": "يتوازى مستقيمان غير عموديين إذا وفقط إذا كان لهما نفس المعامل الموجه. المستقيم الموازي لمحور الأراتيب معادلته x=c، والموازي لمحور الأفاصيل y=c.",
+      "examples": [
+        "الموازي لـ y=3x−2 والمار من (1,5): a=3، b=5−3=2 ⇒ y=3x+2."
+      ],
+      "exercises": [
+        {
+          "question": "هل المستقيمان y=2x+1 و y=2x−4 متوازيان؟",
+          "answer": "نعم، لهما المعامل 2"
+        }
+      ],
+      "summary": "نفس المعامل الموجه يعني التوازي.",
+      "id": "math-3ac-u16-l02",
+      "unitOrder": 16,
+      "order": 2,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Droites parallèles et droites particulières",
+        "explanation": "Deux droites non verticales sont parallèles si et seulement si elles ont le même coefficient directeur. Une droite parallèle à l'axe des ordonnées a pour équation x=c ; une parallèle à l'axe des abscisses y=c.",
+        "examples": [
+          "Parallèle à y=3x−2 passant par (1,5) : a=3, b=5−3=2 ⇒ y=3x+2."
+        ],
+        "exercises": [
+          {
+            "question": "Les droites y=2x+1 et y=2x−4 sont-elles parallèles ?",
+            "answer": "Oui, même coefficient 2"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u17-l01",
+      "unit": "نظمة معادلتين من الدرجة الأولى بمجهولين",
+      "unitOrder": 17,
+      "order": 1,
+      "title": "الحل بالتأليف الخطي والتعويض",
+      "objectives": [
+        "أن أحل نظمة معادلتين"
+      ],
+      "explanation": "نحذف مجهولاً بجمع معادلتين أو بتعويض قيمة مجهول في الأخرى.",
+      "examples": [
+        "x+y=5 و x−y=1: بالجمع 2x=6، x=3، y=2.",
+        "2x+y=7 و x−y=2: بالجمع 3x=9، x=3، y=1. تحقق: 7=7 و2=2."
+      ],
+      "exercises": [
+        {
+          "question": "حل x+2y=8 و x−y=2.",
+          "answer": "طرح: 3y=6، y=2، x=4"
+        }
+      ],
+      "summary": "نتحقق دائماً بالتعويض في المعادلتين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Résolution par combinaison et substitution",
+        "explanation": "On élimine une inconnue en additionnant deux équations ou en remplaçant une inconnue par sa valeur dans l'autre.",
+        "examples": [
+          "x+y=5 et x−y=1 : on additionne 2x=6, x=3, y=2.",
+          "2x+y=7 et x−y=2 : 3x=9, x=3, y=1. Vérification : 7=7 et 2=2."
+        ],
+        "exercises": [
+          {
+            "question": "Résous x+2y=8 et x−y=2.",
+            "answer": "En soustrayant : 3y=6, y=2, x=4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u17-l02",
+      "unit": "نظمة معادلتين من الدرجة الأولى بمجهولين",
+      "unitOrder": 17,
+      "order": 2,
+      "title": "مسائل تؤول إلى نظمة",
+      "objectives": [
+        "أن أحل مسألة بنظمة"
+      ],
+      "explanation": "نختار مجهولين ونكتب معادلتين ونحلهما.",
+      "examples": [
+        "ثمن 2 أقلام و3 دفاتر 21 درهماً، وثمن قلم ودفتر معاً 8 دراهم: 2p+3n=21 و p+n=8 ⇒ n=5، p=3."
+      ],
+      "exercises": [
+        {
+          "question": "مجموع عددين 12 وفرقهما 4. ما هما؟",
+          "answer": "x+y=12 و x−y=4 ⇒ x=8، y=4"
+        }
+      ],
+      "summary": "عدد المعادلات يساوي عدد المجاهيل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Problèmes menant à un système",
+        "explanation": "On choisit deux inconnues, on écrit deux équations et on les résout.",
+        "examples": [
+          "2 stylos et 3 cahiers coûtent 21 dirhams ; un stylo et un cahier coûtent 8 dirhams : 2p+3n=21 et p+n=8 ⇒ n=5, p=3."
+        ],
+        "exercises": [
+          {
+            "question": "La somme de deux nombres est 12 et leur différence 4. Quels sont-ils ?",
+            "answer": "x+y=12 et x−y=4 ⇒ x=8, y=4"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u17-l03",
+      "unit": "نظمة معادلتين من الدرجة الأولى بمجهولين",
+      "unitOrder": 17,
+      "order": 3,
+      "title": "التمثيل المبياني لنظمة",
+      "objectives": [
+        "أن أحل نظمة مبيانياً"
+      ],
+      "explanation": "حل النظمة هو إحداثيا نقطة تقاطع المستقيمين الممثلين للمعادلتين.",
+      "examples": [
+        "x+y=3 و x−y=1 يتقاطعان في (2,1)."
+      ],
+      "exercises": [
+        {
+          "question": "حل مبيانياً y=x+1 و y=−x+3.",
+          "answer": "x+1=−x+3 ⇒ x=1، y=2. نقطة التقاطع (1,2)"
+        }
+      ],
+      "summary": "تقاطع المستقيمين يعطي الحل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Résolution graphique d'un système",
+        "explanation": "La solution du système est le couple de coordonnées du point d'intersection des deux droites représentant les équations.",
+        "examples": [
+          "x+y=3 et x−y=1 se coupent en (2,1)."
+        ],
+        "exercises": [
+          {
+            "question": "Résous graphiquement y=x+1 et y=−x+3.",
+            "answer": "x+1=−x+3 ⇒ x=1, y=2. Point d'intersection (1,2)"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u18-l01",
+      "unit": "الإحصاء",
+      "unitOrder": 18,
+      "order": 1,
+      "title": "المعدل والمنوال والوسيط",
+      "objectives": [
+        "أن أحسب مؤشرات الموضع"
+      ],
+      "explanation": "المعدل: مجموع القيم÷عددها. المنوال: القيمة الأكثر تكراراً. الوسيط: القيمة التي تتوسط السلسلة مرتبة.",
+      "examples": [
+        "4,6,6,8,11: المعدل 7، المنوال 6، الوسيط 6."
+      ],
+      "exercises": [
+        {
+          "question": "3,5,7,9: الوسيط والمعدل.",
+          "answer": "الوسيط (5+7)/2=6 والمعدل 6"
+        }
+      ],
+      "summary": "الوسيط يقسم السلسلة المرتبة إلى نصفين.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Moyenne, mode et médiane",
+        "explanation": "Moyenne : somme des valeurs ÷ effectif. Mode : valeur la plus fréquente. Médiane : valeur centrale de la série rangée.",
+        "examples": [
+          "4, 6, 6, 8, 11 : moyenne 7, mode 6, médiane 6."
+        ],
+        "exercises": [
+          {
+            "question": "3, 5, 7, 9 : médiane et moyenne.",
+            "answer": "Médiane (5+7)/2=6 et moyenne 6"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u18-l02",
+      "unit": "الإحصاء",
+      "unitOrder": 18,
+      "order": 2,
+      "title": "الترددات والمعدل بالتكرارات",
+      "objectives": [
+        "أن أحسب التردد والمعدل المتوازن"
+      ],
+      "explanation": "التردد=التكرار÷المجموع. المعدل بالتكرارات=مجموع (القيمة×تكرارها)÷المجموع.",
+      "examples": [
+        "تكرار 5 من 20: 5/20=25%."
+      ],
+      "exercises": [
+        {
+          "question": "نقط 10 تلاميذ: 8 (2 تلميذان)، 10 (3 تلاميذ)، 12 (5 تلاميذ). المعدل؟",
+          "answer": "(16+30+60)/10=10,6"
+        }
+      ],
+      "summary": "المعدل المتوازن يراعي التكرارات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Fréquences et moyenne pondérée",
+        "explanation": "Fréquence=effectif÷effectif total. Moyenne pondérée=somme (valeur×effectif)÷effectif total.",
+        "examples": [
+          "Effectif 5 sur 20 : 5/20=25 %."
+        ],
+        "exercises": [
+          {
+            "question": "Notes de 10 élèves : 8 (2 élèves), 10 (3 élèves), 12 (5 élèves). Moyenne ?",
+            "answer": "(16+30+60)/10=10,6"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u19-l01",
+      "unit": "الهندسة الفضائية",
+      "unitOrder": 19,
+      "order": 1,
+      "title": "حجم الهرم والمخروط",
+      "objectives": [
+        "أن أحسب حجماً"
+      ],
+      "explanation": "حجم الهرم=(1/3)×مساحة القاعدة×الارتفاع. حجم المخروط=(1/3)×π×r²×h.",
+      "examples": [
+        "هرم قاعدته مربع ضلعه 6 وارتفاعه 5: V=(1/3)×36×5=60.",
+        "مخروط r=3 و h=4: V=12π≈37,7."
+      ],
+      "exercises": [
+        {
+          "question": "مخروط r=6 و h=5. احسب حجمه.",
+          "answer": "(1/3)π×36×5=60π"
+        }
+      ],
+      "summary": "نضرب في الثلث.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Volume de la pyramide et du cône",
+        "explanation": "Volume de la pyramide=(1/3)×aire de la base×hauteur. Volume du cône=(1/3)×π×r²×h.",
+        "examples": [
+          "Pyramide à base carrée de côté 6 et de hauteur 5 : V=(1/3)×36×5=60.",
+          "Cône r=3 et h=4 : V=12π≈37,7."
+        ],
+        "exercises": [
+          {
+            "question": "Cône r=6 et h=5. Calcule son volume.",
+            "answer": "(1/3)π×36×5=60π"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u19-l02",
+      "unit": "الهندسة الفضائية",
+      "unitOrder": 19,
+      "order": 2,
+      "title": "المساحة الجانبية للمخروط",
+      "objectives": [
+        "أن أحسب المولد والمساحة الجانبية"
+      ],
+      "explanation": "المولد g=√(r²+h²) والمساحة الجانبية=π×r×g.",
+      "examples": [
+        "r=3 و h=4: g=5 والمساحة 15π."
+      ],
+      "exercises": [
+        {
+          "question": "r=6 و h=8. احسب المساحة الجانبية.",
+          "answer": "g=10، المساحة 60π"
+        }
+      ],
+      "summary": "نحسب المولد أولاً.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Aire latérale du cône",
+        "explanation": "Génératrice g=√(r²+h²) et aire latérale=π×r×g.",
+        "examples": [
+          "r=3 et h=4 : g=5 et aire 15π."
+        ],
+        "exercises": [
+          {
+            "question": "r=6 et h=8. Calcule l'aire latérale.",
+            "answer": "g=10, aire 60π"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "math-3ac-u19-l03",
+      "unit": "الهندسة الفضائية",
+      "unitOrder": 19,
+      "order": 3,
+      "title": "الكرة",
+      "objectives": [
+        "أن أحسب حجم ومساحة كرة"
+      ],
+      "explanation": "V=(4/3)πR³ و A=4πR².",
+      "examples": [
+        "R=3: V=36π و A=36π."
+      ],
+      "exercises": [
+        {
+          "question": "R=6. احسب V وA.",
+          "answer": "V=288π و A=144π"
+        }
+      ],
+      "summary": "الصيغتان تعتمدان على R فقط.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "La sphère",
+        "explanation": "V=(4/3)πR³ et A=4πR².",
+        "examples": [
+          "R=3 : V=36π et A=36π."
+        ],
+        "exercises": [
+          {
+            "question": "R=6. Calcule V et A.",
+            "answer": "V=288π et A=144π"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الرياضيات",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "unit": "التكبير والتصغير",
+      "title": "التكبير والتصغير في الفضاء",
+      "objectives": [
+        "أن أستعمل نسبة التكبير k"
+      ],
+      "explanation": "عند تكبير أو تصغير مجسم بنسبة k: الأطوال تُضرب في k، والمساحات في k²، والحجوم في k³. مقطع هرم أو مخروط بمستوى مواز للقاعدة هو تصغير للقاعدة.",
+      "examples": [
+        "هرم حجمه 54 وتصغيره بنسبة 1/3 حجمه 54×(1/27)=2."
+      ],
+      "exercises": [
+        {
+          "question": "k=2: مساحة 5 وحجم 3. ما المساحة والحجم بعد التكبير؟",
+          "answer": "20 و24"
+        }
+      ],
+      "summary": "k للطول، k² للمساحة، k³ للحجم.",
+      "id": "math-3ac-u20-l01",
+      "unitOrder": 20,
+      "order": 1,
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar",
+        "fr"
+      ],
+      "fr": {
+        "title": "Agrandissement et réduction dans l'espace",
+        "explanation": "Pour un agrandissement ou une réduction de rapport k : les longueurs sont multipliées par k, les aires par k², les volumes par k³. La section d'une pyramide ou d'un cône par un plan parallèle à la base est une réduction de la base.",
+        "examples": [
+          "Une pyramide de volume 54 réduite de rapport 1/3 a pour volume 54×(1/27)=2."
+        ],
+        "exercises": [
+          {
+            "question": "k=2 : aire 5 et volume 3. Quels sont l'aire et le volume après agrandissement ?",
+            "answer": "20 et 24"
+          }
+        ],
+        "aiNotice": "Cette leçon a été générée par l'intelligence artificielle et peut contenir des erreurs."
+      }
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u01-l01",
+      "unit": "الكهرباء",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "قانون أوم",
+      "objectives": [
+        "أن أستعمل U=R×I"
+      ],
+      "explanation": "في موصل أومي: U=R×I حيث U التوتر بالفولط (V) و R المقاومة بالأوم (Ω) و I شدة التيار بالأمبير (A). التمثيل المبياني للتوتر بدلالة الشدة مستقيم يمر من الأصل ومعامله الموجه R.",
+      "examples": [
+        "U=12 V و R=4 Ω ⇒ I=3 A."
+      ],
+      "exercises": [
+        {
+          "question": "موصل أومي مقاومته 50 Ω يمر فيه تيار 0,2 A. ما التوتر بين مربطيه؟",
+          "answer": "U=50×0,2=10 V"
+        }
+      ],
+      "summary": "التوتر يتناسب مع شدة التيار.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u01-l02",
+      "unit": "الكهرباء",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "القدرة والطاقة الكهربائية",
+      "objectives": [
+        "أن أحسب القدرة والطاقة"
+      ],
+      "explanation": "القدرة P=U×I بالواط (W). الطاقة E=P×t، فإذا كانت P بـ kW و t بالساعة فإن E بـ kWh.",
+      "examples": [
+        "مصباح 60 W يشتغل ساعتين: E=120 Wh=0,12 kWh."
+      ],
+      "exercises": [
+        {
+          "question": "جهاز تحت 230 V يمر فيه 0,5 A. ما قدرته؟",
+          "answer": "P=230×0,5=115 W"
+        }
+      ],
+      "summary": "الطاقة=القدرة×المدة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u02-l01",
+      "unit": "الوزن والكتلة",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الوزن والكتلة",
+      "objectives": [
+        "أن أميز بين الوزن والكتلة"
+      ],
+      "explanation": "الكتلة m تقاس بالكيلوغرام ولا تتغير بتغير المكان. الوزن P=m×g يقاس بالنيوتن (N)، وg شدة مجال الثقالة (حوالي 10 N/kg على الأرض و1,6 N/kg على القمر).",
+      "examples": [
+        "m=5 kg ⇒ P=50 N على الأرض (g=10) و8 N على القمر."
+      ],
+      "exercises": [
+        {
+          "question": "وزن جسم 30 N على الأرض. ما كتلته؟",
+          "answer": "m=P/g=3 kg"
+        }
+      ],
+      "summary": "الكتلة ثابتة، أما الوزن فيتغير مع المكان.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u03-l01",
+      "unit": "التوازن",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "توازن جسم خاضع لقوتين",
+      "objectives": [
+        "أن أطبق شرط التوازن"
+      ],
+      "explanation": "يتوازن جسم خاضع لقوتين إذا كان لهما نفس خط التأثير وشدة واحدة ومنحيان متعاكسان.",
+      "examples": [
+        "جسم وزنه 20 N معلق بخيط: توتر الخيط 20 N نحو الأعلى."
+      ],
+      "exercises": [
+        {
+          "question": "كتاب وزنه 8 N موضوع على طاولة. ما شدة تأثير الطاولة عليه؟",
+          "answer": "8 N نحو الأعلى"
+        }
+      ],
+      "summary": "في التوازن القوتان تلغي إحداهما الأخرى.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u04-l01",
+      "unit": "الأيونات",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "الأيونات والكشف عنها",
+      "objectives": [
+        "أن أعرف الأيونات وأكشف عن بعضها"
+      ],
+      "explanation": "الأيون ذرة أو مجموعة ذرات فقدت أو اكتسبت إلكترونات. المحلول الأيوني معتدل كهربائياً. الكشف: نترات الفضة تعطي راسباً أبيض مع Cl⁻؛ الصودا تعطي راسباً أزرق مع Cu²⁺، وأخضر مع Fe²⁺، وبرتقالياً مع Fe³⁺، وأبيض مع Zn²⁺.",
+      "examples": [
+        "إضافة الصودا إلى محلول يعطي راسباً أزرق ⇒ المحلول يحتوي Cu²⁺."
+      ],
+      "exercises": [
+        {
+          "question": "محلول أعطى راسباً أبيض مع نترات الفضة. ما الأيون المكتشف؟",
+          "answer": "أيون الكلورور Cl⁻"
+        }
+      ],
+      "summary": "لكل أيون كاشف وراسب مميز.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u05-l01",
+      "unit": "الحمض والقاعدة",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "pH المحلول",
+      "objectives": [
+        "أن أصنف المحلول حسب pH"
+      ],
+      "explanation": "الحمضي pH<7، المعتدل pH=7، القاعدي pH>7. يقاس pH بورق pH أو بجهاز.",
+      "examples": [
+        "محلول pH=3 حمضي، و pH=11 قاعدي."
+      ],
+      "exercises": [
+        {
+          "question": "صنف محلولاً pH=7.",
+          "answer": "معتدل"
+        }
+      ],
+      "summary": "كلما نقص pH زاد الطابع الحمضي.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "الفيزياء والكيمياء",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "pc-3ac-u05-l02",
+      "unit": "الحمض والقاعدة",
+      "unitOrder": 5,
+      "order": 2,
+      "title": "تفاعل حمض مع فلز",
+      "objectives": [
+        "أن أكتب معادلة التفاعل"
+      ],
+      "explanation": "يتفاعل حمض الكلوريدريك مع الحديد: Fe+2H⁺→Fe²⁺+H₂. يتصاعد غاز ثنائي الهيدروجين الذي يفرقع عند تقريب لهب. تنحفظ الكتلة والعناصر في التفاعل.",
+      "examples": [
+        "Fe+2HCl→FeCl₂+H₂."
+      ],
+      "exercises": [
+        {
+          "question": "ما الغاز المتصاعد في تفاعل Zn مع HCl؟",
+          "answer": "ثنائي الهيدروجين H₂"
+        }
+      ],
+      "summary": "نتحقق من انحفاظ الذرات في المعادلة.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-3ac-u01-l01",
+      "unit": "الوراثة البشرية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "الصبغيات والانقسام",
+      "objectives": [
+        "أن أعرف الصيغة الصبغية"
+      ],
+      "explanation": "خلايا الإنسان الجسدية فيها 46 صبغياً (2n=46) في 23 زوجاً، والأمشاج 23 صبغياً (n=23). الانقسام المتساوي ينتج خليتين لهما نفس عدد الصبغيات. الإخصاب يعيد الصيغة 2n.",
+      "examples": [
+        "مشيج ذكري (n=23) + مشيج أنثوي (n=23) ⇒ بيضة 2n=46."
+      ],
+      "exercises": [
+        {
+          "question": "كم صبغياً في الخلية الجسدية البشرية؟",
+          "answer": "46"
+        }
+      ],
+      "summary": "الأمشاج نصف عدد صبغيات الخلايا الجسدية.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-3ac-u01-l02",
+      "unit": "الوراثة البشرية",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "تحديد الجنس",
+      "objectives": [
+        "أن أحدد جنس الجنين"
+      ],
+      "explanation": "الأنثى XX والذكر XY. المشيج الأنثوي يحمل X دائماً، والذكري يحمل X أو Y. احتمال أن يكون المولود ذكراً 50%.",
+      "examples": [
+        "XX ⇒ بنت و XY ⇒ ولد."
+      ],
+      "exercises": [
+        {
+          "question": "ما الصبغي الجنسي الذي يحدد أن المولود ذكر؟",
+          "answer": "Y"
+        }
+      ],
+      "summary": "الأب هو من يحدد جنس المولود.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "علوم الحياة والأرض",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "svt-3ac-u01-l03",
+      "unit": "الوراثة البشرية",
+      "unitOrder": 1,
+      "order": 3,
+      "title": "انتقال الصفات الوراثية",
+      "objectives": [
+        "أن أطبق قاعدة السائد والمتنحي"
+      ],
+      "explanation": "لكل صفة أليلان. الأليل السائد يظهر حتى لو وجد مع أليل متنح. تزاوج Aa×Aa يعطي AA وAa وAa وaa أي 75% صفة سائدة و25% صفة متنحية.",
+      "examples": [
+        "عند تزاوج Aa×Aa: 3/4 يظهرون الصفة السائدة."
+      ],
+      "exercises": [
+        {
+          "question": "تزاوج Aa×aa. ما نسبة الأبناء المتنحين؟",
+          "answer": "50%"
+        }
+      ],
+      "summary": "جدول التزاوج يحدد الاحتمالات.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u01-l01",
+      "unit": "الجملة الاسمية",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "المبتدأ والخبر",
+      "objectives": [
+        "أن أعرب المبتدأ والخبر"
+      ],
+      "explanation": "الجملة الاسمية تبدأ باسم وتتكون من مبتدأ وخبر، وكلاهما مرفوع. علامة الرفع الأصلية الضمة، وقد تكون الألف في المثنى والواو في جمع المذكر السالم.",
+      "examples": [
+        "الطالبُ مجتهدٌ: الطالبُ مبتدأ مرفوع، مجتهدٌ خبر مرفوع.",
+        "الطالبان مجتهدان: الطالبان مبتدأ مرفوع بالألف لأنه مثنى."
+      ],
+      "exercises": [
+        {
+          "question": "أعرب: السماءُ صافيةٌ.",
+          "answer": "السماءُ مبتدأ مرفوع وعلامة رفعه الضمة، صافيةٌ خبر مرفوع وعلامة رفعه الضمة"
+        }
+      ],
+      "summary": "المبتدأ والخبر مرفوعان.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u01-l02",
+      "unit": "الجملة الاسمية",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "كان وأخواتها",
+      "objectives": [
+        "أن أستعمل كان وأخواتها وأعربها"
+      ],
+      "explanation": "كان وأصبح وأمسى وظل وبات وصار وليس ومازال... تدخل على الجملة الاسمية فترفع المبتدأ ويسمى اسمها وتنصب الخبر ويسمى خبرها.",
+      "examples": [
+        "كانَ الجوُّ جميلاً: الجوُّ اسم كان مرفوع، جميلاً خبر كان منصوب."
+      ],
+      "exercises": [
+        {
+          "question": "أكمل بالشكل الصحيح: أصبحَ الطالبُ ... (مجتهد)",
+          "answer": "مجتهداً"
+        }
+      ],
+      "summary": "كان ترفع الاسم وتنصب الخبر.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u01-l03",
+      "unit": "الجملة الاسمية",
+      "unitOrder": 1,
+      "order": 3,
+      "title": "إن وأخواتها",
+      "objectives": [
+        "أن أستعمل إن وأخواتها وأعربها"
+      ],
+      "explanation": "إن وأن وكأن ولكن وليت ولعل تدخل على الجملة الاسمية فتنصب المبتدأ ويسمى اسمها وترفع الخبر ويسمى خبرها.",
+      "examples": [
+        "إنَّ العلمَ نورٌ: العلمَ اسم إن منصوب، نورٌ خبر إن مرفوع."
+      ],
+      "exercises": [
+        {
+          "question": "أكمل: لعلَّ المطرَ ... (نازل)",
+          "answer": "نازلٌ"
+        }
+      ],
+      "summary": "إن تنصب الاسم وترفع الخبر.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u02-l01",
+      "unit": "الجملة الفعلية",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "الفعل والفاعل والمفعول به",
+      "objectives": [
+        "أن أعرب الفاعل والمفعول به"
+      ],
+      "explanation": "الفاعل اسم مرفوع يدل على من قام بالفعل. المفعول به اسم منصوب يقع عليه الفعل.",
+      "examples": [
+        "كتبَ الطالبُ الدرسَ: الطالبُ فاعل مرفوع، الدرسَ مفعول به منصوب."
+      ],
+      "exercises": [
+        {
+          "question": "أعرب: قرأتُ القصةَ.",
+          "answer": "قرأ فعل ماض، التاء ضمير متصل فاعل، القصةَ مفعول به منصوب بالفتحة"
+        }
+      ],
+      "summary": "الفاعل مرفوع والمفعول به منصوب.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u02-l02",
+      "unit": "الجملة الفعلية",
+      "unitOrder": 2,
+      "order": 2,
+      "title": "النعت",
+      "objectives": [
+        "أن أطابق النعت مع المنعوت"
+      ],
+      "explanation": "النعت (الصفة) يتبع المنعوت في الإعراب والتعريف والتنكير والتذكير والتأنيث والإفراد والتثنية والجمع.",
+      "examples": [
+        "جاءَ الطالبُ المجتهدُ: المجتهدُ نعت مرفوع.",
+        "رأيتُ طالباً مجتهداً: مجتهداً نعت منصوب."
+      ],
+      "exercises": [
+        {
+          "question": "اجعل «مجتهد» نعتاً لـ «طالبات» في جملة مفيدة.",
+          "answer": "جاءتِ الطالباتُ المجتهداتُ"
+        }
+      ],
+      "summary": "النعت يتبع المنعوت.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u03-l01",
+      "unit": "الأساليب",
+      "unitOrder": 3,
+      "order": 1,
+      "title": "الاستفهام",
+      "objectives": [
+        "أن أستعمل أدوات الاستفهام"
+      ],
+      "explanation": "أدوات الاستفهام: هل والهمزة وما ومن ومتى وأين وكيف وكم وأيّ. تُختم الجملة الاستفهامية بعلامة الاستفهام.",
+      "examples": [
+        "أينَ تسكنُ؟"
+      ],
+      "exercises": [
+        {
+          "question": "كوّن جملة استفهامية بـ «كيف».",
+          "answer": "كيفَ حالُك؟"
+        }
+      ],
+      "summary": "نختار الأداة حسب المطلوب معرفته.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u04-l01",
+      "unit": "الإملاء",
+      "unitOrder": 4,
+      "order": 1,
+      "title": "همزة الوصل والقطع والتاء",
+      "objectives": [
+        "أن أفرق بين همزتي الوصل والقطع وبين أنواع التاء"
+      ],
+      "explanation": "همزة القطع تنطق وتكتب في بدء الكلام ووسطه (أكل، أخذ) وهمزة الوصل تسقط عند الوصل (اكتب، استمع). التاء المربوطة تلفظ هاءً عند الوقف (مدرسة)، والمفتوحة تبقى تاء (ذهبتُ، بيت).",
+      "examples": [
+        "اكتبْ: همزة وصل. أكلَ: همزة قطع."
+      ],
+      "exercises": [
+        {
+          "question": "هل التاء في «ذهبتُ» مربوطة أم مفتوحة؟",
+          "answer": "مفتوحة لأنها ضمير الفاعل"
+        }
+      ],
+      "summary": "نعرف الهمزة بالنطق عند الوصل.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة العربية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "ar-3ac-u05-l01",
+      "unit": "البلاغة",
+      "unitOrder": 5,
+      "order": 1,
+      "title": "التشبيه",
+      "objectives": [
+        "أن أحدد أركان التشبيه"
+      ],
+      "explanation": "أركان التشبيه: المشبه والمشبه به وأداة التشبيه ووجه الشبه.",
+      "examples": [
+        "العلمُ كالنورِ في الهداية: المشبه العلم، المشبه به النور، الأداة الكاف، وجه الشبه الهداية."
+      ],
+      "exercises": [
+        {
+          "question": "حدد أركان: الصديقُ كالمرآةِ في الصدق.",
+          "answer": "المشبه الصديق، المشبه به المرآة، الأداة الكاف، وجه الشبه الصدق"
+        }
+      ],
+      "summary": "التشبيه مقارنة بين شيئين لوجه شبه.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-3ac-u01-l01",
+      "unit": "La conjugaison",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "Le futur simple",
+      "objectives": [
+        "Conjuguer au futur simple"
+      ],
+      "explanation": "Terminaisons du futur: -rai, -ras, -ra, -rons, -rez, -ront, ajoutées à l'infinitif (parler → je parlerai). Irréguliers: être → je serai, avoir → j'aurai, aller → j'irai.",
+      "examples": [
+        "Demain, nous partirons tôt."
+      ],
+      "exercises": [
+        {
+          "question": "Conjugue « aller » au futur, 1re personne du singulier.",
+          "answer": "j'irai"
+        }
+      ],
+      "summary": "Infinitif + terminaisons du futur.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-3ac-u01-l02",
+      "unit": "La conjugaison",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "Le conditionnel présent",
+      "objectives": [
+        "Former le conditionnel présent"
+      ],
+      "explanation": "On forme le conditionnel avec le radical du futur + les terminaisons de l'imparfait: je parlerais. Il exprime l'hypothèse ou la politesse.",
+      "examples": [
+        "Je voudrais un verre d'eau."
+      ],
+      "exercises": [
+        {
+          "question": "Conjugue « finir » au conditionnel, 3e personne du singulier.",
+          "answer": "il finirait"
+        }
+      ],
+      "summary": "Radical du futur + terminaisons de l'imparfait.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة الفرنسية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "fr-3ac-u02-l01",
+      "unit": "L'accord",
+      "unitOrder": 2,
+      "order": 1,
+      "title": "L'accord du participe passé",
+      "objectives": [
+        "Accorder le participe passé"
+      ],
+      "explanation": "Avec être: accord avec le sujet. Avec avoir: accord avec le COD si celui-ci est placé avant le verbe, sinon pas d'accord.",
+      "examples": [
+        "Les fleurs que j'ai cueillies.",
+        "Elles sont tombées."
+      ],
+      "exercises": [
+        {
+          "question": "Accorde : « Les lettres qu'il a (écrire) ».",
+          "answer": "écrites"
+        }
+      ],
+      "summary": "Avoir: accord avec le COD placé avant.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-3ac-u01-l01",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 1,
+      "title": "The present perfect",
+      "objectives": [
+        "Form the present perfect"
+      ],
+      "explanation": "have/has + past participle (done, seen, been). Use it for experiences or actions linked to now. Signal words: already, yet, ever, never, for, since.",
+      "examples": [
+        "I have visited Marrakech. She has lived here for five years."
+      ],
+      "exercises": [
+        {
+          "question": "Complete: He ___ (finish) his homework already.",
+          "answer": "has finished"
+        }
+      ],
+      "summary": "have/has + past participle.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    },
+    {
+      "level": "الثالثة إعدادي",
+      "subject": "اللغة الإنجليزية",
+      "status": "draft",
+      "visible": true,
+      "reviewed": false,
+      "source": "original-claude-draft",
+      "id": "en-3ac-u01-l02",
+      "unit": "Grammar",
+      "unitOrder": 1,
+      "order": 2,
+      "title": "The first conditional and the passive",
+      "objectives": [
+        "Express a real condition",
+        "Form the present passive"
+      ],
+      "explanation": "First conditional: If + present simple, will + base verb (If it rains, we will stay home). Present passive: is/are + past participle (English is spoken here).",
+      "examples": [
+        "If you study, you will succeed. Bread is made from flour."
+      ],
+      "exercises": [
+        {
+          "question": "Put in the passive: People speak Arabic here.",
+          "answer": "Arabic is spoken here."
+        }
+      ],
+      "summary": "Conditional: present in the if-clause, will in the main clause.",
+      "outlineMatch": false,
+      "reviewNotice": "محتوى أولي لم يراجعه أستاذ المادة بعد",
+      "aiNotice": "هذا درس مولد بالذكاء الاصطناعي وقد يحمل بعض الأخطاء.",
+      "languages": [
+        "ar"
+      ]
+    }
+  ]
+}

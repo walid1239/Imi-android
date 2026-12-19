@@ -8,3 +8,49 @@ app/google-services.json
 *.jks
 *.keystore
 keystore.properties
+
+# Local-only secrets and environment files
+.env
+.env.*
+!.env.example
+infra/coturn/.env
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Firebase Functions emulator secrets
+.secret.local
+functions/.secret.local
+
+# Build archives, generated APKs, and emulator debug logs
+*.zip
+*.apk
+*.idsig
+.build-outputs/
+deliverables/
+*-debug.log
+*.log
+
+# Patches and temporary archives
+*.patch
+patches-*/
+
+# Node and Web build outputs
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+functions/node_modules/
+functions/lib/
+debug.keystore.base64
+.aistudio/
+
+# Owner setup
+.vercel/
+*.pem
+*.p12
+*service-account*.json
+*firebase-adminsdk*.json
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo

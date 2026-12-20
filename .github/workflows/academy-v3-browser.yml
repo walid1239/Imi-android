@@ -1,0 +1,35 @@
+name: IMI Academy browser media check
+on:
+  push:
+    branches: [fix/academy-v3]
+    paths:
+      - '.github/workflows/academy-v3-browser.yml'
+      - 'IMI-Academy-v3-Fixed.zip'
+permissions:
+  contents: read
+jobs:
+  academy-media:
+    if: github.repository == 'walid1239/Imi-android' && github.ref == 'refs/heads/fix/academy-v3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: IMI-Academy-v3-Fixed.zip
+          sparse-checkout-cone-mode: false
+      - name: Verify the approved source archive
+        run: |
+          echo 'f2d1fefc62123d15656b9ac4c4da6b05808630d3fce572e551d1d23beb7c4ded  IMI-Academy-v3-Fixed.zip' | sha256sum --check -
+          unzip -q IMI-Academy-v3-Fixed.zip 'web/*' -d checked
+      - name: Install locked dependencies without lifecycle scripts
+        working-directory: checked/web
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Check recording, negotiation, six receivers, capacity and rejoin
+        working-directory: checked/web
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          "$CHROMIUM_PATH" --version
+          node scripts/academy-local-browser.mjs --record-only
+          node scripts/academy-local-browser.mjs --signaling-only
+          node scripts/academy-local-browser.mjs

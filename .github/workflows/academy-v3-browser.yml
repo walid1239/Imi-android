@@ -20,7 +20,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Verify the approved source archive
         run: |
-          echo 'f2d1fefc62123d15656b9ac4c4da6b05808630d3fce572e551d1d23beb7c4ded  IMI-Academy-v3-Fixed.zip' | sha256sum --check -
+          echo 'a3601f871213123e6f2f1607f8921f47cb680db280d93224ef261ed61d32d853  IMI-Academy-v3-Fixed.zip' | sha256sum --check -
           unzip -q IMI-Academy-v3-Fixed.zip 'web/*' -d checked
       - name: Install locked dependencies without lifecycle scripts
         working-directory: checked/web

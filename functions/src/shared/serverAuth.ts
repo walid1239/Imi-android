@@ -32,7 +32,7 @@ export function publicErrorMessage(error: unknown): { status: number; message: s
     const status: Record<string, number> = {
       unauthenticated: 401, "invalid-argument": 400, "resource-exhausted": 429,
       "permission-denied": 403, "not-found": 404, "already-exists": 409,
-      "failed-precondition": 409,
+      "failed-precondition": 409, unavailable: 503,
     };
     return { status: status[error.code] ?? 400, message: error.message };
   }

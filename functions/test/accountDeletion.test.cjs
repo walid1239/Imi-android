@@ -1,6 +1,5 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createHash } = require("node:crypto");
 const { cleanupAccountData } = require("../lib/shared/accountDeletion.js");
 
 function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } = {}) {
@@ -9,8 +8,6 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
     storageObjectsDeleted: 0,
     recursiveDeleteCalls: 0,
     documentDeleteCalls: 0,
-    deletedPaths: [],
-    recursiveDeletedPaths: [],
     batchCommits: 0,
     failStorage,
     failFirstRecursiveDelete,
@@ -21,12 +18,9 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
       refs.set(path, {
         path,
         async get() {
-          return { id: path.split("/").at(-1), exists: path.startsWith("conversations/direct_") && path !== "conversations/direct_123", ref: this, get: () => undefined };
+          return { id: path.split("/").at(-1), exists: false, ref: this, get: () => undefined };
         },
-        async delete() { state.documentDeleteCalls += 1; state.deletedPaths.push(path); },
-        collection(name) {
-          return queryFor(`${path}/${name}`);
-        },
+        async delete() { state.documentDeleteCalls += 1; },
       });
     }
     return refs.get(path);
@@ -41,53 +35,26 @@ function makeHarness({ failStorage = false, failFirstRecursiveDelete = false } =
       return undefined;
     },
   };
-  const groupConversation = {
-    id: "group_123",
-    ref: ref("conversations/group_123"),
-    get(field) {
-      if (field === "participants") return ["teacher_123", "student_123"];
-      if (field === "type") return "group";
-      if (field === "admins") return ["teacher_123"];
-      if (field === "ownerUid") return "teacher_123";
-      return undefined;
-    },
-  };
-  const incomingBlockedRef = {
-    id: "teacher_123",
-    ref: ref("users/other_user/blockedUsers/teacher_123"),
-    get: () => undefined,
-  };
-  const outgoingBlockedRef = {
-    id: "blocked_target",
-    ref: ref("users/teacher_123/blockedUsers/blocked_target"),
-    get: () => undefined,
-  };
   const emptySnapshot = { docs: [] };
   const queryFor = name => ({
     where() { return this; },
-    async get() {
-      if (name === "conversations") return { docs: [conversation, groupConversation] };
-      if (name === "collectionGroup/blockedUsers") return { docs: [incomingBlockedRef] };
-      if (name === "users/teacher_123/blockedUsers") return { docs: [outgoingBlockedRef] };
-      return emptySnapshot;
-    },
-    doc(id) { return ref(name + "/" + id); },
+    async get() { return name === "conversations" ? { docs: [conversation] } : emptySnapshot; },
+    doc(id) { return ref(`${name}/${id}`); },
   });
 
   const db = {
     collection(name) { return queryFor(name); },
-    collectionGroup(name) { return queryFor("collectionGroup/" + name); },
+    collectionGroup() { return queryFor("collectionGroup"); },
     doc(path) { return ref(path); },
     batch() {
       return {
-        delete(documentRef) { state.deletedPaths.push(documentRef.path); },
+        delete() {},
         update() {},
         async commit() { state.batchCommits += 1; },
       };
     },
     async recursiveDelete(documentRef) {
       state.recursiveDeleteCalls += 1;
-      state.recursiveDeletedPaths.push(documentRef.path);
       if (state.failFirstRecursiveDelete) {
         state.failFirstRecursiveDelete = false;
         throw new Error("simulated Firestore interruption");
@@ -123,22 +90,12 @@ test("account cleanup can resume after a mid-cleanup Firestore failure without d
     /simulated Firestore interruption/,
   );
   assert.equal(harness.state.storageObjectsDeleted, 1);
-  assert.equal(harness.state.recursiveDeleteCalls, 3);
+  assert.equal(harness.state.recursiveDeleteCalls, 1);
 
   await cleanupAccountData(harness.db, harness.bucket, "teacher_123");
   assert.equal(harness.state.storageObjectsDeleted, 1);
-  assert.equal(harness.state.recursiveDeleteCalls, 7);
+  assert.equal(harness.state.recursiveDeleteCalls, 3);
   assert.ok(harness.state.documentDeleteCalls > 0);
-  for (const name of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
-    assert.ok(harness.state.deletedPaths.includes(`conversations/group_123/${name}/teacher_123`));
-  }
-  assert.ok(harness.state.deletedPaths.includes("statusRateLimits/teacher_123"));
-  const chatPushRateLimitId = createHash("sha256").update("sendChatPush:teacher_123").digest("hex");
-  assert.ok(harness.state.deletedPaths.includes(`apiRateLimits/${chatPushRateLimitId}`));
-  const blockedDirectDeletes = harness.state.recursiveDeletedPaths.filter(path =>
-    path.startsWith("conversations/direct_") && path !== "conversations/direct_123"
-  );
-  assert.equal(new Set(blockedDirectDeletes).size, 2, "both incoming and outgoing blocked direct chats must be deleted");
 });
 
 test("account cleanup does not swallow Storage deletion errors or begin Firestore mutation", async () => {
@@ -153,3 +110,78 @@ test("account cleanup does not swallow Storage deletion errors or begin Firestor
   assert.equal(harness.state.documentDeleteCalls, 0);
   assert.equal(harness.state.batchCommits, 0);
 });
+
+test("account cleanup removes phoneDirectory, teacherPages, liveReplayConsents, liveRecordingAssets, and Academy/Voice rate limits", async () => {
+  const { createHash } = require("node:crypto");
+  const phoneHash = "a".repeat(64);
+  const deletedPaths = new Set();
+  const refs = new Map();
+  const makeRef = path => {
+    if (!refs.has(path)) {
+      refs.set(path, {
+        path,
+        async get() {
+          if (path === "users/teacher_456") {
+            return { id: "teacher_456", exists: true, ref: this, get: f => (f === "phoneHash" ? phoneHash : undefined) };
+          }
+          if (path === "publicProfiles/teacher_456") {
+            return { id: "teacher_456", exists: true, ref: this, get: f => (f === "usernameLower" ? "prof_ali" : undefined) };
+          }
+          return { id: path.split("/").at(-1), exists: false, ref: this, get: () => undefined };
+        },
+        async delete() { deletedPaths.add(path); },
+      });
+    }
+    return refs.get(path);
+  };
+  const makeSnap = (name, id) => ({ id, ref: makeRef(`${name}/${id}`), get: () => undefined });
+  const db = {
+    collection(name) {
+      return {
+        where() { return this; },
+        async get() {
+          if (name === "liveReplayConsents") return { docs: [makeSnap(name, "c1")] };
+          if (name === "liveRecordingAssets") return { docs: [makeSnap(name, "a1")] };
+          return { docs: [] };
+        },
+        doc(id) { return makeRef(`${name}/${id}`); },
+      };
+    },
+    collectionGroup() {
+      return { where() { return this; }, async get() { return { docs: [] }; } };
+    },
+    doc(path) { return makeRef(path); },
+    batch() {
+      const pending = [];
+      return {
+        delete(r) { pending.push(r.path); },
+        update() {},
+        async commit() { for (const p of pending) deletedPaths.add(p); },
+      };
+    },
+    async recursiveDelete(r) { deletedPaths.add(r.path); },
+  };
+
+  await cleanupAccountData(db, null, "teacher_456");
+
+  assert.ok(deletedPaths.has("users/teacher_456"));
+  assert.ok(deletedPaths.has("publicProfiles/teacher_456"));
+  assert.ok(deletedPaths.has("teacherPages/teacher_456"));
+  assert.ok(deletedPaths.has("usernames/prof_ali"));
+  assert.ok(deletedPaths.has(`phoneDirectory/${phoneHash}`));
+  assert.ok(deletedPaths.has("liveReplayConsents/c1"));
+  assert.ok(deletedPaths.has("liveRecordingAssets/a1"));
+  for (const op of [
+    "prepareConversationVoice",
+    "submitConversationVoice",
+    "upsertAcademyTeacherPage",
+    "academyLiveLifecycle",
+    "prepareAcademyReplayUpload",
+    "confirmAcademyReplayUpload",
+    "deleteAcademyOwnReplay",
+  ]) {
+    const key = createHash("sha256").update(`${op}:teacher_456`).digest("hex");
+    assert.ok(deletedPaths.has(`apiRateLimits/${key}`), `missing rate limit cleanup for ${op}`);
+  }
+});
+

@@ -1,6 +1,7 @@
+import { DATABASE_ID, projectDb } from "./projectDatabase";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -10,13 +11,13 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { createIceServerConfiguration, nextIceRestartCount, nextRateLimitState, resolveIceUid } from "./turnCredentials";
 import { directConversationId } from "./conversationLogic";
 import { terminalCallResponse } from "./shared/callLogic";
-import { messageNotificationPreview } from "./notificationLogic";
+import { isE2eeKeyExchange, messageNotificationPreview } from "./notificationLogic";
 import { canPublishLessonSource, validateLessonSource } from "./academyContent";
 import { CoreError, createStatus as coreCreateStatus, sendFriendRequest as coreSendFriendRequest, createOrGetDirectConversation as coreCreateOrGetDirectConversation, acceptFriendRequest as coreAcceptFriendRequest, rejectFriendRequest as coreRejectFriendRequest, removeFriend as coreRemoveFriend, type StorePort, type TransactionPort } from "./shared/serverCore";
 
 const configuredStorageBucket = process.env.IMI_STORAGE_BUCKET?.trim();
 initializeApp(configuredStorageBucket ? { storageBucket: configuredStorageBucket } : undefined);
-const db = getFirestore();
+const db = projectDb();
 
 const coreStore: StorePort = {
   runTransaction: <T>(work: (tx: TransactionPort) => Promise<T>) => db.runTransaction(async transaction => work({
@@ -494,7 +495,7 @@ export const publishCourseLesson = onCall<{ courseId?: unknown; lessonId?: unkno
 
 // Create durable in-app notifications from trusted Firestore message events.
 export const notifyConversationMessage = onDocumentCreated(
-  "conversations/{conversationId}/messages/{messageId}",
+  { database: DATABASE_ID, document: "conversations/{conversationId}/messages/{messageId}" },
   async (event) => {
     const message = event.data;
     if (!message) return;
@@ -507,10 +508,14 @@ export const notifyConversationMessage = onDocumentCreated(
     const participants = conversation.get("participants");
     if (!conversation.exists || !Array.isArray(participants) || !participants.includes(senderUid)) return;
 
+    const rawText = message.get("text");
+    if (isE2eeKeyExchange(rawText)) return;
+
     const preview = messageNotificationPreview({
       type: message.get("type"),
-      text: message.get("text"),
+      text: rawText,
     });
+    const conversationType = String(conversation.get("type") ?? "direct");
     const recipients = participants.filter((uid): uid is string =>
       typeof uid === "string" && uid !== senderUid
     );
@@ -546,7 +551,7 @@ export const notifyConversationMessage = onDocumentCreated(
         const pushResult = await getMessaging().sendEachForMulticast({
           tokens: tokens.map((tokenDoc) => tokenDoc.get("token") as string),
           notification: { title: "رسالة جديدة في IMI", body: preview },
-          data: { type: "message", conversationId, messageId, senderUid },
+          data: { type: "message", conversationId, conversationType, messageId, senderUid },
         });
         const invalidTokens = pushResult.responses.flatMap((response, index) => {
           const code = response.error?.code;
@@ -564,7 +569,7 @@ export const notifyConversationMessage = onDocumentCreated(
 );
 
 // Notify the callee when a trusted callable creates an incoming call.
-export const notifyIncomingCall = onDocumentCreated("calls/{callId}", async (event) => {
+export const notifyIncomingCall = onDocumentCreated({ database: DATABASE_ID, document: "calls/{callId}" }, async (event) => {
   const call = event.data;
   if (!call) return;
   const callerUid = call.get("callerUid");
@@ -841,6 +846,7 @@ export const getIceServers = onCall({ secrets: [TURN_SECRET] }, async (request) 
   return {
     iceServers: configuration.iceServers,
     turnAvailable: configuration.configured,
+    relayConfigured: configuration.configured,
     expiresAt: configuration.expiresAt,
   };
 });

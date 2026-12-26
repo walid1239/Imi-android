@@ -3,6 +3,7 @@
     "source": "functions"
   },
   "firestore": {
+    "database": "ai-studio-android-901f3ddd-f06d-43e7-b39d-9f445c177c8b",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

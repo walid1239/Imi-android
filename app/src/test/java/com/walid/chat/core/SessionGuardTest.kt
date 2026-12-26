@@ -27,18 +27,61 @@ class SessionGuardTest {
     }
 
     @Test
-    fun googleProviderStillMustUseGmailDomain() {
+    fun acceptsOnlyEmailAndPasswordProviderSessions() {
         assertEquals(
-            SessionCheckResult.InvalidEmailDomain,
-            evaluateProviderSession("uid-1", false, listOf("google.com"), "user@yahoo.com", true)
+            SessionCheckResult.Valid("uid_email_1"),
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_email_1",
+                isAnonymous = false,
+                email = "user@example.com",
+                providerIds = listOf("firebase", "password")
+            )
         )
         assertEquals(
-            SessionCheckResult.Valid("uid-1"),
-            evaluateProviderSession("uid-1", false, listOf("google.com"), "user@gmail.com", true)
+            SessionCheckResult.Valid("uid_email_phone_1"),
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_email_phone_1",
+                isAnonymous = false,
+                email = "user@outlook.com",
+                providerIds = listOf("firebase", "password", "phone")
+            )
+        )
+        assertEquals(
+            SessionCheckResult.Valid("uid_google_1"),
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_google_1",
+                isAnonymous = false,
+                email = "user@gmail.com",
+                providerIds = listOf("firebase", "google.com")
+            )
+        )
+        assertEquals(
+            SessionCheckResult.Valid("uid_facebook_1"),
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_facebook_1",
+                isAnonymous = false,
+                email = null,
+                providerIds = listOf("firebase", "facebook.com")
+            )
         )
         assertEquals(
             SessionCheckResult.EmailVerificationRequired,
-            evaluateProviderSession("uid-1", false, listOf("password"), "user@gmail.com", false)
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_phone_only_1",
+                isAnonymous = false,
+                email = null,
+                providerIds = listOf("firebase", "phone")
+            )
+        )
+        assertEquals(
+            SessionCheckResult.EmailVerificationRequired,
+            SessionGuard.evaluateProviderSession(
+                uid = "uid_unverified_1",
+                isAnonymous = false,
+                email = "user@example.com",
+                providerIds = listOf("firebase", "password"),
+                isEmailVerified = false
+            )
         )
     }
 

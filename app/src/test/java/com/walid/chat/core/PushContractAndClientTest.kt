@@ -18,15 +18,23 @@ import org.robolectric.annotation.Config
 class PushContractAndClientTest {
 
     @Test
-    fun chatPushEndpointIsAllowlistedButDispatchWaitsForPreviewDeployment() {
-        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
-        val request = ImiApiHttp.buildRequest(
+    fun notificationsDispatchIsEnabledViaConversationsNotifyAndRejectsInventedRoutes() {
+        assertTrue(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+        val notifyReq = ImiApiHttp.buildRequest(
             "https://imi-api-preview.vercel.app",
-            "/api/v1/notifications/push",
+            "/api/v1/conversations/notify",
             "jwt",
-            """{"chatId":"chat_123","messageId":"msg_123"}"""
+            """{"chatId":"c1","messageId":"m1"}"""
         )
-        assertEquals("https://imi-api-preview.vercel.app/api/v1/notifications/push", request.url.toString())
+        assertEquals("https://imi-api-preview.vercel.app/api/v1/conversations/notify", notifyReq.url.toString())
+        listOf("/api/v1/notifications/token", "/api/v1/notifications/push").forEach { path ->
+            try {
+                ImiApiHttp.buildRequest("https://imi-api-preview.vercel.app", path, "jwt", "{}")
+                fail("Expected non-existent path $path to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Expected rejection
+            }
+        }
     }
 
     @Test
@@ -67,5 +75,27 @@ class PushContractAndClientTest {
         PushTokenPreferences.saveToken(context, token2)
         assertEquals(token2, PushTokenPreferences.getToken(context))
         assertFalse(PushTokenPreferences.isRegistered(context))
+    }
+
+    @Test
+    fun perUidRegistrationTracksAccountSwitchesAndTokenChanges() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val token1 = "fcm_token_switch_1_abcdefghijklmnopqrstuvwxyz"
+        val token2 = "fcm_token_switch_2_abcdefghijklmnopqrstuvwxyz"
+
+        PushTokenPreferences.saveToken(context, token1)
+        assertFalse(PushTokenPreferences.isRegisteredForUid(context, "uid_a"))
+        assertFalse(PushTokenPreferences.isRegisteredForUid(context, "uid_b"))
+
+        PushTokenPreferences.markRegisteredForUid(context, "uid_a", true)
+        assertTrue(PushTokenPreferences.isRegisteredForUid(context, "uid_a"))
+        assertFalse(PushTokenPreferences.isRegisteredForUid(context, "uid_b"))
+
+        PushTokenPreferences.markRegisteredForUid(context, "uid_b", true)
+        assertTrue(PushTokenPreferences.isRegisteredForUid(context, "uid_b"))
+
+        PushTokenPreferences.saveToken(context, token2)
+        assertFalse(PushTokenPreferences.isRegisteredForUid(context, "uid_a"))
+        assertFalse(PushTokenPreferences.isRegisteredForUid(context, "uid_b"))
     }
 }

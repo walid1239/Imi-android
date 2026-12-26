@@ -11,9 +11,9 @@ object ImiNotificationHelper {
     const val CHANNEL_ACADEMY = "imi_academy"
 
     const val EXTRA_CHAT_ID = "imi_extra_chat_id"
+    const val EXTRA_CONVERSATION_TYPE = "imi_extra_conversation_type"
     const val EXTRA_MESSAGE_ID = "imi_extra_message_id"
     const val EXTRA_CALL_ID = "imi_extra_call_id"
-    const val EXTRA_ACCOUNT_UID = "imi_extra_account_uid"
     const val KEY_TEXT_REPLY = "imi_key_text_reply"
 
     const val ACTION_DIRECT_REPLY = "com.walid.chat.action.DIRECT_REPLY"
@@ -24,31 +24,32 @@ object ImiNotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
+            val strings = ImiTranslations.get(LanguagePreferences.read(context))
 
             val messagesChannel = NotificationChannel(
                 CHANNEL_MESSAGES,
-                "رسائل IMI",
+                strings.notifChannelMessagesName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات الرسائل الفورية والمجموعات"
+                description = strings.notifChannelMessagesDesc
                 enableVibration(true)
             }
 
             val callsChannel = NotificationChannel(
                 CHANNEL_CALLS,
-                "مكالمات IMI",
+                strings.notifChannelCallsName,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات المكالمات الواردة"
+                description = strings.notifChannelCallsDesc
                 enableVibration(true)
             }
 
             val academyChannel = NotificationChannel(
                 CHANNEL_ACADEMY,
-                "الأكاديمية والدروس المباشرة",
+                strings.notifChannelAcademyName,
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "إشعارات البث المباشر والدروس الجديدة"
+                description = strings.notifChannelAcademyDesc
             }
 
             notificationManager.createNotificationChannels(
@@ -68,7 +69,3 @@ object ImiNotificationHelper {
         nm.cancel(callNotificationId(callId, callId))
     }
 }
-
-
-internal fun isNotificationActionForActiveAccount(expectedUid: String?, activeUid: String?): Boolean =
-    !expectedUid.isNullOrBlank() && expectedUid == activeUid

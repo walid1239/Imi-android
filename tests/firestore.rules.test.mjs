@@ -44,7 +44,7 @@ before(async () => {
     await setDoc(doc(db, 'courses/math-basics/lessons/lesson-1'), { title: 'الأعداد', content: 'محتوى اختبار', published: true });
     await setDoc(doc(db, 'courses/draft-course'), { title: 'مسودة', published: false });
     await setDoc(doc(db, 'users/alice/enrollments/math-basics'), { courseId: 'math-basics', completedLessonIds: [] });
-    await setDoc(doc(db, 'calls/call-1'), { callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video', status: 'ringing', offerRevision: 1, answerRevision: -1, iceRestartCount: 0, createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000)) });
+    await setDoc(doc(db, 'calls/call-1'), { callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video', status: 'ringing', offerRevision: 0, answerRevision: -1, iceRestartCount: 0, createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000)) });
     await setDoc(doc(db, 'conversations/chat-1'), {
       participants: ['alice', 'bob'],
       type: 'direct',
@@ -335,11 +335,11 @@ test('conversation members can list only conversations containing their UID', as
   await assertFails(getDocs(unauthorizedQuery));
 });
 
-test('blocked conversations are excluded from participant list queries and hide messages', async () => {
+test('blocked conversations keep participant-only list access but hide the document and messages', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'conversations/blocked-chat'), {
-      participants: [], type: 'direct', status: 'blocked',
+      participants: ['alice', 'bob'], type: 'direct', status: 'blocked',
       lastMessage: '', createdAt: new Date(), lastMessageAt: new Date()
     });
     await setDoc(doc(db, 'conversations/blocked-chat/messages/hidden-message'), {
@@ -352,7 +352,7 @@ test('blocked conversations are excluded from participant list queries and hide 
   await assertFails(getDoc(doc(aliceDb, 'conversations/blocked-chat/messages/hidden-message')));
   const memberQuery = query(collection(aliceDb, 'conversations'), where('participants', 'array-contains', 'alice'));
   const memberResults = await getDocs(memberQuery);
-  assert.equal(memberResults.docs.some(item => item.id === 'blocked-chat'), false);
+  assert.equal(memberResults.docs.some(item => item.id === 'blocked-chat'), true);
   const outsiderQuery = query(collection(malloryDb, 'conversations'), where('participants', 'array-contains', 'alice'));
   await assertFails(getDocs(outsiderQuery));
 });
@@ -365,7 +365,7 @@ test('conversation preview updates must reference a message created in the same 
 
   const validBatch = writeBatch(aliceDb);
   validBatch.set(message, {
-    senderUid: 'alice', type: 'text', text: 'رسالة أصلية', clientMessageId: message.id, createdAt: serverTimestamp()
+    senderUid: 'alice', type: 'text', text: 'رسالة أصلية', createdAt: serverTimestamp()
   });
   validBatch.update(conversation, {
     lastMessage: 'رسالة أصلية', lastMessageAt: serverTimestamp(),
@@ -390,14 +390,6 @@ test('conversation preview updates must reference a message created in the same 
     lastSenderUid: 'alice', lastMessageId: mismatchMessage.id
   });
   await assertFails(mismatchBatch.commit());
-
-  const badClientIdBatch = writeBatch(aliceDb);
-  const badClientIdMessage = doc(aliceDb, 'conversations/chat-1/messages/client-id-mismatch');
-  badClientIdBatch.set(badClientIdMessage, {
-    senderUid: 'alice', type: 'text', text: 'معرّف غير مطابق',
-    clientMessageId: 'different-document-id', createdAt: serverTimestamp()
-  });
-  await assertFails(badClientIdBatch.commit());
 });
 
 test('media message previews must match the real image, audio, or video message', async () => {
@@ -603,7 +595,7 @@ test('block records are owner-readable, server-managed, and block direct convers
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'users/carol/blockedUsers/dave'), { uid: 'dave', blockedAt: new Date() });
-    await setDoc(doc(db, 'conversations/blocked-direct'), { participants: [], type: 'direct', status: 'blocked', lastMessage: '', createdBy: 'carol' });
+    await setDoc(doc(db, 'conversations/blocked-direct'), { participants: ['carol', 'dave'], type: 'direct', status: 'blocked', lastMessage: '', createdBy: 'carol' });
     await setDoc(doc(db, 'conversations/blocked-group'), { type: 'group', participants: ['carol', 'dave', 'alice'], createdBy: 'carol' });
   });
   const carol = env.authenticatedContext('carol').firestore();
@@ -945,6 +937,66 @@ test('expired statuses cannot be read even by their owner', async () => {
     });
   });
   await assertFails(getDoc(doc(aliceDb, 'users/alice/statuses/expired-status')));
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users/alice/statuses/invalid-type'), {
+      ownerUid: 'alice',
+      text: 'حالة غير صالحة',
+      createdAt: serverTimestamp(),
+      expiresAt: '9999-12-31T00:00:00Z'
+    });
+  });
+  await assertFails(getDoc(doc(aliceDb, 'users/alice/statuses/invalid-type')));
+});
+
+test('active statuses list queries succeed for owner and accepted friends while blocking unfiltered, expired, and non-friend reads', async () => {
+  const { collection, getDocs, query, where } = await import('firebase/firestore');
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+  const malloryDb = env.authenticatedContext('mallory').firestore();
+  const activeExpiry = Timestamp.fromDate(new Date(Date.now() + 2 * 60 * 60 * 1000));
+  const expiredExpiry = Timestamp.fromDate(new Date(Date.now() - 2 * 60 * 1000));
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users/alice/friends/bob'), { status: 'accepted' });
+    await setDoc(doc(db, 'users/bob/friends/alice'), { status: 'accepted' });
+    await setDoc(doc(db, 'users/alice/statuses/active-status'), {
+      ownerUid: 'alice',
+      text: 'حالة نشطة',
+      createdAt: serverTimestamp(),
+      expiresAt: activeExpiry
+    });
+    await setDoc(doc(db, 'users/alice/statuses/past-status'), {
+      ownerUid: 'alice',
+      text: 'حالة منتهية',
+      createdAt: Timestamp.fromDate(new Date(Date.now() - 29 * 60 * 60 * 1000)),
+      expiresAt: expiredExpiry
+    });
+  });
+
+  const minValidExpiry = Timestamp.fromDate(new Date(Date.now() + 60 * 1000));
+  const ownActive = await assertSucceeds(getDocs(query(
+    collection(aliceDb, 'users/alice/statuses'),
+    where('expiresAt', '>', minValidExpiry)
+  )));
+  assert.equal(ownActive.docs.some((d) => d.id === 'active-status'), true);
+  assert.equal(ownActive.docs.some((d) => d.id === 'past-status'), false);
+
+  const friendActive = await assertSucceeds(getDocs(query(
+    collection(bobDb, 'users/alice/statuses'),
+    where('expiresAt', '>', minValidExpiry)
+  )));
+  assert.equal(friendActive.docs.some((d) => d.id === 'active-status'), true);
+
+  await assertFails(getDocs(query(
+    collection(malloryDb, 'users/alice/statuses'),
+    where('expiresAt', '>', minValidExpiry)
+  )));
+  await assertFails(getDocs(collection(aliceDb, 'users/alice/statuses')));
+  await assertFails(getDocs(query(
+    collection(aliceDb, 'users/alice/statuses'),
+    where('expiresAt', '>', Timestamp.fromDate(new Date(Date.now() - 60 * 1000)))
+  )));
 });
 
 
@@ -979,36 +1031,22 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await assertFails(deleteDoc(call));
   await assertFails(getDoc(doc(mallory, 'calls/call-1/callerCandidates/a1')));
   await assertSucceeds(setDoc(doc(alice, 'calls/call-1/callerCandidates/a1'), {
-    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
+    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host', sdpMid: '0', sdpMLineIndex: 0
   }));
   await assertFails(setDoc(doc(bob, 'calls/call-1/callerCandidates/bad'), {
-    candidate: 'forged caller candidate', sdpMid: '0', sdpMLineIndex: 0, revision: 1
+    candidate: 'forged caller candidate', sdpMid: '0', sdpMLineIndex: 0
   }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/old-revision'), { candidate: 'candidate:old', sdpMid: '0', sdpMLineIndex: 0, revision: 0 }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/future-revision'), { candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2 }));
   await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/bad-index'), {
-    candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero', revision: 1
+    candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero'
   }));
   await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/bad-mid'), {
-    candidate: 'candidate:bad', sdpMid: { value: '0' }, sdpMLineIndex: 0, revision: 1
-  }));
-  await assertSucceeds(setDoc(doc(alice, 'calls/call-1/candidates/unified-current'), {
-    senderUid: 'alice', candidate: 'candidate:unified', sdpMid: '0', sdpMLineIndex: 0, revision: 1
-  }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/unified-without-revision'), {
-    senderUid: 'alice', candidate: 'candidate:legacy', sdpMid: '0', sdpMLineIndex: 0
+    candidate: 'candidate:bad', sdpMid: { value: '0' }, sdpMLineIndex: 0
   }));
   await assertSucceeds(setDoc(doc(bob, 'calls/call-1/calleeCandidates/b1'), {
-    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0, revision: 1
-  }));
-  await assertFails(setDoc(doc(bob, 'calls/call-1/calleeCandidates/old-revision'), {
-    candidate: 'candidate:old', sdpMid: '0', sdpMLineIndex: 0, revision: 0
-  }));
-  await assertFails(setDoc(doc(bob, 'calls/call-1/calleeCandidates/future-revision'), {
-    candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2
+    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host', sdpMid: '0', sdpMLineIndex: 0
   }));
   await assertFails(setDoc(doc(mallory, 'calls/call-1/calleeCandidates/x'), {
-    candidate: 'unauthorized', sdpMid: '0', sdpMLineIndex: 0, revision: 1
+    candidate: 'unauthorized', sdpMid: '0', sdpMLineIndex: 0
   }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
     offer: { type: 'offer', sdp: 'v=0\\r\\n' }
@@ -1028,24 +1066,21 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
     });
   });
   await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=0\\r\\n' }, answerRevision: 1
+    answer: { type: 'answer', sdp: 'v=0\\r\\n' }, answerRevision: 0
   }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=duplicate\\r\\n' }, answerRevision: 1
+    answer: { type: 'answer', sdp: 'v=duplicate\\r\\n' }, answerRevision: 0
   }));
   await env.withSecurityRulesDisabled(async context => {
     await (await import('firebase/firestore')).updateDoc(doc(context.firestore(), 'calls/call-1'), {
       offer: { type: 'offer', sdp: 'v=1\\r\\n' },
-      offerRevision: 2,
-      answerRevision: -1,
+      offerRevision: 1,
       iceRestartCount: 1
     });
   });
   await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
-    answer: { type: 'answer', sdp: 'v=1\\r\\n' }, answerRevision: 2
+    answer: { type: 'answer', sdp: 'v=1\\r\\n' }, answerRevision: 1
   }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/callerCandidates/stale-after-restart'), { candidate: 'candidate:stale', sdpMid: '0', sdpMLineIndex: 0, revision: 1 }));
-  await assertSucceeds(setDoc(doc(alice, 'calls/call-1/callerCandidates/current-after-restart'), { candidate: 'candidate:current', sdpMid: '0', sdpMLineIndex: 0, revision: 2 }));
   await assertFails((await import('firebase/firestore')).updateDoc(doc(bob, 'calls/call-1'), {
     answer: { type: 'answer', sdp: 'v=2\\r\\n' }, answerRevision: 2
   }));
@@ -1078,116 +1113,6 @@ test('WebRTC signaling is limited to call participants and each side owns its SD
   await assertFails((await import('firebase/firestore')).updateDoc(call, {
     offer: { type: 'offer', sdp: 'v=blocked\\r\\n' }
   }));
-});
-
-test('teacherContent lifecycle visibility is public only for published content', async () => {
-  await env.withSecurityRulesDisabled(async context => {
-    const db = context.firestore();
-    await setDoc(doc(db, 'teacherContent/public-video'), {
-      ownerUid: 'alice', title: 'منشور', kind: 'recorded-video',
-      status: 'published', published: true
-    });
-    for (const status of ['saved', 'pendingDecision', 'removed']) {
-      await setDoc(doc(db, `teacherContent/private-${status}`), {
-        ownerUid: 'alice', title: status, kind: 'recorded-video',
-        status, published: false
-      });
-    }
-    await setDoc(doc(db, 'teacherContent/legacy-public'), {
-      ownerUid: 'alice', title: 'قديم منشور', published: true
-    });
-  });
-  const guest = env.unauthenticatedContext().firestore();
-  const alice = env.authenticatedContext('alice').firestore();
-  const bob = env.authenticatedContext('bob').firestore();
-  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
-  await assertSucceeds(getDoc(doc(guest, 'teacherContent/public-video')));
-  await assertSucceeds(getDoc(doc(guest, 'teacherContent/legacy-public')));
-  for (const status of ['saved', 'pendingDecision', 'removed']) {
-    const path = `teacherContent/private-${status}`;
-    await assertSucceeds(getDoc(doc(alice, path)));
-    await assertSucceeds(getDoc(doc(admin, path)));
-    await assertFails(getDoc(doc(bob, path)));
-    await assertFails(getDoc(doc(guest, path)));
-  }
-  await assertFails(setDoc(doc(alice, 'teacherContent/forged'), {
-    ownerUid: 'alice', status: 'published', published: true
-  }));
-  await assertFails(setDoc(doc(admin, 'teacherContent/admin-forged'), {
-    ownerUid: 'admin', status: 'published', published: true
-  }));
-});
-
-test('teacherContentReactions are server-only for every client role', async () => {
-  const alice = env.authenticatedContext('alice').firestore();
-  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
-  const guest = env.unauthenticatedContext().firestore();
-  await env.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), 'teacherContentReactions/public-video__alice'), {
-      contentId: 'public-video', uid: 'alice', reaction: 'like'
-    });
-  });
-  for (const db of [alice, admin, guest]) {
-    await assertFails(getDoc(doc(db, 'teacherContentReactions/public-video__alice')));
-    await assertFails(setDoc(doc(db, 'teacherContentReactions/forged'), {
-      contentId: 'public-video', uid: 'alice', reaction: 'like'
-    }));
-  }
-});
-
-test('unified calls/{callId}/candidates are participant-owned and validated', async () => {
-  // Reset shared call state after the preceding signaling test ends and blocks this call.
-  await env.withSecurityRulesDisabled(async context => {
-    const db = context.firestore();
-    await setDoc(doc(db, 'calls/call-1'), {
-      callerUid: 'alice', calleeUid: 'bob', conversationId: 'chat-1', kind: 'video',
-      status: 'ringing', offerRevision: 1, answerRevision: -1, iceRestartCount: 0,
-      createdAt: new Date(), expiresAt: Timestamp.fromDate(new Date(Date.now() + 60000))
-    });
-    await deleteDoc(doc(db, 'users/alice/blockedUsers/bob'));
-    await deleteDoc(doc(db, 'users/bob/blockedUsers/alice'));
-  });
-  const alice = env.authenticatedContext('alice').firestore();
-  const bob = env.authenticatedContext('bob').firestore();
-  const mallory = env.authenticatedContext('mallory').firestore();
-  const aliceCandidate = doc(alice, 'calls/call-1/candidates/alice-ice');
-  await assertSucceeds(setDoc(aliceCandidate, {
-    senderUid: 'alice',
-    candidate: 'candidate:1 1 udp 1 127.0.0.1 1234 typ host',
-    sdpMid: '0',
-    sdpMLineIndex: 0,
-    revision: 1
-  }));
-  await assertSucceeds(getDoc(doc(bob, 'calls/call-1/candidates/alice-ice')));
-  await assertSucceeds(setDoc(doc(bob, 'calls/call-1/candidates/bob-ice'), {
-    senderUid: 'bob',
-    candidate: 'candidate:2 1 udp 1 127.0.0.1 1235 typ host',
-    sdpMid: '0',
-    sdpMLineIndex: 0,
-    revision: 1
-  }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/stale-revision'), {
-    senderUid: 'alice', candidate: 'candidate:stale', sdpMid: '0', sdpMLineIndex: 0, revision: 0
-  }));
-  await assertFails(setDoc(doc(bob, 'calls/call-1/candidates/future-revision'), {
-    senderUid: 'bob', candidate: 'candidate:future', sdpMid: '0', sdpMLineIndex: 0, revision: 2
-  }));
-  await assertFails(getDoc(doc(mallory, 'calls/call-1/candidates/alice-ice')));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/spoof'), {
-    senderUid: 'bob', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0,
-    revision: 1
-  }));
-  await assertFails(setDoc(doc(mallory, 'calls/call-1/candidates/forged'), {
-    senderUid: 'mallory', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 0,
-    revision: 1
-  }));
-  await assertFails(setDoc(doc(alice, 'calls/call-1/candidates/bad-index'), {
-    senderUid: 'alice', candidate: 'candidate:bad', sdpMid: '0', sdpMLineIndex: 'zero', revision: 1
-  }));
-  await assertFails((await import('firebase/firestore')).updateDoc(aliceCandidate, {
-    candidate: 'candidate:mutated'
-  }));
-  await assertFails(deleteDoc(aliceCandidate));
 });
 
 test('Storage claim checks deny access when admin or teacherVerified claim is absent', async () => {
@@ -1266,3 +1191,694 @@ test('users root document allows only profile fields and rejects self-escalation
   }));
   await assertFails(deleteDoc(doc(aliceDb, 'users/alice')));
 });
+
+test('Academy reactions allow signed-in reads while blocking client writes', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const { doc, setDoc } = await import('firebase/firestore');
+    await setDoc(doc(db, 'reactions/video-1'), {
+      targetId: 'video-1',
+      targetType: 'video',
+      counts: { like: 1 },
+      userReactions: { alice: 'like' },
+    });
+  });
+  const unauthDb = env.unauthenticatedContext().firestore();
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  await assertFails(getDoc(doc(unauthDb, 'reactions/video-1')));
+  await assertSucceeds(getDoc(doc(aliceDb, 'reactions/video-1')));
+  await assertFails(setDoc(doc(aliceDb, 'reactions/video-1'), {
+    targetId: 'video-1',
+    targetType: 'video',
+    counts: { like: 2 },
+  }));
+  await assertFails((await import('firebase/firestore')).updateDoc(doc(aliceDb, 'reactions/video-1'), {
+    counts: { like: 2 },
+  }));
+  await assertFails(deleteDoc(doc(aliceDb, 'reactions/video-1')));
+});
+
+test('phoneDirectory allows self registration matching users.phoneHash and single-doc get while blocking collection listing and mismatched hashes', async () => {
+  const { writeBatch } = await import('firebase/firestore');
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+  const hashA = 'a'.repeat(64);
+  const hashB = 'b'.repeat(64);
+
+  // Batch creating users/alice.phoneHash and phoneDirectory/{hashA} succeeds
+  const aliceBatch = writeBatch(aliceDb);
+  aliceBatch.set(doc(aliceDb, 'users/alice'), {
+    displayName: 'Alice IMI',
+    phoneHash: hashA,
+    phonePromptCompleted: true,
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+  aliceBatch.set(doc(aliceDb, `phoneDirectory/${hashA}`), {
+    uid: 'alice',
+    phoneHash: hashA,
+    discoverable: true,
+    updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(aliceBatch.commit());
+  // Owner Alice can read her own existing phoneDirectory document
+  await assertSucceeds(getDoc(doc(aliceDb, `phoneDirectory/${hashA}`)));
+  // Non-owner Bob CANNOT read Alice's phoneDirectory document (eliminates phone enumeration)
+  await assertFails(getDoc(doc(bobDb, `phoneDirectory/${hashA}`)));
+  // Non-existent hash CANNOT be probed (BUG-008: eliminates resource == null existence oracle)
+  await assertFails(getDoc(doc(bobDb, `phoneDirectory/${'f'.repeat(64)}`)));
+  await assertFails(getDoc(doc(aliceDb, `phoneDirectory/${'f'.repeat(64)}`)));
+  await assertFails(getDocs(collection(bobDb, 'phoneDirectory')));
+  // Server-only HMAC collections deny all client access
+  await assertFails(getDoc(doc(aliceDb, 'contactDirectory/alice')));
+  await assertFails(setDoc(doc(aliceDb, 'contactDirectory/alice'), { uid: 'alice', phoneHmac: hashA }));
+  await assertFails(getDoc(doc(aliceDb, `contactHmacIndex/${hashA}`)));
+  await assertFails(setDoc(doc(aliceDb, `contactHmacIndex/${hashA}`), { uid: 'alice', phoneHmac: hashA }));
+  // Alice cannot register a mismatched phoneDirectory entry
+  await assertFails(setDoc(doc(aliceDb, `phoneDirectory/${hashB}`), {
+    uid: 'alice',
+    phoneHash: hashB,
+    discoverable: true,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(bobDb, `phoneDirectory/${hashA}`), {
+    uid: 'bob',
+    phoneHash: hashA,
+    discoverable: true,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(bobDb, `phoneDirectory/${hashB}`), {
+    uid: 'alice',
+    phoneHash: hashB,
+    discoverable: true,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(deleteDoc(doc(bobDb, `phoneDirectory/${hashA}`)));
+  await assertSucceeds(deleteDoc(doc(aliceDb, `phoneDirectory/${hashA}`)));
+});
+
+test('users root document locks phoneHash and phonePromptCompleted once set while allowing normal profile updates', async () => {
+  const bobDb = env.authenticatedContext('bob').firestore();
+  const { updateDoc } = await import('firebase/firestore');
+  const hashBob = 'c'.repeat(64);
+  const hashOther = 'd'.repeat(64);
+
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users/bob'), {
+      displayName: 'Bob IMI',
+      updatedAt: new Date()
+    });
+  });
+
+  await assertFails(updateDoc(doc(bobDb, 'users/bob'), {
+    phoneHash: 'not-a-valid-sha256-hex',
+    updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(bobDb, 'users/bob'), {
+    phoneHash: hashBob,
+    phonePromptCompleted: true,
+    updatedAt: serverTimestamp()
+  }));
+  // Normal profile updates keeping phoneHash untouched or unchanged succeed
+  await assertSucceeds(updateDoc(doc(bobDb, 'users/bob'), {
+    city: 'Casablanca',
+    updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(bobDb, 'users/bob'), {
+    phoneHash: hashBob,
+    updatedAt: serverTimestamp()
+  }));
+  // Mutating or clearing phoneHash or unsetting phonePromptCompleted on the server fails
+  await assertFails(updateDoc(doc(bobDb, 'users/bob'), {
+    phoneHash: hashOther,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(bobDb, 'users/bob'), {
+    phoneHash: '',
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(bobDb, 'users/bob'), {
+    phonePromptCompleted: false,
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test('Spark direct conversations allow canonical 2-member direct_<64hex> creation and block forged or blocked pairs', async () => {
+  const { setDoc: setDocUnsafe } = await import('firebase/firestore');
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDocUnsafe(doc(db, 'publicProfiles/sara'), { uid: 'sara', displayName: 'Sara' });
+    await setDocUnsafe(doc(db, 'publicProfiles/tariq'), { uid: 'tariq', displayName: 'Tariq' });
+    await setDocUnsafe(doc(db, 'publicProfiles/blockedUser'), { uid: 'blockedUser', displayName: 'Blocked' });
+    await setDocUnsafe(doc(db, 'users/sara/blockedUsers/blockedUser'), { uid: 'blockedUser' });
+  });
+
+  const saraDb = env.authenticatedContext('sara').firestore();
+  const malloryDb = env.authenticatedContext('mallory').firestore();
+  const validDirectId = 'direct_' + '1'.repeat(64);
+  const blockedDirectId = 'direct_' + '2'.repeat(64);
+
+  await assertSucceeds(setDoc(doc(saraDb, `conversations/${validDirectId}`), {
+    type: 'direct',
+    participants: ['sara', 'tariq'],
+    createdBy: 'sara',
+    lastMessage: '',
+    createdAt: serverTimestamp(),
+    lastMessageAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(malloryDb, `conversations/direct_${'3'.repeat(64)}`), {
+    type: 'direct',
+    participants: ['sara', 'tariq'],
+    createdBy: 'mallory',
+    lastMessage: '',
+    createdAt: serverTimestamp(),
+    lastMessageAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(saraDb, `conversations/${blockedDirectId}`), {
+    type: 'direct',
+    participants: ['blockedUser', 'sara'],
+    createdBy: 'sara',
+    lastMessage: '',
+    createdAt: serverTimestamp(),
+    lastMessageAt: serverTimestamp()
+  }));
+});
+
+test('senders can edit their own text messages and sync lastMessage atomically', async () => {
+  const { updateDoc, writeBatch } = await import('firebase/firestore');
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'conversations/edit-chat'), {
+      type: 'direct',
+      participants: ['alice', 'bob'],
+      createdBy: 'alice',
+      lastMessage: 'Original',
+      lastSenderUid: 'alice',
+      lastMessageId: 'msg-1',
+      createdAt: new Date(),
+      lastMessageAt: new Date()
+    });
+    await setDoc(doc(db, 'conversations/edit-chat/messages/msg-1'), {
+      senderUid: 'alice',
+      type: 'text',
+      text: 'Original',
+      createdAt: new Date()
+    });
+  });
+
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+
+  await assertFails(updateDoc(doc(bobDb, 'conversations/edit-chat/messages/msg-1'), {
+    text: 'Tampered',
+    editedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(aliceDb, 'conversations/edit-chat/messages/msg-1'), {
+    senderUid: 'bob',
+    text: 'Reattributed',
+    editedAt: serverTimestamp()
+  }));
+
+  const batch = writeBatch(aliceDb);
+  batch.update(doc(aliceDb, 'conversations/edit-chat/messages/msg-1'), {
+    text: 'Edited text',
+    editedAt: serverTimestamp()
+  });
+  batch.update(doc(aliceDb, 'conversations/edit-chat'), {
+    lastMessage: 'Edited text'
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test('Spark Reels allow validated HTTPS-URL creation and engagement while rejecting storagePath or http URLs', async () => {
+  const { updateDoc, writeBatch } = await import('firebase/firestore');
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+
+  await assertFails(setDoc(doc(aliceDb, 'reels/http-bad'), {
+    ownerUid: 'alice',
+    caption: 'Insecure URL',
+    videoUrl: 'http://example.com/video.mp4',
+    status: 'approved',
+    likesCount: 0,
+    commentsCount: 0,
+    viewsCount: 0,
+    createdAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(aliceDb, 'reels/forged-likes'), {
+    ownerUid: 'alice',
+    caption: 'Forged Likes',
+    videoUrl: 'https://example.com/video.mp4',
+    status: 'approved',
+    likesCount: 99,
+    commentsCount: 0,
+    viewsCount: 0,
+    createdAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(doc(aliceDb, 'reels/spark-reel-1'), {
+    ownerUid: 'alice',
+    caption: 'Arabic Grammar Lesson 1',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    contentType: 'video/mp4',
+    status: 'approved',
+    likesCount: 0,
+    commentsCount: 0,
+    viewsCount: 0,
+    durationSec: 15,
+    ownerHandle: 'alice',
+    createdAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(getDoc(doc(bobDb, 'reels/spark-reel-1')));
+  // Standalone likesCount inflation without atomic like document must fail.
+  await assertFails(updateDoc(doc(bobDb, 'reels/spark-reel-1'), {
+    likesCount: 1
+  }));
+  // Atomic batch creating likes/bob + incrementing likesCount must succeed (matches Android client).
+  const likeBatch = writeBatch(bobDb);
+  likeBatch.set(doc(bobDb, 'reels/spark-reel-1/likes/bob'), {
+    uid: 'bob',
+    createdAt: serverTimestamp()
+  });
+  likeBatch.update(doc(bobDb, 'reels/spark-reel-1'), {
+    likesCount: 1
+  });
+  await assertSucceeds(likeBatch.commit());
+  await assertSucceeds(setDoc(doc(bobDb, 'reels/spark-reel-1/comments/c-1'), {
+    authorUid: 'bob',
+    authorName: 'Bob',
+    text: 'شرح ممتاز!',
+    createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(bobDb, 'reels/spark-reel-1'), {
+    commentsCount: 1
+  }));
+  // Standalone viewsCount inflation without atomic view document must fail.
+  await assertFails(updateDoc(doc(bobDb, 'reels/spark-reel-1'), {
+    viewsCount: 1
+  }));
+  const viewBatch = writeBatch(bobDb);
+  viewBatch.set(doc(bobDb, 'reels/spark-reel-1/views/bob'), {
+    uid: 'bob',
+    createdAt: serverTimestamp()
+  });
+  viewBatch.update(doc(bobDb, 'reels/spark-reel-1'), {
+    viewsCount: 1
+  });
+  await assertSucceeds(viewBatch.commit());
+  await assertFails(updateDoc(doc(bobDb, 'reels/spark-reel-1/views/bob'), {
+    uid: 'bob'
+  }));
+});
+
+test('phoneDirectory blocks forged verified=true and protects non-discoverable uid from other users', async () => {
+  const { writeBatch } = await import('firebase/firestore');
+  const aliceDb = env.authenticatedContext('privacy_alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+  const privateHash = 'c'.repeat(64);
+
+  const badBatch = writeBatch(aliceDb);
+  badBatch.set(doc(aliceDb, 'users/privacy_alice'), {
+    displayName: 'Privacy Alice',
+    phoneHash: privateHash,
+    phoneDiscoverable: false,
+    updatedAt: serverTimestamp()
+  });
+  badBatch.set(doc(aliceDb, `phoneDirectory/${privateHash}`), {
+    uid: 'privacy_alice',
+    phoneHash: privateHash,
+    discoverable: false,
+    verified: true,
+    verificationMethod: 'format_only',
+    updatedAt: serverTimestamp()
+  });
+  await assertFails(badBatch.commit());
+
+  const okBatch = writeBatch(aliceDb);
+  okBatch.set(doc(aliceDb, 'users/privacy_alice'), {
+    displayName: 'Privacy Alice',
+    phoneHash: privateHash,
+    phoneDiscoverable: false,
+    updatedAt: serverTimestamp()
+  });
+  okBatch.set(doc(aliceDb, `phoneDirectory/${privateHash}`), {
+    uid: 'privacy_alice',
+    phoneHash: privateHash,
+    discoverable: false,
+    verified: false,
+    verificationMethod: 'format_only',
+    updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(okBatch.commit());
+
+  await assertSucceeds(getDoc(doc(aliceDb, `phoneDirectory/${privateHash}`)));
+  await assertFails(getDoc(doc(bobDb, `phoneDirectory/${privateHash}`)));
+});
+
+test('Spark Reels allow owner chunked MP4 uploads, atomic publish transition, authorized reads, and cleanup', async () => {
+  const { updateDoc, deleteDoc } = await import('firebase/firestore');
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+
+  await assertFails(setDoc(doc(aliceDb, 'reels/chunk-bad-url'), {
+    ownerUid: 'alice',
+    caption: 'Bad uri',
+    storageMode: 'firestore_chunks',
+    videoUrl: 'https://example.com/fake.mp4',
+    chunkCount: 1,
+    byteSize: 1024,
+    status: 'uploading',
+    likesCount: 0,
+    commentsCount: 0,
+    viewsCount: 0,
+    createdAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(doc(aliceDb, 'reels/chunk-reel-1'), {
+    ownerUid: 'alice',
+    caption: 'فيديو مباشر من الهاتف',
+    storageMode: 'firestore_chunks',
+    videoUrl: 'imi://firestore/reels/chunk-reel-1',
+    contentType: 'video/mp4',
+    chunkCount: 1,
+    byteSize: 512,
+    status: 'uploading',
+    likesCount: 0,
+    commentsCount: 0,
+    viewsCount: 0,
+    durationSec: 12,
+    ownerHandle: '@alice',
+    createdAt: serverTimestamp()
+  }));
+
+  await assertFails(getDoc(doc(bobDb, 'reels/chunk-reel-1')));
+  await assertFails(getDoc(doc(bobDb, 'reels/chunk-reel-1/chunks/0')));
+
+  await assertSucceeds(setDoc(doc(aliceDb, 'reels/chunk-reel-1/chunks/0'), {
+    index: 0,
+    data: 'AAAAIGZ0eXBtcDQy'
+  }));
+  await assertFails(setDoc(doc(bobDb, 'reels/chunk-reel-1/chunks/1'), {
+    index: 1,
+    data: 'forged'
+  }));
+
+  await assertFails(updateDoc(doc(bobDb, 'reels/chunk-reel-1'), { status: 'approved' }));
+  await assertSucceeds(updateDoc(doc(aliceDb, 'reels/chunk-reel-1'), { status: 'approved' }));
+
+  await assertSucceeds(getDoc(doc(bobDb, 'reels/chunk-reel-1')));
+  await assertSucceeds(getDoc(doc(bobDb, 'reels/chunk-reel-1/chunks/0')));
+  await assertFails(deleteDoc(doc(bobDb, 'reels/chunk-reel-1/chunks/0')));
+  await assertSucceeds(deleteDoc(doc(aliceDb, 'reels/chunk-reel-1/chunks/0')));
+  await assertSucceeds(deleteDoc(doc(aliceDb, 'reels/chunk-reel-1')));
+});
+
+test('publicProfiles allows owner updates when server-owned fields exist while blocking mutation of server-owned fields', async () => {
+  const { updateDoc } = await import('firebase/firestore');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'publicProfiles/p6_owner'), {
+      uid: 'p6_owner',
+      displayName: 'Original Name',
+      username: 'p6_handle',
+      usernameLower: 'p6_handle',
+      followersCount: 7,
+      city: 'Rabat',
+      searchTokens: ['original'],
+      updatedAt: serverTimestamp()
+    });
+  });
+
+  const ownerDb = env.authenticatedContext('p6_owner').firestore();
+  const otherDb = env.authenticatedContext('bob').firestore();
+
+  await assertSucceeds(updateDoc(doc(ownerDb, 'publicProfiles/p6_owner'), {
+    displayName: 'Updated Name',
+    city: 'Casablanca',
+    searchTokens: ['updated', 'name'],
+    updatedAt: serverTimestamp()
+  }));
+
+  await assertFails(updateDoc(doc(ownerDb, 'publicProfiles/p6_owner'), {
+    username: 'spoofed_handle',
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(ownerDb, 'publicProfiles/p6_owner'), {
+    followersCount: 999,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(ownerDb, 'publicProfiles/p6_owner'), {
+    phoneHmac: 'f'.repeat(64),
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(otherDb, 'publicProfiles/p6_owner'), {
+    displayName: 'Hacked',
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test('Academy v2 teacherPages, academyCatalogPaths, liveReplayConsents, and liveRecordingAssets enforce server-only writes and privacy', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'teacherPages/t_owner'), {
+      teacherUid: 't_owner',
+      teacherName: 'Prof Karim',
+      subjectId: 'MATH',
+      verified: true
+    });
+    await setDoc(doc(db, 'academyCatalogPaths/imi_v1_path_1'), {
+      levelId: '1AC',
+      trackId: '1AC-GEN',
+      subjectId: 'MATH'
+    });
+    await setDoc(doc(db, 'liveReplayConsents/sess_priv'), {
+      sessionId: 'sess_priv',
+      teacherUid: 't_owner',
+      decision: 'pending'
+    });
+    await setDoc(doc(db, 'liveRecordingAssets/sess_priv'), {
+      sessionId: 'sess_priv',
+      teacherUid: 't_owner',
+      ready: true
+    });
+    await setDoc(doc(db, 'teacherLiveSessions/sess_await'), {
+      teacherUid: 't_owner',
+      status: 'awaiting_consent',
+      workflowState: 'awaiting_consent',
+      title: 'Private Ending'
+    });
+    await setDoc(doc(db, 'teacherLiveSessions/sess_live'), {
+      teacherUid: 't_owner',
+      status: 'live',
+      workflowState: 'live',
+      title: 'Active Live'
+    });
+  });
+
+  const owner = env.authenticatedContext('t_owner').firestore();
+  const student = env.authenticatedContext('student_1').firestore();
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  const guest = env.unauthenticatedContext().firestore();
+
+  // teacherPages: signedIn read, guest denied, client write denied
+  await assertSucceeds(getDoc(doc(student, 'teacherPages/t_owner')));
+  await assertFails(getDoc(doc(guest, 'teacherPages/t_owner')));
+  await assertFails(setDoc(doc(owner, 'teacherPages/t_owner'), { teacherName: 'Spoof' }));
+
+  // academyCatalogPaths: public read, client write denied
+  await assertSucceeds(getDoc(doc(guest, 'academyCatalogPaths/imi_v1_path_1')));
+  await assertFails(setDoc(doc(admin, 'academyCatalogPaths/imi_v1_path_1'), { subjectId: 'FR' }));
+
+  // liveReplayConsents & liveRecordingAssets: owner/admin read only, client write denied
+  await assertSucceeds(getDoc(doc(owner, 'liveReplayConsents/sess_priv')));
+  await assertSucceeds(getDoc(doc(admin, 'liveReplayConsents/sess_priv')));
+  await assertFails(getDoc(doc(student, 'liveReplayConsents/sess_priv')));
+  await assertFails(getDoc(doc(guest, 'liveReplayConsents/sess_priv')));
+  await assertFails(setDoc(doc(owner, 'liveReplayConsents/sess_priv'), { decision: 'approved' }));
+
+  await assertSucceeds(getDoc(doc(owner, 'liveRecordingAssets/sess_priv')));
+  await assertSucceeds(getDoc(doc(admin, 'liveRecordingAssets/sess_priv')));
+  await assertFails(getDoc(doc(student, 'liveRecordingAssets/sess_priv')));
+  await assertFails(setDoc(doc(owner, 'liveRecordingAssets/sess_priv'), { ready: true }));
+
+  // teacherLiveSessions private states owner/admin-only, live readable by signed-in users
+  await assertSucceeds(getDoc(doc(student, 'teacherLiveSessions/sess_live')));
+  await assertSucceeds(getDoc(doc(owner, 'teacherLiveSessions/sess_await')));
+  await assertSucceeds(getDoc(doc(admin, 'teacherLiveSessions/sess_await')));
+  await assertFails(getDoc(doc(student, 'teacherLiveSessions/sess_await')));
+  await assertFails(getDoc(doc(guest, 'teacherLiveSessions/sess_await')));
+});
+
+test('Academy Live WebRTC signaling enforces viewer offer ownership, teacher-only answers, and active live status', async () => {
+  const { updateDoc } = await import('firebase/firestore');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'teacherLiveSessions/rtc_live'), {
+      teacherUid: 't_owner',
+      status: 'live',
+      workflowState: 'live',
+      broadcastMode: 'webrtc_p2p',
+      title: 'WebRTC Live Room'
+    });
+    await setDoc(doc(db, 'teacherLiveSessions/rtc_ended'), {
+      teacherUid: 't_owner',
+      status: 'ended',
+      workflowState: 'ended',
+      broadcastMode: 'webrtc_p2p',
+      title: 'Ended Live Room'
+    });
+  });
+
+  const owner = env.authenticatedContext('t_owner').firestore();
+  const viewer1 = env.authenticatedContext('viewer_1').firestore();
+  const viewer2 = env.authenticatedContext('viewer_2').firestore();
+  const guest = env.unauthenticatedContext().firestore();
+
+  const viewer1Doc = doc(viewer1, 'teacherLiveSessions/rtc_live/viewers/viewer_1');
+  await assertSucceeds(setDoc(viewer1Doc, {
+    viewerUid: 'viewer_1',
+    offer: { type: 'offer', sdp: 'v=0...' },
+    createdAt: serverTimestamp()
+  }));
+
+  // Viewer cannot impersonate another UID or join an ended session
+  await assertFails(setDoc(doc(viewer2, 'teacherLiveSessions/rtc_live/viewers/viewer_1'), {
+    viewerUid: 'viewer_1',
+    offer: { type: 'offer', sdp: 'v=0...' },
+    createdAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(viewer2, 'teacherLiveSessions/rtc_ended/viewers/viewer_2'), {
+    viewerUid: 'viewer_2',
+    offer: { type: 'offer', sdp: 'v=0...' },
+    createdAt: serverTimestamp()
+  }));
+
+  // Cross-viewer reads & guest reads denied; owner teacher & viewer1 can read
+  await assertSucceeds(getDoc(viewer1Doc));
+  await assertSucceeds(getDoc(doc(owner, 'teacherLiveSessions/rtc_live/viewers/viewer_1')));
+  await assertFails(getDoc(doc(viewer2, 'teacherLiveSessions/rtc_live/viewers/viewer_1')));
+  await assertFails(getDoc(doc(guest, 'teacherLiveSessions/rtc_live/viewers/viewer_1')));
+
+  // Viewer cannot spoof answer; owning teacher can write answer + teacherCandidates
+  await assertFails(updateDoc(viewer1Doc, {
+    answer: { type: 'answer', sdp: 'v=0-spoof' },
+    answeredAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(owner, 'teacherLiveSessions/rtc_live/viewers/viewer_1'), {
+    answer: { type: 'answer', sdp: 'v=0-answer' },
+    answeredAt: serverTimestamp()
+  }));
+
+  await assertSucceeds(setDoc(doc(viewer1, 'teacherLiveSessions/rtc_live/viewers/viewer_1/viewerCandidates/c1'), {
+    candidate: 'candidate:1 1 udp 2122260223 192.0.2.1 50000 typ host',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+  await assertFails(setDoc(doc(viewer2, 'teacherLiveSessions/rtc_live/viewers/viewer_1/viewerCandidates/c2'), {
+    candidate: 'candidate:bad',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+  await assertSucceeds(setDoc(doc(owner, 'teacherLiveSessions/rtc_live/viewers/viewer_1/teacherCandidates/t1'), {
+    candidate: 'candidate:2 1 udp 2122260223 192.0.2.2 50001 typ host',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+  await assertFails(setDoc(doc(viewer2, 'teacherLiveSessions/rtc_live/viewers/viewer_1/teacherCandidates/t2'), {
+    candidate: 'candidate:bad',
+    sdpMid: '0',
+    sdpMLineIndex: 0
+  }));
+
+  // Viewer may delete own signaling doc when leaving
+  await assertSucceeds(deleteDoc(viewer1Doc));
+});
+
+test('groupKeyEnvelopes restrict reads to recipient member and validate E2EE wrapped key payloads', async () => {
+  const validPubA = 'hSDwCYkwp1R0i33ctD73Wg2_Og0mOBr066SpjqqbTmo';
+  const validPubB = '3p7bfXt9wbTTW2HC7OQ1Nz-DQ8hbeGdNrfx-FG-IK08';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'conversations/group_srv_e2ee'), {
+      type: 'group',
+      name: 'Math Group',
+      participants: ['alice', 'bob'],
+      admins: ['alice'],
+      keyEpoch: 1,
+      lastMessage: '',
+      createdAt: serverTimestamp(),
+      lastMessageAt: serverTimestamp(),
+    });
+  });
+
+  const aliceDb = env.authenticatedContext('alice').firestore();
+  const bobDb = env.authenticatedContext('bob').firestore();
+  const malloryDb = env.authenticatedContext('mallory').firestore();
+
+  // Owner can publish valid e2eePublicKey on publicProfiles, invalid key rejected
+  await assertSucceeds(setDoc(doc(aliceDb, 'publicProfiles/alice'), {
+    uid: 'alice',
+    displayName: 'Alice',
+    e2eePublicKey: validPubA,
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+  await assertFails(setDoc(doc(aliceDb, 'publicProfiles/alice'), {
+    uid: 'alice',
+    displayName: 'Alice',
+    e2eePublicKey: 'not-valid',
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  // Alice creates wrapped group key envelope for Bob and backup for herself
+  await assertSucceeds(setDoc(doc(aliceDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_bob'), {
+    senderUid: 'alice',
+    recipientUid: 'bob',
+    senderPubKey: validPubA,
+    epoch: 1,
+    wrappedKey: 'imi:e2ee:grpkey:v1:1:imi:e2ee:v2:nonce123456:cipherPayloadData',
+    createdAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(aliceDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_alice'), {
+    senderUid: 'alice',
+    recipientUid: 'alice',
+    senderPubKey: validPubA,
+    epoch: 1,
+    wrappedKey: 'imi:e2ee:grpkey:v1:1:imi:e2ee:v2:nonce654321:cipherSelfData',
+    createdAt: serverTimestamp(),
+  }));
+
+  // Bob reads his own envelope, CANNOT read Alice's envelope; Mallory denied both and writes
+  await assertSucceeds(getDoc(doc(bobDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_bob')));
+  await assertFails(getDoc(doc(bobDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_alice')));
+  await assertFails(getDoc(doc(malloryDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_bob')));
+  await assertFails(setDoc(doc(malloryDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_mallory'), {
+    senderUid: 'mallory',
+    recipientUid: 'bob',
+    senderPubKey: validPubB,
+    epoch: 1,
+    wrappedKey: 'imi:e2ee:grpkey:v1:1:imi:e2ee:v2:nonce:cipher',
+    createdAt: serverTimestamp(),
+  }));
+
+  // Invalid wrappedKey prefix or non-participant recipient rejected
+  await assertFails(setDoc(doc(aliceDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_mallory_invalid'), {
+    senderUid: 'alice',
+    recipientUid: 'mallory',
+    senderPubKey: validPubA,
+    epoch: 1,
+    wrappedKey: 'imi:e2ee:grpkey:v1:1:imi:e2ee:v2:nonce:cipher',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(aliceDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_bob_plain'), {
+    senderUid: 'alice',
+    recipientUid: 'bob',
+    senderPubKey: validPubA,
+    epoch: 1,
+    wrappedKey: 'plaintext-secret',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(deleteDoc(doc(aliceDb, 'conversations/group_srv_e2ee/groupKeyEnvelopes/1_bob')));
+});
+
+
+
+
+

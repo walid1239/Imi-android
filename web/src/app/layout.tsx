@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { PwaRegister } from '@/components/pwa-register';
+import { ThemeSync } from '@/components/theme-controls';
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#080b14',
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
 };
@@ -24,12 +25,22 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Reading request headers opts the production App Router render into the
   // request context from which Next.js extracts the CSP nonce for its scripts.
-  await headers();
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get('x-nonce') ?? undefined;
 
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" data-theme="light" suppressHydrationWarning>
+      <head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          nonce={nonce}
+          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"
+        />
+      </head>
       <body>
         <PwaRegister />
+        <ThemeSync />
         {children}
       </body>
     </html>

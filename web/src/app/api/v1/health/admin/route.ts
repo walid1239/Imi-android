@@ -1,7 +1,9 @@
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { adminApp } from "@/lib/server/imi-api";
+import { serverFirestore } from "@/lib/server/firebase-project";
+import { buildPreparedReelUploadConfig } from "@/lib/server/reels-upload-core.mjs";
+import { handleGetTurnCredentials } from "@/lib/server/imi-social-handlers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,15 +24,48 @@ export async function GET(request: Request): Promise<Response> {
     if (decoded.admin !== true) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
-    const snapshot = await getFirestore(app).doc("adminHealth/probe").get();
-    if (!snapshot.exists || snapshot.get("status") !== "ok") {
-      return NextResponse.json({ error: "Admin health probe is not seeded." }, { status: 503 });
-    }
-    return NextResponse.json({
-      status: "ok",
-      service: "imi-admin-api",
-      firestoreRead: true,
+
+    const db = serverFirestore(app);
+    const snapshot = await db.doc("adminHealth/probe").get();
+    const firestoreReadOk = snapshot.exists && snapshot.get("status") === "ok";
+
+    const preparedCloudinary = buildPreparedReelUploadConfig({
+      uid: decoded.uid,
+      reelId: "health_probe_check",
     });
+    const cloudinarySignatureReady = Boolean(
+      preparedCloudinary?.provider === "cloudinary" &&
+      preparedCloudinary.uploadParams?.signature &&
+      preparedCloudinary.uploadUrl?.startsWith("https://")
+    );
+
+    const contactsHmacSecret = (process.env.CONTACTS_HMAC_SECRET ?? "").trim();
+    const contactsHmacReady = contactsHmacSecret.length >= 16;
+
+    const turnProbe = handleGetTurnCredentials(decoded.uid);
+    const turnCredentialsGenerated = Boolean(turnProbe.turnAvailable && turnProbe.relayConfigured);
+
+    const accountDeletionEnabled = process.env.IMI_ACCOUNT_DELETION_ENABLED === "true";
+
+    const coreOk = firestoreReadOk;
+    return NextResponse.json(
+      {
+        status: coreOk ? "ok" : "degraded",
+        service: "imi-admin-api",
+        checks: {
+          firebaseAdminAuth: true,
+          firestoreRead: firestoreReadOk,
+          cloudinarySignatureReady,
+          contactsHmacReady,
+          turnCredentialsGenerated,
+          turnIceServerCount: turnProbe.iceServers.length,
+          turnTtlSeconds: turnProbe.ttlSeconds,
+          accountDeletionEnabled,
+        },
+        note: "Configuration and signature checks only. Live upload/delete and WebRTC relay media traversal require active integration tests.",
+      },
+      { status: coreOk ? 200 : 503 }
+    );
   } catch {
     return NextResponse.json({ error: "Admin health check unavailable." }, { status: 503 });
   }

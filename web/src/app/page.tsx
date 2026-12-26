@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ThemeQuickToggle } from '@/components/theme-controls';
 
 const sections = [
   { href: '/login', title: 'المحادثات', detail: 'تواصل مع أصدقائك برسائل متزامنة.' },
@@ -12,7 +13,7 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-6 sm:px-8">
       <header className="flex items-center justify-between border-b border-white/10 pb-5">
         <Link href="/" className="text-3xl font-black tracking-widest text-blue-400">IMI</Link>
-        <Link href="/login" className="rounded-full border border-white/20 px-5 py-2 text-sm hover:bg-white/10">تسجيل الدخول</Link>
+        <div className="flex items-center gap-2"><ThemeQuickToggle /><Link href="/login" className="rounded-full border border-white/20 px-5 py-2 text-sm hover:bg-white/10">تسجيل الدخول</Link></div>
       </header>
       <section className="grid flex-1 items-center gap-10 py-16 md:grid-cols-[1.1fr_.9fr]">
         <div>
@@ -24,10 +25,10 @@ export default function HomePage() {
             <a href="/api/app/download-apk" className="rounded-xl border border-blue-400/50 px-7 py-3 font-semibold text-blue-200 hover:bg-blue-500/10">تنزيل تطبيق Android</a>
             <a href="#features" className="rounded-xl border border-white/15 px-7 py-3 font-semibold hover:bg-white/5">اكتشف IMI</a>
           </div>
-          <p className="mt-3 text-xs text-slate-500">يتم تحديث ملف معاينة Android تلقائياً بعد نجاح بناء النسخة المعتمدة.</p>
+          <p className="mt-3 text-xs text-slate-500">متاح على Android والويب بتجربة موحّدة وتشفير للرسائل.</p>
         </div>
         <div className="rounded-3xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-blue-950/30">
-          <div className="mb-5 flex items-center gap-3"><div className="grid size-12 place-items-center rounded-2xl bg-blue-600 text-xl font-black">I</div><div><p className="font-bold">مساحتك في IMI</p><p className="text-sm text-slate-400">كل ما تحتاجه في مكان واحد</p></div></div>
+          <div className="mb-5 flex items-center gap-3"><div className="grid size-12 place-items-center rounded-2xl bg-blue-600 text-xl font-black text-white">I</div><div><p className="font-bold">مساحتك في IMI</p><p className="text-sm text-slate-400">كل ما تحتاجه في مكان واحد</p></div></div>
           <div className="space-y-3">{sections.map((item) => <Link key={item.title} href={item.href} className="block rounded-2xl border border-white/10 bg-white/[.035] p-4 transition hover:border-blue-400/50 hover:bg-blue-500/10"><div className="font-bold">{item.title}</div><div className="mt-1 text-sm text-slate-400">{item.detail}</div></Link>)}</div>
         </div>
       </section>

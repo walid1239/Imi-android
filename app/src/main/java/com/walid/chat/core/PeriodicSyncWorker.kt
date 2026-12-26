@@ -8,11 +8,16 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.walid.chat.core.sync.SelfHealingSyncEngine
+import com.walid.chat.data.local.ImiChatDatabase
 import java.util.concurrent.TimeUnit
 
 /**
  * 15-minute Periodic WorkManager safety net sync.
- * Guarantees outbound queue is flushed and cached state stays consistent even if the app was in background.
+ * Runs self-healing recovery (reconciling stale SENDING rows and pruning expired tombstones)
+ * and ensures outbound queue stays consistent even when the app was backgrounded.
  */
 class PeriodicSyncWorker(
     appContext: Context,
@@ -20,9 +25,21 @@ class PeriodicSyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        val app = runCatching {
+            FirebaseApp.getApps(applicationContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        }.getOrNull() ?: return Result.success()
+        val session = SessionGuard.evaluate(
+            runCatching { FirebaseAuth.getInstance(app).currentUser }.getOrNull()
+        )
+        val activeUid = (session as? SessionCheckResult.Valid)?.uid ?: return Result.success()
+
+        val dao = ImiChatDatabase.getInstance(applicationContext).chatDao()
+        SelfHealingSyncEngine.runRecoveryPass(dao, activeUid)
+
         val outbox = ChatOutboxManager.getInstance(applicationContext)
-        val pending = outbox.getPendingMessages()
-        if (pending.isNotEmpty()) {
+        outbox.refreshFromStorage()
+        val pending = outbox.getPendingMessages(senderUid = activeUid)
+        if (pending.any { !it.permanentFailure && it.retryCount < ChatOutboxManager.DEFAULT_MAX_RETRIES }) {
             OutboxSyncWorker.enqueueSync(applicationContext)
         }
         return Result.success()
@@ -46,6 +63,12 @@ class PeriodicSyncWorker(
                 ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
+        }
+
+        fun cancel(context: Context) {
+            runCatching {
+                WorkManager.getInstance(context.applicationContext).cancelUniqueWork(PERIODIC_WORK_NAME)
+            }
         }
     }
 }

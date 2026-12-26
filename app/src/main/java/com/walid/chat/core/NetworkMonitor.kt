@@ -15,7 +15,22 @@ object NetworkMonitor {
             ?: return false
         val active = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(active) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        return hasUsableInternet(capabilities)
+    }
+
+    fun isValidatedOnline(context: Context): Boolean {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val active = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(active) ?: return false
+        return hasUsableInternet(capabilities) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    private fun hasUsableInternet(capabilities: NetworkCapabilities): Boolean {
+        val hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val isCaptivePortal = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+        return hasInternet && !isCaptivePortal
     }
 
     fun observeOnline(context: Context): Flow<Boolean> = callbackFlow {
@@ -28,12 +43,11 @@ object NetworkMonitor {
         trySend(isOnline(context))
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                trySend(true)
+                trySend(isOnline(context))
             }
 
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                val hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                trySend(hasInternet)
+                trySend(hasUsableInternet(capabilities))
             }
 
             override fun onLost(network: Network) {

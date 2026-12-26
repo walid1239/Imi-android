@@ -16,12 +16,13 @@ export default function AcademyPanel({ user }: { user: User | null }) {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState('');
   const [loadingCourses, setLoadingCourses] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('incorrect');
   const [reportDetails, setReportDetails] = useState('');
+  const userUid = user?.uid ?? null;
 
   const selectedCourse = courses.find(course => course.id === courseId) ?? null;
   const completed = useMemo(() => new Set(enrollment?.completedLessonIds ?? []), [enrollment]);
@@ -34,8 +35,19 @@ export default function AcademyPanel({ user }: { user: User | null }) {
       setLoadingCourses(false);
       return;
     }
+    setLoadingCourses(true);
+    setError('');
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (!settled) {
+        setError('استغرق تحميل الدورات وقتاً أطول من المعتاد. تحقق من الاتصال ثم أعد المحاولة.');
+        setLoadingCourses(false);
+      }
+    }, 12_000);
     const publishedCourses = query(collection(db, 'courses'), where('published', '==', true));
-    return onSnapshot(publishedCourses, snapshot => {
+    const unsub = onSnapshot(publishedCourses, snapshot => {
+      settled = true;
+      window.clearTimeout(timeout);
       const items = snapshot.docs.map(item => ({
         id: item.id,
         title: item.get('title') || 'دورة تعليمية',
@@ -47,13 +59,19 @@ export default function AcademyPanel({ user }: { user: User | null }) {
       setCourseId(current => current && items.some(item => item.id === current) ? current : (items[0]?.id ?? ''));
       setLoadingCourses(false);
     }, reason => {
+      settled = true;
+      window.clearTimeout(timeout);
       const code = (reason as { code?: string }).code ?? '';
       setError(code === 'permission-denied'
         ? 'تعذر عرض الدروس المنشورة بسبب قواعد الوصول. يجب السماح بقراءة المحتوى المنشور فقط.'
         : 'تعذر الاتصال بالأكاديمية حالياً. تحقق من إعداد Firebase والاتصال بالإنترنت ثم أعد المحاولة.');
       setLoadingCourses(false);
     });
-  }, []);
+    return () => {
+      window.clearTimeout(timeout);
+      unsub();
+    };
+  }, [reloadNonce]);
 
   useEffect(() => {
     setLessons([]);
@@ -79,7 +97,7 @@ export default function AcademyPanel({ user }: { user: User | null }) {
   useEffect(() => {
     setEnrollment(null);
     if (!courseId) return;
-    if (!user) {
+    if (!userUid) {
       try {
         const saved = localStorage.getItem(`imi-academy-progress:${courseId}`);
         const ids: unknown = saved ? JSON.parse(saved) : [];
@@ -89,15 +107,15 @@ export default function AcademyPanel({ user }: { user: User | null }) {
       }
       return;
     }
-    return onSnapshot(doc(db, 'users', user.uid, 'enrollments', courseId), snapshot => {
+    return onSnapshot(doc(db, 'users', userUid, 'enrollments', courseId), snapshot => {
       if (!snapshot.exists()) { setEnrollment(null); return; }
       const ids = snapshot.get('completedLessonIds');
       setEnrollment({ completedLessonIds: Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [] });
     }, reason => setError(reason.message));
-  }, [courseId, user?.uid]);
+  }, [courseId, userUid]);
 
-  async function runCallable(_name: 'enrollInCourse' | 'completeCourseLesson', _payload: Record<string, string>, _success: string) {
-    setError('التسجيل وإكمال الدروس متوقفان مؤقتاً حتى نقل العمليات إلى IMI API؛ لم يُرسل أي طلب إلى Cloud Functions.');
+  async function runCallable() {
+    setError('التسجيل وإكمال الدروس السحابي بانتظار إكمال واجهة IMI API؛ يمكنك حفظ تقدمك محلياً على الجهاز دون حساب.');
     setNotice('');
   }
 
@@ -126,6 +144,7 @@ export default function AcademyPanel({ user }: { user: User | null }) {
       : courses.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center">
         <h3 className="font-bold">لا توجد دورات منشورة حالياً</h3>
         <p className="mt-2 text-sm leading-7 text-slate-500">عندما ينشر المشرفون دورات حقيقية في مجموعة courses ستظهر هنا تلقائياً.</p>
+        <button type="button" onClick={() => setReloadNonce(value => value + 1)} className="mt-4 rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-slate-200">إعادة المحاولة</button>
       </div>
       : <div className="grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <div className="space-y-2">
@@ -147,7 +166,7 @@ export default function AcademyPanel({ user }: { user: User | null }) {
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-blue-500" style={{ width: `${progress}%` }} /></div>
               <p className="mt-2 text-[11px] text-slate-500">{completed.size} من {lessons.length} دروس مكتملة{user ? '' : ' · محفوظ على هذا الجهاز'}</p>
             </div>
-            : user ? <button disabled={busy} onClick={() => runCallable('enrollInCourse', { courseId }, 'تم تسجيلك في الدورة.')} className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold disabled:opacity-40">{busy ? 'جارٍ التسجيل…' : 'سجّل في هذه الدورة'}</button> : null}
+            : user ? <button onClick={() => void runCallable()} className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold disabled:opacity-40">سجّل في هذه الدورة</button> : null}
 
           <div className="space-y-2">
             <h4 className="font-bold">محتوى الدورة</h4>
@@ -170,18 +189,18 @@ export default function AcademyPanel({ user }: { user: User | null }) {
                 </select>
               </label>
               <textarea value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={500} rows={3} placeholder="تفاصيل إضافية (اختياري)" className="w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-sm" />
-              <button disabled={busy} className="rounded-lg bg-amber-700 px-4 py-2 text-xs font-bold disabled:opacity-40">{busy ? 'جارٍ الإرسال…' : 'إرسال البلاغ'}</button>
+              <button className="rounded-lg bg-amber-700 px-4 py-2 text-xs font-bold disabled:opacity-40">إرسال البلاغ</button>
             </form>}
             {!selectedLesson.videoUrl && !selectedLesson.content && <p className="mt-3 text-xs text-slate-500">لم يضف المشرف محتوى لهذا الدرس بعد.</p>}
-            {enrollment && <button disabled={busy || completed.has(selectedLesson.id)} onClick={() => user
-              ? runCallable('completeCourseLesson', { courseId, lessonId: selectedLesson.id }, 'تم تسجيل إكمال الدرس.')
-              : completeGuestLesson(selectedLesson.id)} className="mt-4 w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold disabled:opacity-40">{completed.has(selectedLesson.id) ? 'أكملت هذا الدرس' : busy ? 'جارٍ الحفظ…' : 'وضع علامة: أكملت الدرس'}</button>}
+            {enrollment && <button disabled={completed.has(selectedLesson.id)} onClick={() => user
+              ? void runCallable()
+              : completeGuestLesson(selectedLesson.id)} className="mt-4 w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold disabled:opacity-40">{completed.has(selectedLesson.id) ? 'أكملت هذا الدرس' : 'وضع علامة: أكملت الدرس'}</button>}
           </article>}
         </div>}
       </div>}
 
     {error && <p role="alert" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-6 text-amber-200">{error}</p>}
     {notice && <p role="status" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs leading-6 text-emerald-200">{notice}</p>}
-    <p className="text-xs leading-6 text-slate-500">يُسجّل التقدم عبر Cloud Functions بعد التحقق من نشر الدورة والدرس. إنشاء المحتوى ونشره محصوران بالمشرفين من جهة موثوقة.</p>
+    <p className="text-xs leading-6 text-slate-500">يمكن للزوار حفظ تقدمهم محلياً على هذا الجهاز. تفعيل التسجيل السحابي وإدارة الدروس يتم عبر IMI API دون الحاجة إلى Cloud Functions مدفوعة.</p>
   </section>;
 }

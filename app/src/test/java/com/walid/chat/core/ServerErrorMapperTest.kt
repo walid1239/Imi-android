@@ -59,4 +59,98 @@ class ServerErrorMapperTest {
         val rawEnglish = IllegalStateException("Unexpected internal failure")
         assertEquals("الخادم غير متاح الآن", ServerErrorMapper.toArabicMessage(rawEnglish, "الخادم غير متاح الآن"))
     }
+
+    @Test
+    fun translatesFirestoreAuthAndRepositoryErrorsAcrossAllLanguagesWithoutArabicLeak() {
+        val arabicRegex = Regex("[\\u0600-\\u06FF]")
+        val errors = listOf(
+            FirebaseFirestoreException("Denied", FirebaseFirestoreException.Code.PERMISSION_DENIED),
+            FirebaseAuthException("ERROR_WRONG_PASSWORD", "Bad credentials"),
+            IllegalArgumentException("الاسم الظاهر يجب أن يكون بين حرفين و60 حرفاً"),
+            IllegalArgumentException("لا يمكن إرسال رسالة فارغة"),
+            UnsupportedOperationException("رفع مقاطع Reels عبر التخزين السحابي غير متاح حالياً."),
+            IllegalArgumentException("اكتب PUBLISH بالحروف الكبيرة للتأكيد.")
+        )
+
+        val nonArabic = listOf(
+            AppLanguage.ENGLISH,
+            AppLanguage.FRENCH,
+            AppLanguage.SPANISH,
+            AppLanguage.GERMAN,
+            AppLanguage.TURKISH
+        )
+
+        val mappedDenied = nonArabic.map { lang ->
+            ServerErrorMapper.toLocalizedMessage(errors[0], lang)
+        }.toSet()
+        assertEquals(5, mappedDenied.size)
+
+        for (lang in nonArabic) {
+            for (err in errors) {
+                val msg = ServerErrorMapper.toLocalizedMessage(err, lang)
+                assertTrue("Empty error mapping for $lang", msg.isNotBlank())
+                assertTrue("Leaked Arabic char for $lang: $msg", !arabicRegex.containsMatchIn(msg))
+            }
+        }
+    }
+
+    @Test
+    fun mapsSmsRegionDisabledAndInvalidCertHashAcrossAllLanguages() {
+        val arabicRegex = Regex("[\\u0600-\\u06FF]")
+        val smsRegionErr = FirebaseAuthException(
+            "ERROR_OPERATION_NOT_ALLOWED",
+            "This operation is not allowed. [ SMS unable to be sent until this region enabled by the app developer. ]"
+        )
+        val certHashErr = FirebaseAuthException(
+            "ERROR_APP_NOT_AUTHORIZED",
+            "Error getting project config. Failed with INVALID_CERT_HASH 400"
+        )
+
+        val arSms = ServerErrorMapper.toLocalizedMessage(smsRegionErr, AppLanguage.ARABIC)
+        assertTrue(arSms.contains("SMS") && arSms.contains("البريد الإلكتروني") && !arSms.contains("Google"))
+
+        val arCert = ServerErrorMapper.toLocalizedMessage(certHashErr, AppLanguage.ARABIC)
+        assertTrue(arCert.contains("توقيع") && arCert.contains("البريد الإلكتروني") && !arCert.contains("Google"))
+
+        val emailTokens = mapOf(
+            AppLanguage.ENGLISH to "email",
+            AppLanguage.FRENCH to "e-mail",
+            AppLanguage.SPANISH to "correo",
+            AppLanguage.GERMAN to "E-Mail",
+            AppLanguage.TURKISH to "e-posta"
+        )
+        for ((lang, token) in emailTokens) {
+            val smsMsg = ServerErrorMapper.toLocalizedMessage(smsRegionErr, lang)
+            val certMsg = ServerErrorMapper.toLocalizedMessage(certHashErr, lang)
+            assertTrue("Expected '$token' in $smsMsg", smsMsg.contains(token, ignoreCase = true))
+            assertTrue("Expected '$token' in $certMsg", certMsg.contains(token, ignoreCase = true))
+            assertTrue(!smsMsg.contains("Google", ignoreCase = true))
+            assertTrue(!certMsg.contains("Google", ignoreCase = true))
+            assertTrue(!arabicRegex.containsMatchIn(smsMsg))
+            assertTrue(!arabicRegex.containsMatchIn(certMsg))
+        }
+    }
+
+    @Test
+    fun liveValidationMessagesAreNotHijackedAsServerUnavailableAndTranslateCleanly() {
+        val arabicRegex = Regex("[\\u0600-\\u06FF]")
+        val activeLiveErr = ImiApiException("يوجد بث مباشر نشط بالفعل. أنهِ البث الحالي أولاً.", statusCode = 409)
+        val phoneInUseErr = ImiApiException("رقم الهاتف مستخدم مسبقاً في حساب آخر.", statusCode = 409)
+        val teacherPageErr = ImiApiException("يجب إنشاء صفحة الأستاذ أولاً قبل بدء البث.", statusCode = 412)
+        val replaySizeErr = ImiApiException("الحد الأقصى لحجم الفيديو المسجل هو 95 ميغابايت.", statusCode = 400)
+
+        val frLive = ServerErrorMapper.toLocalizedMessage(activeLiveErr, AppLanguage.FRENCH)
+        assertTrue("French live message must not become server unavailable: $frLive", !frLive.contains("momentanément indisponible", ignoreCase = true))
+        assertTrue(frLive.contains("direct", ignoreCase = true))
+
+        for (lang in AppLanguage.entries) {
+            for (err in listOf(activeLiveErr, phoneInUseErr, teacherPageErr, replaySizeErr)) {
+                val msg = ServerErrorMapper.toLocalizedMessage(err, lang)
+                assertTrue(msg.isNotBlank())
+                if (lang != AppLanguage.ARABIC) {
+                    assertTrue("Leaked Arabic char for $lang: $msg", !arabicRegex.containsMatchIn(msg))
+                }
+            }
+        }
+    }
 }

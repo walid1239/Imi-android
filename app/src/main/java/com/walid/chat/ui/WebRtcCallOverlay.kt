@@ -4,7 +4,9 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import android.view.LayoutInflater
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BluetoothAudio
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -55,7 +58,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,20 +71,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.walid.chat.BuildConfig
+import com.walid.chat.R
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.LocalAppStrings
+import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.ErrorColor
-import com.walid.chat.ui.theme.SuccessColor
+import com.walid.chat.ui.theme.Purple
 import com.walid.chat.ui.theme.Teal
+import com.walid.chat.webrtc.AudioRoute
 import com.walid.chat.webrtc.CallKind
 import com.walid.chat.webrtc.CallPhase
 import com.walid.chat.webrtc.CallUiState
@@ -91,10 +96,12 @@ import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 
-private val WhatsAppCallDark = Color(0xFF0B141A)
-private val WhatsAppCallTeal = Color(0xFF075E54)
-private val WhatsAppCallGreen = Color(0xFF00A884)
-private val WhatsAppCallDock = Color(0xCC1F2C34)
+private val ImiCallDark = Color(0xFF07090F)
+private val ImiCallMid = Color(0xFF0E1529)
+private val ImiCallIndigo = Color(0xFF14112E)
+private val ImiCallPrimary = Blue
+private val ImiCallAccent = Teal
+private val ImiCallDock = Color(0xD9111626)
 
 @Composable
 internal fun MinimizedCallBanner(
@@ -103,15 +110,15 @@ internal fun MinimizedCallBanner(
     onToggleMic: () -> Unit,
     onEndCall: () -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Surface(
-            color = WhatsAppCallTeal,
-            shadowElevation = 4.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onExpand)
-                .testTag("webrtc_minimized_banner")
-        ) {
+    val strings = LocalAppStrings.current
+    Surface(
+        color = ImiCallPrimary,
+        shadowElevation = 4.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onExpand)
+            .testTag("webrtc_minimized_banner")
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,7 +134,7 @@ internal fun MinimizedCallBanner(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "اضغط للعودة إلى المكالمة • ${state.peerName}",
+                    text = "${strings.webrtcReturnToCallPrefix} • ${state.peerName.ifBlank { strings.notifDefaultSenderName }}",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -135,18 +142,18 @@ internal fun MinimizedCallBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = formatCallPhaseLabel(state),
+                    text = formatCallPhaseLabel(state, strings),
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 11.sp
                 )
             }
             IconButton(
                 onClick = onToggleMic,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = if (state.isMicMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                    contentDescription = if (state.isMicMuted) "إلغاء الكتم" else "كتم الميكروفون",
+                    contentDescription = strings.webrtcMuteMic,
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
@@ -154,19 +161,18 @@ internal fun MinimizedCallBanner(
             Surface(
                 color = ErrorColor,
                 shape = CircleShape,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 IconButton(onClick = onEndCall, modifier = Modifier.fillMaxSize()) {
                     Icon(
                         imageVector = Icons.Filled.CallEnd,
-                        contentDescription = "إنهاء المكالمة",
+                        contentDescription = strings.webrtcEndCallBtn,
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
-    }
     }
 }
 
@@ -179,6 +185,7 @@ internal fun WebRtcCallOverlay(
     onToggleCamera: () -> Unit,
     onSwitchCamera: () -> Unit,
     onToggleSpeaker: () -> Unit,
+    onCycleAudioRoute: () -> Unit = onToggleSpeaker,
     onMinimize: () -> Unit = {},
     onToggleControls: () -> Unit = {},
     onCallAgain: () -> Unit = {},
@@ -186,6 +193,7 @@ internal fun WebRtcCallOverlay(
     onDismissEnded: () -> Unit
 ) {
     if (state.phase == CallPhase.IDLE || state.isMinimized) return
+    val strings = LocalAppStrings.current
 
     BackHandler(enabled = true) {
         when (state.phase) {
@@ -211,21 +219,27 @@ internal fun WebRtcCallOverlay(
             permissionError = null
             onAcceptIncoming()
         } else {
-            permissionError = if (state.kind == CallKind.VIDEO) {
-                "مطلوب إذن الميكروفون والكاميرا للرد على مكالمة الفيديو."
-            } else {
-                "مطلوب إذن الميكروفون للرد على المكالمة الصوتية."
-            }
+            permissionError = strings.webrtcPermissionNeeded
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            permissionError = null
+        } else {
+            permissionError = strings.callsBluetoothPermissionNeeded
+        }
+        onCycleAudioRoute()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(WhatsAppCallDark, Color(0xFF0E1D25), Color(0xFF09211E))
+                    colors = listOf(ImiCallDark, ImiCallMid, ImiCallIndigo)
                 )
             )
             .clickable(
@@ -305,7 +319,7 @@ internal fun WebRtcCallOverlay(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = "تصغير المكالمة",
+                                    contentDescription = strings.back,
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -324,11 +338,11 @@ internal fun WebRtcCallOverlay(
                                 Icon(
                                     imageVector = Icons.Filled.Lock,
                                     contentDescription = null,
-                                    tint = WhatsAppCallGreen,
+                                    tint = ImiCallAccent,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = "مشفّرة تماماً بين الطرفين",
+                                    text = strings.callsSecureWebRtcLabel,
                                     color = Color.White.copy(alpha = 0.92f),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
@@ -373,7 +387,7 @@ internal fun WebRtcCallOverlay(
                                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("فتح الإعدادات", color = Color.White, fontSize = 11.sp)
+                                        Text(strings.profileAndSettingsTitle, color = Color.White, fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -392,13 +406,13 @@ internal fun WebRtcCallOverlay(
                         isRinging = state.phase == CallPhase.RINGING_INCOMING || state.phase == CallPhase.RINGING_OUTGOING
                     )
                     Text(
-                        text = state.peerName.ifBlank { "مستخدم IMI" },
+                        text = state.peerName.ifBlank { strings.notifDefaultSenderName },
                         color = Color.White,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = formatCallPhaseLabel(state),
+                        text = formatCallPhaseLabel(state, strings),
                         color = Color.White.copy(alpha = 0.84f),
                         fontSize = 14.sp
                     )
@@ -413,13 +427,13 @@ internal fun WebRtcCallOverlay(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            text = state.peerName.ifBlank { "مستخدم IMI" },
+                            text = state.peerName.ifBlank { strings.notifDefaultSenderName },
                             color = Color.White,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = formatCallPhaseLabel(state),
+                            text = formatCallPhaseLabel(state, strings),
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 12.sp
                         )
@@ -441,7 +455,7 @@ internal fun WebRtcCallOverlay(
                     if (BuildConfig.DEBUG && state.phase == CallPhase.CONNECTED && state.rttMs != null) {
                         val candidateTag = state.selectedCandidateType
                             ?: if (state.isUsingRelay) "relay" else "host/srflx"
-                        val pathText = if (state.isUsingRelay) "TURN ($candidateTag)" else "Direct ($candidateTag)"
+                        val pathText = if (state.isUsingRelay) "Relay ($candidateTag)" else "Direct ($candidateTag)"
                         Text(
                             text = "$pathText • RTT ${state.rttMs}ms",
                             color = Color.White.copy(alpha = 0.72f),
@@ -460,15 +474,15 @@ internal fun WebRtcCallOverlay(
                             ) {
                                 CallRoundActionButton(
                                     icon = Icons.Filled.CallEnd,
-                                    label = "رفض",
+                                    label = strings.webrtcDeclineBtn,
                                     containerColor = ErrorColor,
                                     onClick = onRejectIncoming,
                                     tag = "webrtc_reject_call_button"
                                 )
                                 CallRoundActionButton(
                                     icon = if (state.kind == CallKind.VIDEO) Icons.Filled.Videocam else Icons.Filled.Call,
-                                    label = "قبول",
-                                    containerColor = WhatsAppCallGreen,
+                                    label = strings.webrtcAnswerBtn,
+                                    containerColor = ImiCallAccent,
                                     onClick = {
                                         val needed = if (state.kind == CallKind.VIDEO) {
                                             arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
@@ -502,12 +516,12 @@ internal fun WebRtcCallOverlay(
                                         .height(48.dp)
                                         .testTag("webrtc_dismiss_call_button")
                                 ) {
-                                    Text("إغلاق", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(strings.close, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                                 if (state.peerUid.isNotBlank()) {
                                     Button(
                                         onClick = onCallAgain,
-                                        colors = ButtonDefaults.buttonColors(containerColor = WhatsAppCallGreen),
+                                        colors = ButtonDefaults.buttonColors(containerColor = ImiCallPrimary),
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
@@ -522,7 +536,7 @@ internal fun WebRtcCallOverlay(
                                         )
                                         Spacer(Modifier.size(6.dp))
                                         Text(
-                                            text = if (state.phase == CallPhase.ERROR) "إعادة المحاولة" else "اتصال مجدداً",
+                                            text = strings.retryBtn,
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -533,7 +547,8 @@ internal fun WebRtcCallOverlay(
 
                         else -> {
                             Surface(
-                                color = WhatsAppCallDock,
+                                color = ImiCallDock,
+                                border = BorderStroke(1.dp, Purple.copy(alpha = 0.25f)),
                                 shape = RoundedCornerShape(28.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -546,29 +561,55 @@ internal fun WebRtcCallOverlay(
                                 ) {
                                     CallRoundActionButton(
                                         icon = if (state.isMicMuted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                                        label = if (state.isMicMuted) "صامت" else "كتم",
+                                        label = if (state.isMicMuted) strings.muteLabel else strings.webrtcMuteMic,
                                         containerColor = if (state.isMicMuted) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.14f),
                                         onClick = onToggleMic,
                                         tag = "webrtc_toggle_mic_button"
                                     )
+                                    val routeIcon = when (state.audioRoute) {
+                                        AudioRoute.BLUETOOTH -> Icons.Filled.BluetoothAudio
+                                        AudioRoute.SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
+                                        AudioRoute.EARPIECE -> Icons.AutoMirrored.Filled.VolumeOff
+                                    }
+                                    val routeLabel = when (state.audioRoute) {
+                                        AudioRoute.BLUETOOTH -> strings.callsRouteBluetooth
+                                        AudioRoute.SPEAKER -> strings.callsRouteSpeaker
+                                        AudioRoute.EARPIECE -> strings.webrtcSpeakerLabel
+                                    }
                                     CallRoundActionButton(
-                                        icon = if (state.isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                                        label = if (state.isSpeakerOn) "السماعة" else "الأذن",
-                                        containerColor = if (state.isSpeakerOn) WhatsAppCallGreen.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.14f),
-                                        onClick = onToggleSpeaker,
+                                        icon = routeIcon,
+                                        label = routeLabel,
+                                        containerColor = if (state.audioRoute != AudioRoute.EARPIECE || state.isSpeakerOn) {
+                                            ImiCallAccent.copy(alpha = 0.85f)
+                                        } else {
+                                            Color.White.copy(alpha = 0.14f)
+                                        },
+                                        onClick = {
+                                            if (state.audioRoute == AudioRoute.SPEAKER &&
+                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                                ContextCompat.checkSelfPermission(
+                                                    context,
+                                                    Manifest.permission.BLUETOOTH_CONNECT
+                                                ) != PackageManager.PERMISSION_GRANTED
+                                            ) {
+                                                bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                                            } else {
+                                                onCycleAudioRoute()
+                                            }
+                                        },
                                         tag = "webrtc_toggle_speaker_button"
                                     )
                                     if (state.kind == CallKind.VIDEO) {
                                         CallRoundActionButton(
                                             icon = if (state.isCameraEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
-                                            label = if (state.isCameraEnabled) "الكاميرا" else "مغلقة",
+                                            label = strings.webrtcCameraLabel,
                                             containerColor = if (state.isCameraEnabled) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.28f),
                                             onClick = onToggleCamera,
                                             tag = "webrtc_toggle_camera_button"
                                         )
                                         CallRoundActionButton(
                                             icon = Icons.Filled.Cameraswitch,
-                                            label = "تبديل",
+                                            label = strings.webrtcCameraLabel,
                                             containerColor = Color.White.copy(alpha = 0.14f),
                                             onClick = onSwitchCamera,
                                             tag = "webrtc_switch_camera_button"
@@ -576,7 +617,7 @@ internal fun WebRtcCallOverlay(
                                     }
                                     CallRoundActionButton(
                                         icon = Icons.Filled.CallEnd,
-                                        label = "إنهاء",
+                                        label = strings.webrtcEndCallBtn,
                                         containerColor = ErrorColor,
                                         onClick = onEndCall,
                                         tag = "webrtc_end_call_button"
@@ -588,7 +629,6 @@ internal fun WebRtcCallOverlay(
                 }
             }
         }
-    }
     }
 }
 
@@ -613,13 +653,13 @@ private fun PulsingCallerAvatar(
                 modifier = Modifier
                     .size(116.dp)
                     .scale(scale)
-                    .background(WhatsAppCallGreen.copy(alpha = 0.18f), CircleShape)
+                    .background(ImiCallPrimary.copy(alpha = 0.22f), CircleShape)
             )
         }
         Surface(
-            color = Teal.copy(alpha = 0.32f),
+            color = ImiCallPrimary.copy(alpha = 0.28f),
             shape = CircleShape,
-            border = BorderStroke(2.dp, WhatsAppCallGreen.copy(alpha = 0.8f)),
+            border = BorderStroke(2.dp, ImiCallAccent.copy(alpha = 0.85f)),
             modifier = Modifier.size(106.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -679,7 +719,14 @@ private fun WebRtcVideoRenderer(
 ) {
     val context = LocalContext.current
     val renderer = remember(eglContext, zOrderMediaOverlay) {
-        SurfaceViewRenderer(context).apply {
+        val view = runCatching {
+            LayoutInflater.from(context).inflate(
+                R.layout.view_webrtc_surface_renderer,
+                null,
+                false
+            ) as SurfaceViewRenderer
+        }.getOrElse { SurfaceViewRenderer(context) }
+        view.apply {
             init(eglContext, null)
             setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
             setMirror(mirror)
@@ -710,11 +757,10 @@ private fun WebRtcVideoRenderer(
     )
 }
 
-private fun formatCallPhaseLabel(state: CallUiState): String = when (state.phase) {
-    CallPhase.CREATING -> "جارٍ الاتصال..."
-    CallPhase.RINGING_OUTGOING -> "يرنّ..."
-    CallPhase.RINGING_INCOMING -> if (state.kind == CallKind.VIDEO) "مكالمة فيديو واردة" else "مكالمة صوتية واردة"
-    CallPhase.CONNECTING -> "جارٍ الاتصال..."
+private fun formatCallPhaseLabel(state: CallUiState, strings: ImiStrings): String = when (state.phase) {
+    CallPhase.CREATING, CallPhase.CONNECTING -> strings.webrtcConnecting
+    CallPhase.RINGING_OUTGOING -> strings.webrtcCalling
+    CallPhase.RINGING_INCOMING -> if (state.kind == CallKind.VIDEO) strings.webrtcIncomingVideo else strings.webrtcIncomingAudio
     CallPhase.CONNECTED -> {
         val mins = state.durationSeconds / 60
         val secs = state.durationSeconds % 60
@@ -722,9 +768,9 @@ private fun formatCallPhaseLabel(state: CallUiState): String = when (state.phase
         val rttSuffix = state.rttMs?.let { " • ${it}ms" }.orEmpty()
         "$duration$rttSuffix"
     }
-    CallPhase.RECONNECTING -> "جارٍ إعادة الاتصال..."
-    CallPhase.ENDED -> "انتهت المكالمة"
-    CallPhase.ERROR -> "تعذر الاتصال"
+    CallPhase.RECONNECTING -> strings.webrtcConnecting
+    CallPhase.ENDED -> strings.callsStatusEnded
+    CallPhase.ERROR -> strings.callsStatusFailed
     CallPhase.IDLE -> ""
 }
 
@@ -733,37 +779,34 @@ internal fun FirstCallDisclosureDialog(
     onConfirmContinue: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            modifier = Modifier.testTag("webrtc_first_call_disclosure_dialog"),
-            title = {
-                Text(
-                    text = "ملاحظة قبل المكالمة الأولى",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "تعمل المكالمات الصوتية والمرئية حالياً والتطبيق مفتوح عند الطرفين فقط، وقد تمنع بعض الشبكات المقيدة الاتصال المباشر."
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = onConfirmContinue,
-                    modifier = Modifier.testTag("webrtc_first_call_acknowledge_button")
-                ) {
-                    Text("فهمت، متابعة")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag("webrtc_first_call_cancel_button")
-                ) {
-                    Text("إلغاء")
-                }
+    val strings = LocalAppStrings.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("webrtc_first_call_disclosure_dialog"),
+        title = {
+            Text(
+                text = strings.webrtcFirstCallTitle,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(text = strings.webrtcFirstCallBody)
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmContinue,
+                modifier = Modifier.testTag("webrtc_first_call_acknowledge_button")
+            ) {
+                Text(strings.continueBtn)
             }
-        )
-    }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("webrtc_first_call_cancel_button")
+            ) {
+                Text(strings.cancel)
+            }
+        }
+    )
 }

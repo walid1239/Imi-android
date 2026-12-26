@@ -36,4 +36,126 @@ class PhoneContactsHelperTest {
         assertEquals(-7.58980, parsed.longitude, 0.0001)
         assertEquals("https://maps.google.com/?q=33.57310,-7.58980", parsed.mapsUrl)
     }
+
+    @Test
+    fun phoneSaveKeepsCloudSyncFalseUntilConfirmedAndConsentDefaultsFalse() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val uid = "uid_privacy_sync_1"
+        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
+        assertFalse(PhoneDirectoryPreferences.hasContactsUploadConsent(context, uid))
+
+        PhoneDirectoryPreferences.savePhone(context, uid, "+212611223344")
+        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
+
+        PhoneDirectoryPreferences.markPhoneCloudSynced(context, uid, true)
+        assertTrue(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
+
+        // Saving a local number resets cloudSynced to false until server save completes
+        PhoneDirectoryPreferences.savePhone(context, uid, "+212622334455")
+        assertFalse(PhoneDirectoryPreferences.isPhoneCloudSynced(context, uid))
+
+        PhoneDirectoryPreferences.setContactsUploadConsent(context, uid, true)
+        assertTrue(PhoneDirectoryPreferences.hasContactsUploadConsent(context, uid))
+    }
+
+    @Test
+    fun returningUserWithAuthOrRemoteOrLocalPhoneIsNeverPromptedAgain() {
+        assertTrue(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = false,
+                localPhone = "",
+                firebaseAuthPhone = null,
+                remotePhonePromptCompleted = false,
+                remotePhoneHash = null
+            )
+        )
+        assertFalse(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = true,
+                localPhone = "",
+                firebaseAuthPhone = null,
+                remotePhonePromptCompleted = false,
+                remotePhoneHash = null
+            )
+        )
+        assertFalse(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = false,
+                localPhone = "+212612345678",
+                firebaseAuthPhone = null,
+                remotePhonePromptCompleted = false,
+                remotePhoneHash = null
+            )
+        )
+        assertFalse(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = false,
+                localPhone = "",
+                firebaseAuthPhone = "+212612345678",
+                remotePhonePromptCompleted = false,
+                remotePhoneHash = null
+            )
+        )
+        assertFalse(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = false,
+                localPhone = "",
+                firebaseAuthPhone = null,
+                remotePhonePromptCompleted = true,
+                remotePhoneHash = null
+            )
+        )
+        assertFalse(
+            PhoneDirectoryPreferences.shouldShowOnboardingPrompt(
+                hasLocalPromptCompleted = false,
+                localPhone = "",
+                firebaseAuthPhone = null,
+                remotePhonePromptCompleted = false,
+                remotePhoneHash = PhoneDirectoryPreferences.sha256Hex("+212612345678")
+            )
+        )
+    }
+
+    @Test
+    fun combineWithCountryCodeAvoidsDoublingCountryCode() {
+        assertEquals("+212612345678", PhoneDirectoryPreferences.combineWithCountryCode("0612345678", "+212"))
+        assertEquals("+212612345678", PhoneDirectoryPreferences.combineWithCountryCode("612345678", "+212"))
+        assertEquals("+212612345678", PhoneDirectoryPreferences.combineWithCountryCode("+212 612345678", "+212"))
+        assertEquals("+212612345678", PhoneDirectoryPreferences.combineWithCountryCode("212612345678", "+212"))
+        assertEquals("+33612345678", PhoneDirectoryPreferences.combineWithCountryCode("+33612345678", "+212"))
+    }
+
+    @Test
+    fun bindsPhonePermanentlyToEmailAndLocksEditing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val uid = "uid_bound_email_test"
+        assertFalse(PhoneDirectoryPreferences.isPhoneLocked(context, uid))
+        assertEquals("", PhoneDirectoryPreferences.getBoundEmail(context, uid))
+
+        PhoneDirectoryPreferences.savePhoneWithEmail(
+            context = context,
+            uid = uid,
+            email = "user@example.com",
+            rawPhone = "0612345678"
+        )
+        assertTrue(PhoneDirectoryPreferences.isPhoneLocked(context, uid))
+        assertEquals("+212612345678", PhoneDirectoryPreferences.getPhone(context, uid))
+        assertEquals("user@example.com", PhoneDirectoryPreferences.getBoundEmail(context, uid))
+    }
+
+    @Test
+    fun generatesAccurateCandidateE164NumbersForSearch() {
+        val candidatesLocal = PhoneDirectoryPreferences.generateE164Candidates("0612345678")
+        assertTrue(candidatesLocal.contains("+212612345678"))
+
+        val candidatesInternational = PhoneDirectoryPreferences.generateE164Candidates("+33612345678")
+        assertTrue(candidatesInternational.contains("+33612345678"))
+
+        val candidatesCleanCode = PhoneDirectoryPreferences.generateE164Candidates("212612345678")
+        assertTrue(candidatesCleanCode.contains("+212612345678"))
+
+        assertEquals("+390612345678", PhoneDirectoryPreferences.combineWithCountryCode("0612345678", "+39"))
+        assertEquals("+14155551234", PhoneDirectoryPreferences.combineWithCountryCode("(415) 555-1234", "+1"))
+        assertEquals("+33612345678", PhoneDirectoryPreferences.combineWithCountryCode("06 12 34 56 78", "+33"))
+    }
 }

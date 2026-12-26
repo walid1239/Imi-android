@@ -98,12 +98,8 @@ data class IceCandidatePayload(
     val from: String = "",
     val candidate: String,
     val sdpMid: String,
-    val sdpMLineIndex: Int,
-    val revision: Int = 0
+    val sdpMLineIndex: Int
 )
-
-internal fun isCurrentIceCandidateRevision(candidateRevision: Int, activeRevision: Int): Boolean =
-    candidateRevision > 0 && candidateRevision == activeRevision
 
 data class ConnectionMetrics(
     val rttMs: Long? = null,
@@ -113,6 +109,12 @@ data class ConnectionMetrics(
 ) {
     val selectedCandidateLabel: String?
         get() = localCandidateType ?: remoteCandidateType
+}
+
+enum class AudioRoute {
+    EARPIECE,
+    SPEAKER,
+    BLUETOOTH
 }
 
 data class CallUiState(
@@ -126,6 +128,8 @@ data class CallUiState(
     val isMicMuted: Boolean = false,
     val isCameraEnabled: Boolean = true,
     val isSpeakerOn: Boolean = false,
+    val audioRoute: AudioRoute = AudioRoute.EARPIECE,
+    val isBluetoothAvailable: Boolean = false,
     val isMinimized: Boolean = false,
     val isControlsVisible: Boolean = true,
     val isUsingRelay: Boolean = false,

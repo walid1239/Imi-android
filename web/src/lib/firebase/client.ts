@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
@@ -33,7 +34,14 @@ const app = getApps().length
   : initializeApp(firebaseConfigured ? requiredEnv : buildFallback);
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+const isEmulatorClient = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === 'true';
+const DEFAULT_FIRESTORE_DATABASE_ID = 'ai-studio-android-901f3ddd-f06d-43e7-b39d-9f445c177c8b';
+const clientDatabaseId = isEmulatorClient
+  ? undefined
+  : (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim() || DEFAULT_FIRESTORE_DATABASE_ID);
+export const db = clientDatabaseId && clientDatabaseId !== '(default)'
+  ? getFirestore(app, clientDatabaseId)
+  : getFirestore(app);
 export const storage = getStorage(app);
 // Emulator endpoints are enabled only in explicit local/CI test mode.
 // This flag is public by design and must never be enabled in production builds.
@@ -50,4 +58,16 @@ if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === 'true' && typeof window !== '
   }
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectStorageEmulator(storage, '127.0.0.1', 9199);
+}
+
+const appCheckSiteKey = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY?.trim();
+if (firebaseConfigured && !isEmulatorClient && typeof window !== 'undefined' && appCheckSiteKey) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch {
+    // Ignore duplicate App Check initialization across HMR
+  }
 }

@@ -7,7 +7,6 @@ sealed class SessionCheckResult {
     data object SignedOut : SessionCheckResult()
     data object AnonymousRejected : SessionCheckResult()
     data object EmailVerificationRequired : SessionCheckResult()
-    data object InvalidEmailDomain : SessionCheckResult()
 }
 
 object SessionGuard {
@@ -17,30 +16,41 @@ object SessionGuard {
         else -> SessionCheckResult.Valid(uid)
     }
 
+    fun evaluateProviderSession(
+        uid: String?,
+        isAnonymous: Boolean,
+        email: String?,
+        providerIds: Collection<String>,
+        isEmailVerified: Boolean = true
+    ): SessionCheckResult {
+        val base = evaluate(uid = uid, isAnonymous = isAnonymous)
+        if (base !is SessionCheckResult.Valid) return base
+        val cleanEmail = email.orEmpty().trim()
+        val hasGoogleProvider = providerIds.any { it == "google.com" }
+        val hasFacebookProvider = providerIds.any { it == "facebook.com" }
+        val hasPasswordProvider = providerIds.any { it == "password" }
+        return when {
+            hasGoogleProvider || hasFacebookProvider -> base
+            hasPasswordProvider &&
+                cleanEmail.isNotBlank() &&
+                InputSanitizer.isValidEmail(cleanEmail) &&
+                isEmailVerified -> base
+            else -> SessionCheckResult.EmailVerificationRequired
+        }
+    }
+
     fun evaluate(user: FirebaseUser?): SessionCheckResult {
         if (user == null) return SessionCheckResult.SignedOut
+        val providers = buildList {
+            add(user.providerId)
+            user.providerData.forEach { add(it.providerId) }
+        }
         return evaluateProviderSession(
             uid = user.uid,
             isAnonymous = user.isAnonymous,
-            providerIds = user.providerData.map { it.providerId },
             email = user.email,
-            emailVerified = user.isEmailVerified
+            providerIds = providers,
+            isEmailVerified = user.isEmailVerified
         )
     }
-}
-
-
-// Provider validation is shared by Google and password sessions and covered by unit tests.
-internal fun evaluateProviderSession(
-    uid: String?,
-    isAnonymous: Boolean,
-    providerIds: List<String>,
-    email: String?,
-    emailVerified: Boolean
-): SessionCheckResult {
-    val base = SessionGuard.evaluate(uid, isAnonymous)
-    if (base !is SessionCheckResult.Valid) return base
-    if (!InputSanitizer.isGmailAddress(email.orEmpty())) return SessionCheckResult.InvalidEmailDomain
-    if (providerIds.contains("google.com")) return base
-    return if (emailVerified) base else SessionCheckResult.EmailVerificationRequired
 }

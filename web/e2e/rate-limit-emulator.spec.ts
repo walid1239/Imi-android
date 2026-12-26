@@ -17,7 +17,7 @@ test('Firestore Emulator rate limit is atomic under concurrent authenticated API
   const uid = `imi-rate-${randomUUID().replace(/-/g, '')}`;
   const email = `${uid}@imi.test`;
 
-  await auth.createUser({ uid, email, password });
+  await auth.createUser({ uid, email, password, emailVerified: true });
   const signIn = await fetch(
     `${authEmulator}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
     {

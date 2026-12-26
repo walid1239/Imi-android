@@ -3,6 +3,9 @@ package com.walid.chat.core
 import android.content.Context
 import android.util.Log
 import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessaging
 import com.walid.chat.BuildConfig
@@ -23,10 +26,9 @@ data class FirebaseBootstrapResult(
 object FirebaseBootstrap {
     private const val TAG = "FirebaseBootstrap"
     const val ANONYMOUS_REJECTED_NOTICE =
-        "تم إنهاء الجلسة المجهولة القديمة؛ يرجى تسجيل الدخول بحساب Google أو بريد Gmail."
+        "تم إنهاء الجلسة القديمة؛ يرجى تسجيل الدخول بالبريد الإلكتروني أو Google."
     const val EMAIL_VERIFICATION_REQUIRED_NOTICE =
-        "يرجى تأكيد بريد Gmail أولاً عبر رابط التفعيل المرسل إلى بريدك ثم إعادة تسجيل الدخول."
-    const val INVALID_EMAIL_DOMAIN_NOTICE = "يُسمح فقط بتسجيل الدخول ببريد Gmail أو Google المرتبط ببريد Gmail."
+        "يرجى تأكيد بريدك الإلكتروني أو المتابعة عبر Google."
 
     fun initialize(
         context: Context,
@@ -53,8 +55,13 @@ object FirebaseBootstrap {
                 ?: FirebaseApp.initializeApp(appContext)
 
             if (firebaseApp == null) {
-                FirebaseBootstrapResult(firebaseApp = null, auth = null, setupError = null)
+                FirebaseBootstrapResult(
+                    firebaseApp = null,
+                    auth = null,
+                    setupError = "تعذّر الاتصال، حاول لاحقاً"
+                )
             } else {
+                installAppCheckSafely(firebaseApp, isDebugBuild)
                 val firebaseAuth = FirebaseAuth.getInstance(firebaseApp)
                 FirebaseBootstrapResult(
                     firebaseApp = firebaseApp,
@@ -64,11 +71,25 @@ object FirebaseBootstrap {
             }
         } catch (error: Exception) {
             val message = if (isDebugBuild) {
-                error.localizedMessage ?: "تعذر تهيئة Firebase."
+                error.localizedMessage ?: "تعذر تهيئة الخدمة السحابية."
             } else {
                 "تعذّر الاتصال، حاول لاحقاً"
             }
             FirebaseBootstrapResult(firebaseApp = null, auth = null, setupError = message)
+        }
+    }
+
+    private fun installAppCheckSafely(firebaseApp: FirebaseApp, isDebugBuild: Boolean) {
+        runCatching {
+            val appCheck = FirebaseAppCheck.getInstance(firebaseApp)
+            val factory = if (isDebugBuild) {
+                DebugAppCheckProviderFactory.getInstance()
+            } else {
+                PlayIntegrityAppCheckProviderFactory.getInstance()
+            }
+            appCheck.installAppCheckProviderFactory(factory)
+        }.onFailure { error ->
+            Log.w(TAG, "Skipping Firebase App Check initialization: ${error.message}")
         }
     }
 
@@ -78,7 +99,6 @@ object FirebaseBootstrap {
     ): SessionCheckResult {
         val result = SessionGuard.evaluate(auth.currentUser)
         if (result is SessionCheckResult.AnonymousRejected ||
-            result is SessionCheckResult.InvalidEmailDomain ||
             (signOutUnverified && result is SessionCheckResult.EmailVerificationRequired)
         ) {
             runCatching { auth.signOut() }
@@ -88,22 +108,14 @@ object FirebaseBootstrap {
 
     fun syncPushTokenIfSignedIn(context: Context) {
         val appContext = context.applicationContext ?: context
-        val activeUid = runCatching {
-            val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
-                ?: return
-            (SessionGuard.evaluate(FirebaseAuth.getInstance(app).currentUser) as? SessionCheckResult.Valid)?.uid
-        }.getOrNull() ?: return
         val cachedToken = PushTokenPreferences.getToken(appContext)
         if (!cachedToken.isNullOrBlank()) {
-            val previousUid = PushTokenPreferences.getRegisteredUid(appContext)
-            if (shouldUnregisterPushTokenForAccountSwitch(previousUid, activeUid)) {
-                // The new account cannot delete a token document owned by the previous UID.
-                // Revoke the device token first; the old account's stale document is pruned
-                // by the server when FCM reports UNREGISTERED.
-                revokeTokenBeforeAccountSwitch(appContext, activeUid)
-                return
-            }
-            if (!PushTokenPreferences.isRegisteredFor(appContext, activeUid)) {
+            val app = runCatching {
+                FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            }.getOrNull() ?: return
+            val session = SessionGuard.evaluate(runCatching { FirebaseAuth.getInstance(app).currentUser }.getOrNull())
+            val uid = (session as? SessionCheckResult.Valid)?.uid ?: return
+            if (!PushTokenPreferences.isRegisteredForUid(appContext, uid)) {
                 syncPushTokenToFirestoreIfSignedIn(appContext, cachedToken)
             }
             return
@@ -126,22 +138,6 @@ object FirebaseBootstrap {
                     }
                     Log.w(TAG, "Skipping FCM token sync: ${error.message}")
                 }
-        }
-    }
-
-    private fun revokeTokenBeforeAccountSwitch(context: Context, activeUid: String) {
-        FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { deletion ->
-            val currentUid = runCatching {
-                (SessionGuard.evaluate(FirebaseAuth.getInstance(FirebaseApp.getInstance()).currentUser) as? SessionCheckResult.Valid)?.uid
-            }.getOrNull()
-            if (currentUid != activeUid) return@addOnCompleteListener
-            if (deletion.isSuccessful) {
-                PushTokenPreferences.clearToken(context)
-                syncPushTokenIfSignedIn(context)
-            } else {
-                // Fail closed: do not attach the old token to the new account.
-                Log.w(TAG, "Unable to revoke previous account FCM token during account switch.")
-            }
         }
     }
 
@@ -171,7 +167,7 @@ object FirebaseBootstrap {
                 docRef.set(FcmTokenDocumentContract.buildCreateFields(cleanToken, now))
             }
             task.addOnSuccessListener {
-                PushTokenPreferences.markRegistered(appContext, true, uid)
+                PushTokenPreferences.markRegisteredForUid(appContext, uid, true)
             }.addOnFailureListener { err ->
                 Log.w(TAG, "FCM Firestore token sync failed: ${err.message}")
             }
@@ -206,7 +202,3 @@ internal object FcmTokenDocumentContract {
         mapOf("updatedAt" to serverTimeValue)
 }
 
-
-
-internal fun shouldUnregisterPushTokenForAccountSwitch(registeredUid: String?, activeUid: String): Boolean =
-    !registeredUid.isNullOrBlank() && registeredUid != activeUid

@@ -1,10 +1,8 @@
 import { createHash } from "node:crypto";
-import { directConversationId } from "../conversationLogic";
 
 interface DocumentReferenceLike {
   path: string;
   delete(): Promise<unknown>;
-  collection(name: string): CollectionLike;
 }
 interface DocumentSnapshotLike {
   id: string;
@@ -40,13 +38,17 @@ export interface AccountDeletionBucket {
 }
 
 const RATE_LIMIT_OPERATIONS = [
-  "createStatus", "sendFriendRequest", "createOrGetDirectConversation",
+  "createStatus", "sendFriendRequest", "cancelFriendRequest", "createOrGetDirectConversation",
   "acceptFriendRequest", "rejectFriendRequest", "removeFriend", "blockUser",
-  "unblockUser", "createGroupConversation", "addGroupParticipants",
+  "unblockUser", "createGroupConversation", "addGroupParticipants", "removeGroupParticipant",
+  "notifyConversationMessage", "getTurnCredentials", "matchContacts", "syncUserProfile",
+  "toggleReelLike", "addReelComment", "recordReelView", "reportReel", "deleteReel", "toggleFollowCreator",
   "prepareReel", "submitReel", "reviewReel", "submitTeacherApplication", "reviewTeacherApplication", "deleteMyAccount",
-  "callStart", "callTransition", "callTurnCredentials", "callOffer",
-  "createLiveSession", "changeLiveSessionStatus", "createTeacherVideo", "decideTeacherVideo",
-  "setTeacherContentReaction", "sendAcademyPush", "sendChatPush",
+  "prepareConversationVoice", "submitConversationVoice",
+  "createAcademyLiveSession", "updateAcademyLiveSessionStatus",
+  "publishAcademyVideo", "decideAcademyVideo", "toggleAcademyReaction", "retryMediaCleanup",
+  "upsertAcademyTeacherPage", "academyLiveLifecycle", "deleteAcademyOwnReplay",
+  "prepareAcademyReplayUpload", "confirmAcademyReplayUpload",
 ] as const;
 
 function addStoragePath(paths: Set<string>, value: unknown, uid: string): void {
@@ -76,16 +78,23 @@ async function collectFiles(bucket: AccountDeletionBucket, prefixes: Set<string>
   return [...files.values()];
 }
 
+function isMissingSparkStorageBucketError(error: unknown): boolean {
+  const code = typeof error === "object" && error && "code" in error ? Number((error as { code?: unknown }).code) : 0;
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return code === 404 || msg.includes("no such bucket") || msg.includes("does not exist") || msg.includes("not provisioned");
+}
+
 export async function cleanupAccountData(
   db: AccountDeletionFirestore,
-  bucket: AccountDeletionBucket,
+  bucket: AccountDeletionBucket | null,
   uid: string
 ): Promise<void> {
   if (!/^[A-Za-z0-9_-]{2,128}$/.test(uid)) throw new Error("Invalid account UID.");
 
   const [conversations, callerCalls, calleeCalls, teacherContent, outgoingRequests,
     incomingRequests, reports, reels, statuses, liveSessions, claimsOutbox,
-    friendRefs, blockedRefs, outgoingBlockedRefs, application, teacherProfile, publicProfile] = await Promise.all([
+    replayConsents, recordingAssets,
+    friendRefs, blockedRefs, application, teacherProfile, publicProfile, userDoc] = await Promise.all([
     db.collection("conversations").where("participants", "array-contains", uid).get(),
     db.collection("calls").where("callerUid", "==", uid).get(),
     db.collection("calls").where("calleeUid", "==", uid).get(),
@@ -97,32 +106,15 @@ export async function cleanupAccountData(
     db.collection("statuses").where("ownerUid", "==", uid).get(),
     db.collection("teacherLiveSessions").where("teacherUid", "==", uid).get(),
     db.collection("teacherClaimsOutbox").where("targetUid", "==", uid).get(),
+    db.collection("liveReplayConsents").where("teacherUid", "==", uid).get(),
+    db.collection("liveRecordingAssets").where("teacherUid", "==", uid).get(),
     db.collectionGroup("friends").where("uid", "==", uid).get(),
     db.collectionGroup("blockedUsers").where("uid", "==", uid).get(),
-    db.doc(`users/${uid}`).collection("blockedUsers").get(),
     db.doc(`teacherApplications/${uid}`).get(),
     db.doc(`teacherProfiles/${uid}`).get(),
     db.doc(`publicProfiles/${uid}`).get(),
+    db.doc(`users/${uid}`).get(),
   ]);
-
-  // Blocked direct chats have participants: [] and are absent from the normal
-  // participant query. Reconstruct their deterministic IDs from both directions
-  // of the block relationship so account deletion cannot leave orphaned chats.
-  const blockedPeerUids = new Set<string>();
-  for (const item of outgoingBlockedRefs.docs) {
-    if (/^[A-Za-z0-9_-]{2,128}$/.test(item.id) && item.id !== uid) blockedPeerUids.add(item.id);
-  }
-  for (const item of blockedRefs.docs) {
-    const segments = item.ref.path.split("/");
-    const blockerUid = segments.length === 4 && segments[0] === "users"
-      && segments[2] === "blockedUsers" && segments[3] === uid ? segments[1] : "";
-    if (/^[A-Za-z0-9_-]{2,128}$/.test(blockerUid) && blockerUid !== uid) blockedPeerUids.add(blockerUid);
-  }
-  const blockedDirectRefs = await Promise.all([...blockedPeerUids].map(async peerUid => {
-    const ref = db.doc(`conversations/${directConversationId(uid, peerUid)}`);
-    const snapshot = await ref.get();
-    return snapshot.exists ? ref : null;
-  }));
 
   const storagePrefixes = new Set<string>([
     `users/${uid}/`, `teacher-verification/${uid}/`, `teachers/${uid}/`,
@@ -132,12 +124,6 @@ export async function cleanupAccountData(
   const directConversations: DocumentReferenceLike[] = [];
   const emptyGroups: DocumentReferenceLike[] = [];
   const groupUpdates: Array<{ ref: DocumentReferenceLike; participants: string[]; admins: string[]; ownerUid: string | null }> = [];
-  const retainedGroupUserRefs: DocumentReferenceLike[] = [];
-  for (const ref of blockedDirectRefs) {
-    if (!ref) continue;
-    directConversations.push(ref);
-    storagePrefixes.add(`${ref.path}/`);
-  }
 
   for (const conversation of conversations.docs) {
     const participants = conversation.get("participants");
@@ -154,9 +140,6 @@ export async function cleanupAccountData(
         emptyGroups.push(conversation.ref);
         storagePrefixes.add(`conversations/${id}/`);
       } else {
-        for (const subcollection of ["readReceipts", "deliveryReceipts", "presence", "typing"]) {
-          retainedGroupUserRefs.push(conversation.ref.collection(subcollection).doc(uid));
-        }
         groupUpdates.push({
           ref: conversation.ref,
           participants: remaining,
@@ -180,9 +163,17 @@ export async function cleanupAccountData(
   if (teacherProfile.exists) addStoragePath(exactStoragePaths, teacherProfile.get("photoPath"), uid);
   if (publicProfile.exists) addStoragePath(exactStoragePaths, publicProfile.get("photoPath"), uid);
 
-  // Storage failures abort before Firestore/Auth deletion; retry remains possible.
-  const files = await collectFiles(bucket, storagePrefixes, exactStoragePaths);
-  await Promise.all(files.map(file => file.delete({ ignoreNotFound: true })));
+  // Clean up Storage only when a bucket exists; ignore missing bucket on Firebase Spark.
+  if (bucket) {
+    try {
+      const files = await collectFiles(bucket, storagePrefixes, exactStoragePaths);
+      await Promise.all(files.map(file => file.delete({ ignoreNotFound: true })));
+    } catch (error) {
+      if (!isMissingSparkStorageBucketError(error)) {
+        throw error;
+      }
+    }
+  }
 
   for (let offset = 0; offset < groupUpdates.length; offset += 400) {
     const batch = db.batch();
@@ -202,16 +193,36 @@ export async function cleanupAccountData(
   const requests = [...outgoingRequests.docs, ...incomingRequests.docs];
   const uniqueRefs = (items: Array<{ ref: DocumentReferenceLike }>) =>
     [...new Map(items.map(item => [item.ref.path, item.ref])).values()];
+  const usernameLower = publicProfile.exists ? publicProfile.get("usernameLower") : null;
+  const usernameCleanup = typeof usernameLower === "string" && /^[a-z0-9_]{3,24}$/.test(usernameLower)
+    ? [db.doc(`usernames/${usernameLower}`).delete()]
+    : [];
+  const phoneHash = userDoc.exists ? userDoc.get("phoneHash") : null;
+  const phoneDirectoryCleanup = typeof phoneHash === "string" && /^[a-f0-9]{64}$/.test(phoneHash)
+    ? [db.doc(`phoneDirectory/${phoneHash}`).delete()]
+    : [];
+  const contactDirSnap = await db.doc(`contactDirectory/${uid}`).get();
+  const indexedHmac = contactDirSnap.exists ? contactDirSnap.get("phoneHmac") : null;
+  const hmacSecret = (process.env.CONTACTS_HMAC_SECRET ?? "").trim();
+  const computedHmac = typeof phoneHash === "string" && /^[a-f0-9]{64}$/.test(phoneHash) && hmacSecret
+    ? (await import("node:crypto")).createHmac("sha256", hmacSecret).update(phoneHash).digest("hex")
+    : null;
+  const hmacsToDelete = [...new Set([indexedHmac, computedHmac].filter((v): v is string => typeof v === "string" && /^[a-f0-9]{64}$/.test(v)))];
+  const hmacIndexCleanup = hmacsToDelete.map(h => db.doc(`contactHmacIndex/${h}`).delete());
   await Promise.all([
     deleteRefs(db, uniqueRefs([...requests, ...reports.docs, ...teacherContent.docs, ...reels.docs,
-      ...statuses.docs, ...liveSessions.docs, ...claimsOutbox.docs, ...friendRefs.docs, ...blockedRefs.docs])),
+      ...statuses.docs, ...liveSessions.docs, ...claimsOutbox.docs,
+      ...replayConsents.docs, ...recordingAssets.docs, ...friendRefs.docs, ...blockedRefs.docs])),
     db.recursiveDelete(db.doc(`users/${uid}`)),
     db.doc(`publicProfiles/${uid}`).delete(),
+    db.doc(`contactDirectory/${uid}`).delete(),
     db.doc(`teacherApplications/${uid}`).delete(),
     db.doc(`teacherProfiles/${uid}`).delete(),
+    db.doc(`teacherPages/${uid}`).delete(),
     db.doc(`reportRateLimits/${uid}`).delete(),
-    db.doc(`statusRateLimits/${uid}`).delete(),
-    ...retainedGroupUserRefs.map(ref => ref.delete()),
+    ...usernameCleanup,
+    ...phoneDirectoryCleanup,
+    ...hmacIndexCleanup,
   ]);
 
   const rateLimitRefs = RATE_LIMIT_OPERATIONS.map(operation => {

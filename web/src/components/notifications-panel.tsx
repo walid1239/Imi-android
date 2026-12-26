@@ -61,7 +61,9 @@ export default function NotificationsPanel({ user }: { user: User }) {
       if (!(await isSupported())) throw new Error('خدمة Firebase Messaging غير مدعومة في هذا المتصفح.');
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') throw new Error('لم تمنح إذن الإشعارات. يمكنك تفعيله من إعدادات المتصفح.');
-      const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      const registration = await navigator.serviceWorker.register(
+        '/firebase-messaging-sw.js', { scope: '/imi-messaging/', updateViaCache: 'none' }
+      );
       const messaging = getMessaging(getApp());
       const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
       if (!token) throw new Error('لم يتمكن Firebase من إنشاء رمز إشعارات لهذا الجهاز.');

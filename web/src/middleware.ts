@@ -10,15 +10,15 @@ function buildContentSecurityPolicy(nonce: string): string {
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
-    "form-action 'self' https://accounts.google.com",
-    `script-src 'self' 'nonce-${nonce}' https://www.gstatic.com https://apis.google.com https://accounts.google.com`,
+    "form-action 'self'",
+    `script-src 'self' 'nonce-${nonce}' https://www.gstatic.com`,
     `style-src 'self' 'nonce-${nonce}' https://fonts.googleapis.com`,
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
-    `frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.google.com${emulatorSources}`,
-    `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://www.googleapis.com https://*.firebaseapp.com https://accounts.google.com${emulatorSources}`,
+    `frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com${emulatorSources}`,
+    `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://www.googleapis.com https://*.firebaseapp.com https://api.cloudinary.com${emulatorSources}`,
   ].join('; ');
 }
 
@@ -35,5 +35,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/health/?$|api/v1/health/?$).*)'],
 };

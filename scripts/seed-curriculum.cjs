@@ -28,7 +28,8 @@ async function main(){
  if(data.noLessons!==true||!Array.isArray(data.nodes))throw new Error('Invalid no-lessons seed file.');
  validate(data.nodes);
  if(!getApps().length)initializeApp({projectId});
- const db=getFirestore();let batch=db.batch(),pending=0;
+ const databaseId=emulator?'':'(default)';
+ const db=databaseId?getFirestore(databaseId):getFirestore();let batch=db.batch(),pending=0;
  for(const node of data.nodes){
   const ref=db.collection('curriculumNodes').doc(node.id),existing=await ref.get();
   batch.set(ref,{...node,createdAt:existing.exists&&existing.get('createdAt')?existing.get('createdAt'):FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});

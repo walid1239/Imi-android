@@ -18,17 +18,24 @@ class ImiApiException(
     val statusCode: Int? = null,
     val isUnauthorized: Boolean = false,
     val isServerUnavailable: Boolean = false,
+    val retryAfterMs: Long? = null,
     cause: Throwable? = null
 ) : IOException(message, cause)
 
 /** Bearer-authenticated client for the IMI server API. */
 class ImiApiClient(
-    baseUrl: String = BuildConfig.IMI_API_BASE_URL,
+    baseUrl: String? = null,
     private val httpClient: OkHttpClient = OkHttpClient()
 ) {
-    private val baseUrl = baseUrl.trim().trimEnd('/')
+    private val effectiveBaseUrl = (baseUrl ?: BuildConfig.IMI_API_BASE_URL.ifBlank { DEFAULT_API_BASE_URL })
+        .trim()
+        .trimEnd('/')
 
-    fun isConfigured(): Boolean = baseUrl.isNotBlank()
+    internal val hasExplicitExternalMediaServer: Boolean = !baseUrl.isNullOrBlank()
+
+    private val baseUrl = if (baseUrl == "") "" else effectiveBaseUrl
+
+    fun isConfigured(): Boolean = baseUrl != "" && effectiveBaseUrl.isNotBlank()
 
     suspend fun post(path: String, idToken: String, payloadJson: String): JsonObject =
         withContext(Dispatchers.IO) {
@@ -109,9 +116,76 @@ class ImiApiClient(
         }
     }
 
+    /**
+     * Checks server capabilities via `/api/health`. Fails closed (`false`) if offline,
+     * unconfigured, or if media storage is not explicitly enabled on the backend.
+     */
+    suspend fun fetchReelsUploadAvailable(): Boolean = withContext(Dispatchers.IO) {
+        val cleanBase = baseUrl.trim().trimEnd('/')
+        if (cleanBase.isBlank()) return@withContext false
+        val root = cleanBase.toHttpUrlOrNull() ?: return@withContext false
+        if (!root.isHttps) return@withContext false
+        val url = root.newBuilder().addPathSegments("api/health").build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        runCatching {
+            httpClient.newCall(request).execute().use { response ->
+                if (response.code !in 200..299) return@use false
+                val body = response.body?.string().orEmpty()
+                val json = JsonParser.parseString(body).asJsonObject
+                json.get("reelsUploadAvailable")?.takeIf { !it.isJsonNull }?.asBoolean == true
+            }
+        }.getOrDefault(false)
+    }
+
+    data class BackendHealthInfo(
+        val ok: Boolean,
+        val apiVersion: String?,
+        val minAndroidVersionCode: Int?,
+        val contactsMatchConfigured: Boolean,
+        val reelsUploadAvailable: Boolean,
+        val emailVerificationEnforced: Boolean,
+        val reelsUploadMode: String? = null,
+        val cloudinaryConfigured: Boolean = false
+    )
+
+    suspend fun fetchBackendHealth(): BackendHealthInfo? = withContext(Dispatchers.IO) {
+        val cleanBase = baseUrl.trim().trimEnd('/')
+        if (cleanBase.isBlank()) return@withContext null
+        val root = cleanBase.toHttpUrlOrNull() ?: return@withContext null
+        if (!root.isHttps) return@withContext null
+        val url = root.newBuilder().addPathSegments("api/health").build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        runCatching {
+            httpClient.newCall(request).execute().use { response ->
+                if (response.code !in 200..299) return@use null
+                val json = JsonParser.parseString(response.body?.string().orEmpty()).asJsonObject
+                BackendHealthInfo(
+                    ok = json.get("status")?.takeIf { !it.isJsonNull }?.asString == "ok",
+                    apiVersion = json.get("apiVersion")?.takeIf { !it.isJsonNull }?.asString,
+                    minAndroidVersionCode = json.get("minAndroidVersionCode")?.takeIf { !it.isJsonNull }?.asInt,
+                    contactsMatchConfigured = json.get("contactsMatchConfigured")?.takeIf { !it.isJsonNull }?.asBoolean == true,
+                    reelsUploadAvailable = json.get("reelsUploadAvailable")?.takeIf { !it.isJsonNull }?.asBoolean == true,
+                    emailVerificationEnforced = json.get("emailVerificationEnforced")?.takeIf { !it.isJsonNull }?.asBoolean == true,
+                    reelsUploadMode = json.get("reelsUploadMode")?.takeIf { !it.isJsonNull }?.asString,
+                    cloudinaryConfigured = json.get("cloudinaryConfigured")?.takeIf { !it.isJsonNull }?.asBoolean == true
+                )
+            }
+        }.getOrNull()
+    }
+
     companion object {
+        const val DEFAULT_API_BASE_URL = ""
+        const val EXPECTED_API_VERSION = "2026.12-phase1"
         const val CALLS_BACKEND_SUPPORTED = true
-        const val NOTIFICATIONS_DISPATCH_SUPPORTED = false
+        const val NOTIFICATIONS_DISPATCH_SUPPORTED = true
     }
 }
 
@@ -123,32 +197,58 @@ internal object ImiApiHttp {
      */
     internal val allowedPaths = setOf(
         "/api/v1/status",
-        "/api/v1/notifications/push",
-        "/api/v1/calls/start",
-        "/api/v1/calls/offer",
-        "/api/v1/calls/transition",
-        "/api/v1/calls/turn-credentials",
         "/api/v1/account/delete",
         "/api/v1/friends/requests",
         "/api/v1/friends/requests/accept",
         "/api/v1/friends/requests/reject",
+        "/api/v1/friends/requests/cancel",
         "/api/v1/friends/remove",
         "/api/v1/users/block",
         "/api/v1/users/unblock",
+        "/api/v1/users/profile",
+        "/api/v1/contacts/match",
         "/api/v1/conversations/direct",
         "/api/v1/conversations/groups",
         "/api/v1/conversations/groups/members",
+        "/api/v1/conversations/groups/members/remove",
+        "/api/v1/conversations/notify",
+        "/api/v1/conversations/voice/prepare",
+        "/api/v1/conversations/voice/submit",
+        "/api/v1/calls/create",
+        "/api/v1/calls/respond",
+        "/api/v1/calls/turn-credentials",
+        "/api/v1/reels/prepare",
+        "/api/v1/reels/submit",
+        "/api/v1/reels/like",
+        "/api/v1/reels/comment",
+        "/api/v1/reels/view",
+        "/api/v1/reels/report",
+        "/api/v1/reels/delete",
+        "/api/v1/reels/cancel",
+        "/api/v1/reels/status",
+        "/api/v1/reels/follow",
         "/api/v1/reels/review",
+        "/api/v1/reels/cleanup",
         "/api/v1/teachers/applications",
         "/api/v1/teachers/profile",
         "/api/v1/admin/teachers/review",
-        "/api/v1/admin/curriculum/publish"
+        "/api/v1/admin/curriculum/publish",
+        "/api/v1/academy/live-sessions",
+        "/api/v1/academy/live-sessions/status",
+        "/api/v1/academy/teacher-page",
+        "/api/v1/academy/live-lifecycle",
+        "/api/v1/academy/replays/prepare-upload",
+        "/api/v1/academy/replays/confirm-upload",
+        "/api/v1/academy/replays/delete",
+        "/api/v1/academy/videos",
+        "/api/v1/academy/videos/decision",
+        "/api/v1/academy/reactions"
     )
 
     fun buildRequest(baseUrl: String, path: String, idToken: String, payloadJson: String): Request {
-        require(idToken.isNotBlank()) { "جلسة Firebase غير صالحة؛ أعد تسجيل الدخول." }
+        require(idToken.isNotBlank()) { "الجلسة السحابية غير صالحة؛ أعد تسجيل الدخول." }
         require(path in allowedPaths) {
-            "مسار API غير مسموح لهذا العميل."
+            "الخدمة المطلوبة غير متاحة لهذا العميل."
         }
         val cleanBase = baseUrl.trim().trimEnd('/')
         if (cleanBase.isBlank()) {
@@ -187,16 +287,30 @@ internal object ImiApiHttp {
             )
         }
         if (statusCode !in 200..299 || !(json.get("ok")?.asBoolean == true)) {
-            val serverMessage = json.get("error")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+            val errorEl = json.get("error")?.takeIf { !it.isJsonNull }
+            val serverMessage = when {
+                errorEl == null -> ""
+                errorEl.isJsonPrimitive -> errorEl.asString.trim()
+                errorEl.isJsonObject -> errorEl.asJsonObject
+                    .get("message")
+                    ?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+                    ?.asString
+                    ?.trim()
+                    .orEmpty()
+                else -> ""
+            }
             val message = when {
                 Regex("[\\u0600-\\u06FF]").containsMatchIn(serverMessage) -> serverMessage
+                statusCode == 400 -> "البيانات المدخلة غير صالحة."
                 statusCode == 401 -> "انتهت جلسة الدخول؛ أعد تسجيل الدخول ثم حاول مجدداً."
                 statusCode == 403 -> "ليست لديك صلاحية لتنفيذ هذا الإجراء."
                 statusCode == 404 -> "الخادم غير متاح أو الخدمة المطلوبة غير موجودة."
                 statusCode == 409 -> "تعذر إتمام الطلب بسبب تعارض في البيانات."
+                statusCode == 412 -> "الخدمة السحابية غير مهيأة بعد على الخادم."
                 statusCode == 413 -> "حجم الطلب أكبر من الحد المسموح."
                 statusCode == 429 -> "أرسلت طلبات كثيرة؛ انتظر قليلاً ثم حاول."
                 statusCode >= 500 -> "الخادم غير متاح حالياً بسبب مشكلة مؤقتة؛ حاول لاحقاً."
+                serverMessage.isNotBlank() -> serverMessage
                 else -> "رفض خادم IMI الطلب (HTTP $statusCode)."
             }
             throw ImiApiException(

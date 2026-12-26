@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build",
+    "build": "NODE_ENV=production next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -14,12 +14,10 @@
     "e2e": "playwright test",
     "prebuild": "node scripts/check-env.mjs",
     "test:env": "node --test scripts/check-env.test.mjs",
-    "test:admin-app": "node scripts/admin-app.test.mjs",
-    "test:academy": "node --test scripts/academy-*.test.mjs",
-    "test:calls": "node --test scripts/calls-core.test.mjs",
-    "test:vercel-ignore": "node --test scripts/vercel-ignore.test.mjs",
-    "test:request-security": "node --test scripts/request-security-core.test.mjs",
-    "test:academy-contract-docs": "node --test scripts/academy-contract-docs.test.mjs"
+    "test:theme": "node --test scripts/theme.test.mjs",
+    "test:e2ee": "node --test scripts/e2ee.test.mjs",
+    "test:reels": "node --test scripts/reels-upload.test.mjs",
+    "test:session": "node --test scripts/session-policy.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.0",
@@ -27,7 +25,7 @@
     "next": "^15.5.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "firebase-admin": "^13.10.0",
+    "firebase-admin": "^14.7.0",
     "google-auth-library": "^10.9.1"
   },
   "devDependencies": {
@@ -43,8 +41,6 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.5",
-    "postcss": "^8.5.23",
-    "cross-spawn": "7.1.0",
-    "websocket-driver": "0.8.3"
+    "postcss": "^8.5.23"
   }
 }

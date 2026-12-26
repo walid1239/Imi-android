@@ -12,8 +12,7 @@ const required = [
   'GCP_PROJECT_NUMBER',
   'GCP_WORKLOAD_IDENTITY_POOL_ID',
   'GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID',
-  'FIREBASE_SERVICE_ACCOUNT_EMAIL',
-  'IP_HASH_SECRET'
+  'FIREBASE_SERVICE_ACCOUNT_EMAIL'
 ];
 for (const key of required) if (!process.env[key]) errors.push('متغير مفقود: ' + key);
 const forbidden = [
@@ -22,15 +21,16 @@ const forbidden = [
   'FIREBASE_AUTH_EMULATOR_HOST',
   'FIRESTORE_EMULATOR_HOST',
   'IMI_ADMIN_HEALTH',
-  'IMI_ACCOUNT_DELETION_ENABLED',
   'FIREBASE_SERVICE_ACCOUNT_JSON'
 ];
 for (const key of forbidden) if (process.env[key]) errors.push('متغير ممنوع في الاستضافة: ' + key);
-if (process.env.IP_HASH_SECRET && Buffer.byteLength(process.env.IP_HASH_SECRET, 'utf8') < 32) errors.push('IP_HASH_SECRET يجب أن يحتوي على 32 بايت على الأقل');
+if (process.env.IMI_ACCOUNT_DELETION_ENABLED === 'true') {
+  errors.push('متغير ممنوع في الاستضافة قبل اكتمال التحقق: IMI_ACCOUNT_DELETION_ENABLED=true');
+}
 if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PROJECT_ID !== 'imi-indroid') errors.push('FIREBASE_PROJECT_ID يجب أن يكون imi-indroid');
 if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== 'imi-indroid') errors.push('NEXT_PUBLIC_FIREBASE_PROJECT_ID يجب أن يكون imi-indroid');
 if (process.env.GCP_PROJECT_NUMBER && !/^\d{6,20}$/.test(process.env.GCP_PROJECT_NUMBER)) errors.push('GCP_PROJECT_NUMBER غير صالح');
 if (process.env.GCP_WORKLOAD_IDENTITY_POOL_ID && !/^[a-z][a-z0-9-]{2,31}$/.test(process.env.GCP_WORKLOAD_IDENTITY_POOL_ID)) errors.push('GCP_WORKLOAD_IDENTITY_POOL_ID غير صالح');
 if (process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID && !/^[a-z][a-z0-9-]{2,31}$/.test(process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)) errors.push('GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID غير صالح');
-if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && !/^(?:imi-api-runtime|firebase-adminsdk-[a-z0-9-]+)@imi-indroid\.iam\.gserviceaccount\.com$/.test(process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL)) errors.push('FIREBASE_SERVICE_ACCOUNT_EMAIL يجب أن يخص مشروع imi-indroid');
+if (process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL && !/^firebase-adminsdk-[a-z0-9-]+@imi-indroid\.iam\.gserviceaccount\.com$/.test(process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL)) errors.push('FIREBASE_SERVICE_ACCOUNT_EMAIL يجب أن يخص مشروع imi-indroid');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }

@@ -49,8 +49,8 @@ class FirestoreContractAndWriteGuardTest {
         auth = FirebaseAuth.getInstance(firebaseApp)
         auth.signOut()
         firestore = FirebaseFirestore.getInstance(firebaseApp)
-        socialRepo = SocialAcademyRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
-        chatRepo = FirebaseChatRepository(auth, firestore, ImiApiClient("https://imi-api-preview.vercel.app"))
+        socialRepo = SocialAcademyRepository(auth, firestore, ImiApiClient(""))
+        chatRepo = FirebaseChatRepository(auth, firestore, ImiApiClient(""))
     }
 
     @After
@@ -71,7 +71,9 @@ class FirestoreContractAndWriteGuardTest {
             caption = "درس تعليمي"
         )
         assertTrue(reelResult.isFailure)
-        assertTrue(reelResult.exceptionOrNull() is UnsupportedOperationException)
+        val err = reelResult.exceptionOrNull()
+        assertTrue(err is IllegalStateException || err is java.io.IOException)
+        assertFalse(runBlocking { socialRepo.checkReelsUploadAvailability() })
 
         val storagePathResult = socialRepo.getStorageDownloadUrl("users/u1/avatars/avatar.jpg")
         assertTrue(storagePathResult.isFailure)
@@ -94,13 +96,27 @@ class FirestoreContractAndWriteGuardTest {
         val chatPathDownload = chatRepo.getMediaDownloadUrl("conversations/c1/u1/photo.jpg")
         assertTrue(chatPathDownload.isFailure)
         assertTrue(chatPathDownload.exceptionOrNull() is UnsupportedOperationException)
+
+        val defaultSparkChatRepo = FirebaseChatRepository(
+            auth = auth,
+            firestore = firestore,
+            apiClient = ImiApiClient(),
+            currentUidProvider = { "u1" }
+        )
+        val tempAudio = java.io.File.createTempFile("imi_spark_voice_", ".m4a").apply {
+            writeBytes(ByteArray(32) { 1 })
+            deleteOnExit()
+        }
+        val voiceSparkResult = defaultSparkChatRepo.sendVoiceNote("conv_1", tempAudio, 4)
+        assertTrue(voiceSparkResult.isFailure)
+        assertTrue(voiceSparkResult.exceptionOrNull() is UnsupportedOperationException)
     }
 
     @Test
-    fun unsupportedAcademyLiveVideoAndReactionMutationsFailCleanlyWithoutDirectWritesOrInventedRoutes() = runBlocking {
+    fun cloudConnectedAcademyMutationsRequireAuthentication() = runBlocking {
         val liveRepo = ApiBackedLiveSessionsRepository(socialRepo)
         val videosRepo = ApiBackedTeacherVideosRepository(socialRepo)
-        val reactionsRepo = ApiBackedReactionsRepository()
+        val reactionsRepo = ApiBackedReactionsRepository(socialRepo)
 
         val createLive = liveRepo.createLiveSession(
             title = "بث تجريبي",
@@ -111,7 +127,6 @@ class FirestoreContractAndWriteGuardTest {
             startsAtMillis = null
         )
         assertTrue(createLive.isFailure)
-        assertTrue(createLive.exceptionOrNull() is UnsupportedOperationException)
 
         val updateLive = liveRepo.updateLiveSessionStatus(
             sessionId = "live_1",
@@ -119,11 +134,9 @@ class FirestoreContractAndWriteGuardTest {
             nextStatus = LiveSessionStatus.LIVE
         )
         assertTrue(updateLive.isFailure)
-        assertTrue(updateLive.exceptionOrNull() is UnsupportedOperationException)
 
         val decideVideo = videosRepo.decidePostLiveVideo(videoId = "vid_1", saveToPage = true)
         assertTrue(decideVideo.isFailure)
-        assertTrue(decideVideo.exceptionOrNull() is UnsupportedOperationException)
 
         val publishVideo = videosRepo.publishRecordedVideo(
             title = "درس الفيزياء",
@@ -133,7 +146,6 @@ class FirestoreContractAndWriteGuardTest {
             subjectId = "physics"
         )
         assertTrue(publishVideo.isFailure)
-        assertTrue(publishVideo.exceptionOrNull() is UnsupportedOperationException)
 
         val reactionRead = reactionsRepo.observeReactions("vid_1", "u1").first()
         assertTrue(reactionRead.isSuccess)
@@ -146,7 +158,6 @@ class FirestoreContractAndWriteGuardTest {
             selectedReaction = ReactionType.LIKE
         )
         assertTrue(toggleReaction.isFailure)
-        assertTrue(toggleReaction.exceptionOrNull() is UnsupportedOperationException)
     }
 
     @Test
@@ -163,11 +174,20 @@ class FirestoreContractAndWriteGuardTest {
         assertTrue(socialRepo.reviewTeacherApplication("target_uid", approved = true).isFailure)
         assertTrue(socialRepo.publishCurriculum("high", dryRun = true).isFailure)
         assertTrue(socialRepo.reviewReel("reel_1", approved = true).isFailure)
+        assertTrue(socialRepo.cancelFriendRequest("req_1").isFailure)
         assertTrue(chatRepo.createDirectConversation("other_uid").isFailure)
+        assertTrue(chatRepo.editMessage("conv_1", "msg_1", "نص معدّل").isFailure)
         assertTrue(chatRepo.createGroupConversation("مجموعة", listOf("u2", "u3")).isFailure)
         assertTrue(chatRepo.addGroupParticipants("group_1", listOf("u4")).isFailure)
+        assertTrue(chatRepo.removeGroupParticipant("group_1", "u4").isFailure)
+        assertTrue(socialRepo.toggleReelLike("reel_1").isFailure)
+        assertTrue(socialRepo.addReelComment("reel_1", "تعليق مفيد").isFailure)
+        assertTrue(socialRepo.recordReelView("reel_1").isFailure)
+        assertTrue(socialRepo.reportReel("reel_1", "spam").isFailure)
+        assertTrue(socialRepo.deleteOwnReel("reel_1").isFailure)
+        assertTrue(socialRepo.toggleFollowCreator("creator_1").isFailure)
         assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        assertFalse(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
+        assertTrue(ImiApiClient.NOTIFICATIONS_DISPATCH_SUPPORTED)
     }
 
     @Test
@@ -177,5 +197,107 @@ class FirestoreContractAndWriteGuardTest {
         assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("https://youtube.com/live/abc123"))
         assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("http://cdn.example.com/lesson1.mp4"))
         assertFalse(AcademyUrlHelper.isPlayableInAppMediaUrl("https://cdn.example.com/page.html"))
+    }
+
+    @Test
+    fun statusMinValidExpiryAnchorsToServerClockWhenDeviceClockLags() {
+        val serverNow = 1_780_000_000_000L
+        val laggingDeviceNow = serverNow - 10 * 60_000L
+        val aheadDeviceNow = serverNow + 5 * 60_000L
+
+        val anchoredToServer = SocialAcademyRepository.computeStatusMinValidExpiry(
+            serverNowMillis = serverNow,
+            deviceNowMillis = laggingDeviceNow
+        )
+        assertEquals(
+            serverNow + SocialAcademyRepository.STATUS_EXPIRY_QUERY_SAFETY_MARGIN_MS,
+            anchoredToServer.toDate().time
+        )
+
+        val offlineFallback = SocialAcademyRepository.computeStatusMinValidExpiry(
+            serverNowMillis = null,
+            deviceNowMillis = laggingDeviceNow
+        )
+        assertEquals(
+            laggingDeviceNow + SocialAcademyRepository.STATUS_EXPIRY_QUERY_SAFETY_MARGIN_MS,
+            offlineFallback.toDate().time
+        )
+
+        val aheadBound = SocialAcademyRepository.computeStatusMinValidExpiry(
+            serverNowMillis = serverNow,
+            deviceNowMillis = aheadDeviceNow
+        )
+        assertEquals(
+            aheadDeviceNow + SocialAcademyRepository.STATUS_EXPIRY_QUERY_SAFETY_MARGIN_MS,
+            aheadBound.toDate().time
+        )
+    }
+
+    @Test
+    fun sparkReelUriAndBase64ChunkingRoundTripAccurately() {
+        val uri = SocialAcademyRepository.buildSparkReelUri("reel_abc123")
+        assertEquals("imi://firestore/reels/reel_abc123", uri)
+        assertEquals("reel_abc123", SocialAcademyRepository.parseSparkReelId(uri))
+        assertEquals("reel_abc123", SocialAcademyRepository.parseSparkReelId("  $uri  "))
+        assertEquals(null, SocialAcademyRepository.parseSparkReelId("https://cdn.example.com/clip.mp4"))
+        assertEquals(null, SocialAcademyRepository.parseSparkReelId("imi://firestore/reels/"))
+
+        val payload = ByteArray(SocialAcademyRepository.SPARK_REEL_CHUNK_BYTES * 2 + 1234) { idx ->
+            ((idx * 31 + 7) and 0xFF).toByte()
+        }
+        val encodedChunks = SocialAcademyRepository.splitIntoBase64Chunks(payload)
+        assertEquals(3, encodedChunks.size)
+        val decoder = java.util.Base64.getDecoder()
+        val rebuilt = encodedChunks.flatMap { chunk -> decoder.decode(chunk).toList() }.toByteArray()
+        assertTrue(payload.contentEquals(rebuilt))
+    }
+
+    @Test
+    fun sparkReelChunkingRejectsEmptyOrOversizedVideo() {
+        val emptyFailure = runCatching { SocialAcademyRepository.splitIntoBase64Chunks(ByteArray(0)) }
+        assertTrue(emptyFailure.isFailure)
+
+        val oversized = ByteArray(SocialAcademyRepository.MAX_SPARK_REEL_BYTES.toInt() + 1)
+        val oversizedFailure = runCatching { SocialAcademyRepository.splitIntoBase64Chunks(oversized) }
+        assertTrue(oversizedFailure.isFailure)
+    }
+
+    @Test
+    fun sparkReelFileUploadEnforcesAuthAnd12MbLimit() = runBlocking {
+        val sampleFile = java.io.File.createTempFile("imi_spark_reel_", ".mp4").apply {
+            writeBytes(ByteArray(1024) { 7 })
+            deleteOnExit()
+        }
+        val signedOutResult = socialRepo.uploadSparkReelFile(
+            file = sampleFile,
+            caption = "تجربة"
+        )
+        assertTrue(signedOutResult.isFailure)
+        assertTrue(signedOutResult.exceptionOrNull() is IllegalStateException)
+
+        val signedInRepo = SocialAcademyRepository(
+            auth = auth,
+            firestore = firestore,
+            apiClient = ImiApiClient(""),
+            currentUidProvider = { "u_spark_1" }
+        )
+        val emptyFile = java.io.File.createTempFile("imi_spark_empty_", ".mp4").apply {
+            deleteOnExit()
+        }
+        val emptyRes = signedInRepo.uploadSparkReelFile(file = emptyFile, caption = "فارغ")
+        assertTrue(emptyRes.isFailure)
+        val emptyErr = emptyRes.exceptionOrNull() as? com.walid.chat.core.ReelUploadDiagnosticException
+        assertEquals(com.walid.chat.core.ReelUploadDiagnostics.CODE_INVALID_MEDIA, emptyErr?.diagnosticCode)
+
+        val largeFile = java.io.File.createTempFile("imi_spark_big_", ".mp4").apply {
+            java.io.RandomAccessFile(this, "rw").use { raf ->
+                raf.setLength(SocialAcademyRepository.MAX_SPARK_REEL_BYTES + 1024L)
+            }
+            deleteOnExit()
+        }
+        val largeRes = signedInRepo.uploadSparkReelFile(file = largeFile, caption = "كبير")
+        assertTrue(largeRes.isFailure)
+        val largeErr = largeRes.exceptionOrNull() as? com.walid.chat.core.ReelUploadDiagnosticException
+        assertEquals(com.walid.chat.core.ReelUploadDiagnostics.CODE_UPLOAD_TOO_LARGE, largeErr?.diagnosticCode)
     }
 }

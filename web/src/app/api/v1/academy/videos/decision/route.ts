@@ -1,8 +1,8 @@
-import { handleAcademyPost } from "@/lib/server/academy-api";
+import { handleImiPost } from "@/lib/server/imi-api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
-  return handleAcademyPost(request, "decideTeacherVideo");
+  return handleImiPost(request, "decideAcademyVideo");
 }

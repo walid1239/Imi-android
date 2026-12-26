@@ -38,12 +38,17 @@ test('CSP nonce matches inline scripts and styles while allowing the Google SDK 
   expect(inlineScriptNonces.every(value => value === nonce)).toBe(true);
   expect(styleNonces.length).toBeGreaterThan(0);
   expect(styleNonces.every(value => value === nonce)).toBe(true);
-  expect(externalScriptsWithoutNonce.every(script => new URL(script.src).origin === 'https://apis.google.com')).toBe(true);
-  expect(policy).toContain('https://apis.google.com');
+  expect(
+    externalScriptsWithoutNonce.every(
+      script => new URL(script.src).origin === 'https://apis.google.com',
+    ),
+  ).toBe(true);
+  expect(policy).not.toContain('https://apis.google.com');
+  expect(policy).not.toContain('https://accounts.google.com');
   expect(browserErrors.filter(error => error.includes('Refused to execute inline script'))).toEqual([]);
   expect(policy).toContain("frame-src 'self'");
   expect(policy).toContain('https://*.firebaseapp.com');
-  expect(policy).toContain('https://accounts.google.com');
+  expect(policy).toContain('https://www.youtube-nocookie.com');
   expect(policy).toContain('connect-src');
   expect(policy).toMatch(/'nonce-[^']+'/);
   expect(policy).not.toContain("'unsafe-eval'");

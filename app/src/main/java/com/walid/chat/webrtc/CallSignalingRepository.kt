@@ -1,7 +1,6 @@
 package com.walid.chat.webrtc
 
 import android.content.Context
-import com.google.gson.JsonObject
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
@@ -32,7 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Schema:
  * - `calls/{callId}`: callerUid, calleeUid, type (audio|video),
- *   status (ringing|accepted|ended|declined|missed|failed), kind (audio|video), offer, answer, createdAt
+ *   state (ringing|connecting|connected|ended|declined|missed|failed), offer, answer, createdAt
  * - `calls/{callId}/candidates/{candidateId}`: from, candidate, sdpMid, sdpMLineIndex
  */
 class CallSignalingRepository(
@@ -61,99 +60,177 @@ class CallSignalingRepository(
         currentUid() ?: throw IllegalStateException("يجب تسجيل الدخول بحساب فعلي لإجراء المكالمات.")
 
     override suspend fun getIceServers(): IceFetchResult {
-        val fallback = IceFetchResult(
+        val client = apiClient?.takeIf { it.isConfigured() }
+        if (client != null && auth?.currentUser != null) {
+            val remoteResult = try {
+                val data = client.postWithTokenRefresh(
+                    path = "/api/v1/calls/turn-credentials",
+                    payloadJson = "{}",
+                    fetchToken = { force ->
+                        auth?.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(force)?.await()?.token
+                    }
+                )
+                val serversJson = data.getAsJsonArray("iceServers")
+                val parsed = mutableListOf<IceServerConfig>()
+                var hasValidRelay = false
+                serversJson?.forEach { elem ->
+                    val obj = elem.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+                    val urlsElem = obj.get("urls")
+                    val rawUrls = when {
+                        urlsElem == null || urlsElem.isJsonNull -> emptyList()
+                        urlsElem.isJsonArray -> urlsElem.asJsonArray
+                            .mapNotNull { it.takeIf { u -> u.isJsonPrimitive }?.asString?.trim() }
+                        urlsElem.isJsonPrimitive -> listOf(urlsElem.asString.trim())
+                        else -> emptyList()
+                    }
+                    val urls = rawUrls.filter { WebRtcSecurityValidator.isAllowedIceUrl(it) }
+                    if (urls.isNotEmpty()) {
+                        val user = obj.get("username")?.takeIf { !it.isJsonNull }?.asString?.trim()?.takeIf { it.isNotEmpty() }
+                        val cred = obj.get("credential")?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotEmpty() }
+                        val containsTurn = urls.any {
+                            it.startsWith("turn:", ignoreCase = true) || it.startsWith("turns:", ignoreCase = true)
+                        }
+                        if (containsTurn && user != null && cred != null) {
+                            hasValidRelay = true
+                        }
+                        parsed += IceServerConfig(urls = urls, username = user, credential = cred)
+                    }
+                }
+                val serverReportedRelay = data.get("turnAvailable")?.takeIf { !it.isJsonNull }?.asBoolean == true ||
+                    data.get("relayConfigured")?.takeIf { !it.isJsonNull }?.asBoolean == true
+                if (parsed.isNotEmpty()) {
+                    IceFetchResult(
+                        iceServers = parsed,
+                        turnAvailable = serverReportedRelay && hasValidRelay,
+                        warningMessage = null
+                    )
+                } else {
+                    null
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (remoteResult != null) return remoteResult
+        }
+        return IceFetchResult(
             iceServers = WebRtcSecurityValidator.DEFAULT_PUBLIC_STUN,
             turnAvailable = false,
-            warningMessage = "خادم TURN غير مضبوط؛ قد لا تعمل المكالمة عبر بعض الشبكات."
+            warningMessage = null
         )
-        return try {
-            val data = unwrapCallApiData(postCallApi("/api/v1/calls/turn-credentials", JsonObject()))
-            val rawServers = data.getAsJsonArray("iceServers") ?: return fallback
-            val parsed = rawServers.mapNotNull { item ->
-                if (!item.isJsonObject) return@mapNotNull null
-                val server = item.asJsonObject
-                val rawUrls = server.get("urls")
-                val urls = when {
-                    rawUrls == null || rawUrls.isJsonNull -> emptyList()
-                    rawUrls.isJsonArray -> rawUrls.asJsonArray.mapNotNull { value ->
-                        value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-                    }
-                    rawUrls.isJsonPrimitive && rawUrls.asJsonPrimitive.isString -> listOf(rawUrls.asString)
-                    else -> emptyList()
-                }.filter { WebRtcSecurityValidator.isAllowedIceUrl(it) }
-                if (urls.isEmpty()) return@mapNotNull null
-                IceServerConfig(
-                    urls = urls,
-                    username = server.get("username")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString,
-                    credential = server.get("credential")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-                )
-            }
-            val turnAvailable = data.get("turnAvailable")?.takeIf { it.isJsonPrimitive }?.asBoolean == true &&
-                parsed.any { config -> config.urls.any { it.startsWith("turn:", true) || it.startsWith("turns:", true) } &&
-                    !config.username.isNullOrBlank() && !config.credential.isNullOrBlank() }
-            if (parsed.isEmpty()) fallback else IceFetchResult(
-                iceServers = parsed,
-                turnAvailable = turnAvailable,
-                warningMessage = if (turnAvailable) null else "خادم TURN غير متاح؛ قد لا تعمل المكالمة عبر بعض الشبكات."
-            )
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            fallback
-        }
     }
 
-    override suspend fun createCall(calleeUid: String, type: CallKind): Result<String> = runCatching {
+    override suspend fun createCall(calleeUid: String, type: CallKind): Result<String> = try {
         requireDb()
         val uid = requireUid()
         if (!isOnlineProvider()) {
             throw IllegalStateException("تعذر الاتصال: لا يوجد اتصال بالإنترنت.")
         }
         require(calleeUid.isNotBlank() && calleeUid != uid) { "معرّف الطرف الآخر غير صالح." }
-        val conversationId = DirectConversationId.forUsers(uid, calleeUid)
-        val payload = JsonObject().apply {
-            addProperty("conversationId", conversationId)
-            addProperty("calleeUid", calleeUid)
-            addProperty("kind", type.wireValue)
-        }
-        val response = unwrapCallApiData(postCallApi("/api/v1/calls/start", payload))
-        response.get("callId")?.takeIf { it.isJsonPrimitive }?.asString
-            ?.takeIf { it.isNotBlank() }
+        val client = apiClient?.takeIf { it.isConfigured() }
+            ?: throw IllegalStateException("خدمة خادم IMI غير متوفرة لإنشاء المكالمة.")
+        val payload = org.json.JSONObject().apply {
+            put("calleeUid", calleeUid)
+            put("kind", if (type == CallKind.VIDEO) "video" else "audio")
+        }.toString()
+        val data = client.postWithTokenRefresh(
+            path = "/api/v1/calls/create",
+            payloadJson = payload,
+            fetchToken = { force ->
+                auth?.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(force)?.await()?.token
+            }
+        )
+        val callId = data.get("callId")?.asString
             ?: throw IllegalStateException("لم يُرجع الخادم معرّف المكالمة.")
+        participantsByCallId[callId] = Pair(uid, calleeUid)
+        Result.success(callId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
     }
 
     override suspend fun transitionState(
         callId: String,
         fromState: CallSignalingState?,
         toState: CallSignalingState
-    ): Result<CallSignalingState> = runCatching {
+    ): Result<CallSignalingState> = try {
         requireDb()
         requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
-        if (fromState == toState) return@runCatching toState
-        CallStateMachine.transition(fromState, toState)
-        require(fromState != null) { "حالة المكالمة السابقة غير معروفة." }
-        val payload = JsonObject().apply {
-            addProperty("callId", callId)
-            addProperty("fromState", fromState.wireValue)
-            addProperty("toState", toState.wireValue)
+        if (fromState == toState) {
+            Result.success(toState)
+        } else {
+            CallStateMachine.transition(fromState, toState)
+            val client = apiClient?.takeIf { it.isConfigured() }
+                ?: throw IllegalStateException("خدمة خادم IMI غير متوفرة لتحديث حالة المكالمة.")
+            val decision = when (toState) {
+                CallSignalingState.DECLINED -> "declined"
+                CallSignalingState.CONNECTING -> "accepted"
+                CallSignalingState.ENDED, CallSignalingState.FAILED, CallSignalingState.MISSED -> "ended"
+                else -> null
+            }
+            if (decision != null) {
+                val payload = org.json.JSONObject().apply {
+                    put("callId", callId)
+                    put("decision", decision)
+                }.toString()
+                try {
+                    client.postWithTokenRefresh(
+                        path = "/api/v1/calls/respond",
+                        payloadJson = payload,
+                        fetchToken = { force ->
+                            auth?.currentUser?.takeIf { !it.isAnonymous }?.getIdToken(force)?.await()?.token
+                        }
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (err: Throwable) {
+                    if (toState == CallSignalingState.CONNECTING || toState == CallSignalingState.DECLINED) {
+                        throw err
+                    }
+                    handleFirestoreError(err, OperationType.UPDATE, "calls/$callId/respond")
+                }
+            }
+            Result.success(toState)
         }
-        postCallApi("/api/v1/calls/transition", payload)
-        toState
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
     }
 
-    override suspend fun submitOffer(callId: String, sdp: String, revision: Int): Result<Unit> = runCatching {
+    override suspend fun submitOffer(callId: String, sdp: String, revision: Int): Result<Unit> = try {
+        val db = requireDb()
         requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
-        require(revision > 0) { "نسخة عرض الاتصال غير صالحة." }
         require(WebRtcSecurityValidator.isValidSdp(sdp)) { "SDP غير صالح." }
-        val payload = JsonObject().apply {
-            addProperty("callId", callId)
-            addProperty("sdp", sdp)
-            addProperty("revision", revision)
+        val offerPayload = mapOf(
+            "type" to "offer",
+            "sdp" to sdp
+        )
+        withTimeout(WRITE_TIMEOUT_MS) {
+            val ref = db.collection("calls").document(callId)
+            if (revision <= 1) {
+                ref.update("offer", offerPayload).await()
+            } else {
+                val targetRevision = revision - 1
+                ref.update(
+                    mapOf(
+                        "offer" to offerPayload,
+                        "offerRevision" to targetRevision,
+                        "iceRestartCount" to targetRevision
+                    )
+                ).await()
+            }
         }
-        unwrapCallApiData(postCallApi("/api/v1/calls/offer", payload))
-        Unit
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (err: Throwable) {
+        handleFirestoreError(err, OperationType.UPDATE, "calls/$callId")
+        Result.failure(err)
     }
 
     override suspend fun submitAnswer(
@@ -161,11 +238,10 @@ class CallSignalingRepository(
         sdp: String,
         revision: Int,
         alsoMarkConnecting: Boolean
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = try {
         val db = requireDb()
         requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
-        require(revision > 0) { "نسخة إجابة الاتصال غير صالحة." }
         require(WebRtcSecurityValidator.isValidSdp(sdp)) { "SDP غير صالح." }
         val updates = mapOf<String, Any>(
             "answer" to mapOf(
@@ -180,19 +256,21 @@ class CallSignalingRepository(
                 .update(updates)
                 .await()
         }
-        Unit
-    }.onFailure { err ->
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (err: Throwable) {
         handleFirestoreError(err, OperationType.UPDATE, "calls/$callId")
+        Result.failure(err)
     }
 
     override suspend fun addIceCandidate(
         callId: String,
         payload: IceCandidatePayload
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = try {
         val db = requireDb()
         val uid = requireUid()
         require(callId.isNotBlank()) { "معرّف المكالمة غير صالح." }
-        require(payload.revision > 0) { "نسخة مرشح ICE غير صالحة." }
         require(
             WebRtcSecurityValidator.isValidIceCandidate(
                 candidate = payload.candidate,
@@ -202,7 +280,12 @@ class CallSignalingRepository(
         ) { "مرشح ICE غير صالح." }
 
         val participants = resolveCallParticipants(db, callId)
-        val subcollection = if (participants?.first == uid) "callerCandidates" else "calleeCandidates"
+            ?: throw IllegalStateException("تعذر تحديد أطراف المكالمة لإرسال مرشح ICE.")
+        val subcollection = when (uid) {
+            participants.first -> "callerCandidates"
+            participants.second -> "calleeCandidates"
+            else -> throw IllegalStateException("المستخدم الحالي ليس طرفاً في هذه المكالمة.")
+        }
         withTimeout(WRITE_TIMEOUT_MS) {
             db.collection("calls")
                 .document(callId)
@@ -211,15 +294,33 @@ class CallSignalingRepository(
                     mapOf(
                         "candidate" to payload.candidate,
                         "sdpMid" to payload.sdpMid.take(WebRtcSecurityValidator.MAX_SDP_MID_LENGTH),
-                        "sdpMLineIndex" to payload.sdpMLineIndex,
-                        "revision" to payload.revision
+                        "sdpMLineIndex" to payload.sdpMLineIndex
                     )
                 )
                 .await()
         }
-        Unit
-    }.onFailure { err ->
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (err: Throwable) {
         handleFirestoreError(err, OperationType.CREATE, "calls/$callId/candidates")
+        Result.failure(err)
+    }
+
+    override suspend fun fetchCallDocument(callId: String): CallSessionDocument? {
+        val db = firestore ?: return null
+        val uid = currentUid() ?: return null
+        if (callId.isBlank()) return null
+        return runCatching {
+            withTimeoutOrNull(WRITE_TIMEOUT_MS) {
+                val snap = db.collection("calls").document(callId).get().await()
+                if (!snap.exists()) null
+                else {
+                    val parsed = parseCallDocument(snap)
+                    if (CallStateMachine.isTwoPartyCall(parsed, uid)) parsed else null
+                }
+            }
+        }.getOrNull()
     }
 
     override fun observeCallDocument(callId: String): Flow<CallSessionDocument?> {
@@ -255,9 +356,20 @@ class CallSignalingRepository(
             var reg: ListenerRegistration? = null
             launch {
                 val participants = resolveCallParticipants(db, callId)
-                val isCaller = participants?.first == myUid
+                if (participants == null) {
+                    close()
+                    return@launch
+                }
+                val isCaller = when (myUid) {
+                    participants.first -> true
+                    participants.second -> false
+                    else -> {
+                        close()
+                        return@launch
+                    }
+                }
                 val remoteSubcollection = if (isCaller) "calleeCandidates" else "callerCandidates"
-                val peerUid = if (isCaller) participants?.second.orEmpty() else participants?.first.orEmpty()
+                val peerUid = if (isCaller) participants.second else participants.first
                 reg = db.collection("calls")
                     .document(callId)
                     .collection(remoteSubcollection)
@@ -268,8 +380,6 @@ class CallSignalingRepository(
                                 val doc = change.document
                                 val from = doc.getString("from").orEmpty().ifBlank { peerUid }
                                 if (from == myUid) continue
-                                val revision = (doc.get("revision") as? Number)?.toInt() ?: 0
-                                if (revision <= 0) continue
                                 val candidate = doc.getString("candidate").orEmpty()
                                 val sdpMid = doc.getString("sdpMid").orEmpty()
                                 val sdpMLineIndex = (doc.get("sdpMLineIndex") as? Number)?.toInt() ?: -1
@@ -279,8 +389,7 @@ class CallSignalingRepository(
                                             from = from,
                                             candidate = candidate,
                                             sdpMid = sdpMid,
-                                            sdpMLineIndex = sdpMLineIndex,
-                                            revision = revision
+                                            sdpMLineIndex = sdpMLineIndex
                                         )
                                     )
                                 }
@@ -361,30 +470,20 @@ class CallSignalingRepository(
     }
 
     override suspend fun fetchPeerDisplayName(uid: String): String {
-        val db = firestore ?: return "مستخدم IMI"
-        if (uid.isBlank()) return "مستخدم IMI"
+        val db = firestore ?: return ""
+        if (uid.isBlank()) return ""
         return runCatching {
             withTimeoutOrNull(3_000L) {
                 val snap = db.collection("publicProfiles").document(uid).get().await()
                 snap.getString("displayName")?.takeIf { it.isNotBlank() }
-            } ?: "مستخدم IMI"
-        }.getOrDefault("مستخدم IMI")
+            }.orEmpty()
+        }.getOrDefault("")
     }
 
     override suspend fun cleanupCallDocuments(callId: String): Result<Unit> = Result.success(Unit)
 
     suspend fun declineCallFromNotification(callId: String): Result<Unit> =
         transitionState(callId, CallSignalingState.RINGING, CallSignalingState.DECLINED).map { Unit }
-
-    private suspend fun postCallApi(path: String, payload: JsonObject): JsonObject {
-        val user = auth?.currentUser?.takeIf { !it.isAnonymous }
-            ?: throw IllegalStateException("يجب تسجيل الدخول بحساب فعلي لإجراء المكالمات.")
-        val client = apiClient
-            ?: throw IllegalStateException("خادم IMI غير مضبوط؛ أعد البناء مع IMI_API_BASE_URL.")
-        return client.postWithTokenRefresh(path, payload.toString()) { forceRefresh ->
-            auth?.currentUser?.takeIf { it.uid == user.uid }?.getIdToken(forceRefresh)?.await()?.token
-        }
-    }
 
     private suspend fun resolveCallParticipants(db: FirebaseFirestore, callId: String): Pair<String, String>? {
         participantsByCallId[callId]?.let { return it }
@@ -481,12 +580,3 @@ class CallSignalingRepository(
         }
     }
 }
-
-
-/**
- * IMI API success responses consistently wrap route payloads in `{ ok: true, data: ... }`.
- * Keep Android call signaling aligned with that server contract.
- */
-internal fun unwrapCallApiData(response: JsonObject): JsonObject =
-    response.get("data")?.takeIf { it.isJsonObject }?.asJsonObject
-        ?: throw IllegalStateException("استجابة خادم IMI لا تحتوي على بيانات المكالمة المطلوبة.")

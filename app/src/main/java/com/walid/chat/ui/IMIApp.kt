@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -26,12 +27,15 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -68,7 +73,10 @@ import com.walid.chat.data.repository.DirectConversationId
 import com.walid.chat.data.repository.FirebaseChatRepositoryFactory
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Background
+import com.walid.chat.ui.theme.Blue
+import com.walid.chat.ui.theme.DividerColor
 import com.walid.chat.ui.theme.Surface as ImiSurface
+import com.walid.chat.ui.theme.TextMuted
 import com.walid.chat.ui.theme.TextPrimary
 import com.walid.chat.webrtc.CallDisclosurePreferences
 import com.walid.chat.webrtc.CallKind
@@ -89,8 +97,12 @@ internal fun IMIApp(
     callController: WebRtcCallController? = null,
     themeMode: AppThemeMode = AppThemeMode.LIGHT,
     onThemeChange: (AppThemeMode) -> Unit = {},
-    appLanguage: AppLanguage = AppLanguage.ARABIC,
-    onLanguageChange: (AppLanguage) -> Unit = {}
+    selectedLanguage: AppLanguage? = null,
+    onLanguageChange: (AppLanguage?) -> Unit = {},
+    launchChatId: String? = null,
+    onLaunchChatConsumed: () -> Unit = {},
+    launchCallId: String? = null,
+    onLaunchCallConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -102,6 +114,12 @@ internal fun IMIApp(
     val callState by activeCallController.state.collectAsStateWithLifecycle()
     val isOnline by remember(context) { NetworkMonitor.observeOnline(context) }
         .collectAsStateWithLifecycle(initialValue = true)
+
+    LaunchedEffect(isOnline, currentUid) {
+        if (isOnline && currentUid.isNotBlank()) {
+            com.walid.chat.core.OutboxSyncWorker.enqueueSync(context)
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activeCallController, currentUid) {
@@ -151,11 +169,7 @@ internal fun IMIApp(
                 kind = pending.kind
             )
         } else {
-            callPermissionDialogMessage = if (pending.kind == CallKind.VIDEO) {
-                "مطلوب منح إذن الميكروفون والكاميرا لإجراء مكالمة الفيديو."
-            } else {
-                "مطلوب منح إذن الميكروفون لإجراء المكالمة الصوتية."
-            }
+            callPermissionDialogMessage = strings.webrtcPermissionNeeded
         }
     }
 
@@ -193,13 +207,100 @@ internal fun IMIApp(
 
     var selected by rememberSaveable { mutableStateOf(ImiDestination.CHATS) }
     var myPhone by remember(currentUid) {
-        mutableStateOf(PhoneDirectoryPreferences.getPhone(context, currentUid))
+        val local = PhoneDirectoryPreferences.getPhone(context, currentUid)
+        val authPhone = runCatching {
+            PhoneDirectoryPreferences.normalizeToE164(
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.phoneNumber.orEmpty()
+            )
+        }.getOrDefault("")
+        mutableStateOf(local.ifBlank { authPhone })
     }
     var showPhoneOnboarding by remember(currentUid) {
-        mutableStateOf(!PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid))
+        mutableStateOf(false)
     }
     var isFirstPrompt by remember(currentUid) {
         mutableStateOf(!PhoneDirectoryPreferences.hasCompletedPhonePrompt(context, currentUid))
+    }
+    var profileSyncState by remember(currentUid) {
+        mutableStateOf<CloudProfileSyncState?>(null)
+    }
+    var profileSyncErrorCode by remember(currentUid) {
+        mutableStateOf<String?>(null)
+    }
+    var profileRetryNonce by remember(currentUid) {
+        mutableStateOf(0)
+    }
+    var profileSyncRetrying by remember(currentUid) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(currentUid, isOnline, profileRetryNonce) {
+        val isManualRetry = profileRetryNonce > 0
+        if (isManualRetry) profileSyncRetrying = true
+        try {
+            val currentUser = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser }.getOrNull()
+            val authPhone = PhoneDirectoryPreferences.normalizeToE164(currentUser?.phoneNumber.orEmpty())
+            if (authPhone.isNotBlank() && myPhone.isBlank()) {
+                PhoneDirectoryPreferences.savePhone(context, currentUid, authPhone)
+                myPhone = authPhone
+            }
+            var syncResult = if (currentUser != null && currentUser.uid == currentUid) {
+                finalizeSignedInUserWithDetail(
+                    context = context,
+                    user = currentUser,
+                    fallbackSenderName = strings.notifDefaultSenderName,
+                    forceTokenRefresh = isManualRetry
+                )
+            } else {
+                CloudProfileSyncResult(CloudProfileSyncState.UNAVAILABLE, "NO_AUTH_USER")
+            }
+            if (isOnline && syncResult.state == CloudProfileSyncState.UNAVAILABLE && currentUser != null && currentUser.uid == currentUid) {
+                kotlinx.coroutines.delay(1_500L)
+                syncResult = finalizeSignedInUserWithDetail(
+                    context = context,
+                    user = currentUser,
+                    fallbackSenderName = strings.notifDefaultSenderName,
+                    forceTokenRefresh = true
+                )
+            }
+            profileSyncState = syncResult.state
+            profileSyncErrorCode = syncResult.diagnosticCode
+            val updatedLocal = PhoneDirectoryPreferences.getPhone(context, currentUid)
+            if (updatedLocal.isNotBlank()) {
+                myPhone = updatedLocal
+            }
+            // BUG-006: Show phone onboarding ONLY when the server confirmed it is needed.
+            val shouldShow = syncResult.state == CloudProfileSyncState.NEEDS_PHONE_ONBOARDING &&
+                myPhone.isBlank() &&
+                authPhone.isBlank()
+            if (shouldShow) {
+                isFirstPrompt = true
+                showPhoneOnboarding = true
+            } else if (syncResult.state == CloudProfileSyncState.COMPLETED) {
+                isFirstPrompt = false
+            }
+        } finally {
+            profileSyncRetrying = false
+        }
+    }
+
+    LaunchedEffect(launchCallId) {
+        val cid = launchCallId
+        if (!cid.isNullOrBlank()) {
+            activeCallController.openIncomingCallById(cid)
+            onLaunchCallConsumed()
+        }
+    }
+
+    LaunchedEffect(launchChatId) {
+        val cid = launchChatId
+        if (!cid.isNullOrBlank()) {
+            selected = ImiDestination.CHATS
+        }
+    }
+
+    BackHandler(enabled = selected != ImiDestination.CHATS) {
+        selected = ImiDestination.CHATS
     }
 
     val mainNavDestinations = remember {
@@ -220,25 +321,44 @@ internal fun IMIApp(
             contentWindowInsets = WindowInsets.statusBars,
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(
-                        containerColor = ImiSurface,
-                        contentColor = TextPrimary,
-                        windowInsets = WindowInsets.navigationBars
-                    ) {
-                        mainNavDestinations.forEach { destination ->
-                            val labelText = destinationLabel(destination, strings)
-                            NavigationBarItem(
-                                selected = selected == destination,
-                                onClick = { selected = destination },
-                                icon = {
-                                    Icon(
-                                        imageVector = destinationIcon(destination),
-                                        contentDescription = labelText
-                                    )
-                                },
-                                label = { Text(labelText, fontSize = 10.sp, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_${destination.name.lowercase()}")
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = DividerColor.copy(alpha = 0.6f))
+                        NavigationBar(
+                            containerColor = ImiSurface,
+                            contentColor = TextPrimary,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            val navColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Blue,
+                                selectedTextColor = Blue,
+                                indicatorColor = Blue.copy(alpha = 0.16f),
+                                unselectedIconColor = TextMuted,
+                                unselectedTextColor = TextMuted
                             )
+                            mainNavDestinations.forEach { destination ->
+                                val labelText = destinationLabel(destination, strings)
+                                NavigationBarItem(
+                                    selected = selected == destination,
+                                    onClick = { selected = destination },
+                                    colors = navColors,
+                                    icon = {
+                                        Icon(
+                                            imageVector = destinationIcon(destination),
+                                            contentDescription = labelText
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = labelText,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("nav_${destination.name.lowercase()}")
+                                )
+                            }
                         }
                     }
                 }
@@ -255,18 +375,34 @@ internal fun IMIApp(
                         contentColor = TextPrimary,
                         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                     ) {
+                        val railColors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = Blue,
+                            selectedTextColor = Blue,
+                            indicatorColor = Blue.copy(alpha = 0.16f),
+                            unselectedIconColor = TextMuted,
+                            unselectedTextColor = TextMuted
+                        )
                         mainNavDestinations.forEach { destination ->
                             val labelText = destinationLabel(destination, strings)
                             NavigationRailItem(
                                 selected = selected == destination,
                                 onClick = { selected = destination },
+                                colors = railColors,
                                 icon = {
                                     Icon(
                                         imageVector = destinationIcon(destination),
                                         contentDescription = labelText
                                     )
                                 },
-                                label = { Text(labelText, fontSize = 11.sp, maxLines = 1) },
+                                label = {
+                                    Text(
+                                        text = labelText,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("rail_${destination.name.lowercase()}")
                             )
                         }
@@ -296,6 +432,44 @@ internal fun IMIApp(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
+                    } else if (profileSyncState == CloudProfileSyncState.UNAVAILABLE) {
+                        val phase1Strings = com.walid.chat.core.Phase1AuthStrings.get(com.walid.chat.core.LocalAppLanguage.current)
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_sync_retry_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (!profileSyncErrorCode.isNullOrBlank()) {
+                                        "${phase1Strings.profileLoadErrorMessage} [$profileSyncErrorCode]"
+                                    } else {
+                                        phase1Strings.profileLoadErrorMessage
+                                    },
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = { if (!profileSyncRetrying) profileRetryNonce += 1 },
+                                    enabled = !profileSyncRetrying,
+                                    modifier = Modifier.testTag("profile_sync_retry_button")
+                                ) {
+                                    Text(
+                                        text = if (profileSyncRetrying) "…" else phase1Strings.retryBtn,
+                                        color = Blue,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -306,10 +480,14 @@ internal fun IMIApp(
                                 currentUid = currentUid,
                                 myPhone = myPhone,
                                 onEditMyPhone = {
-                                    isFirstPrompt = false
-                                    showPhoneOnboarding = true
+                                    if (myPhone.isBlank()) {
+                                        isFirstPrompt = false
+                                        showPhoneOnboarding = true
+                                    }
                                 },
-                                onStartWebRtcCall = startProtectedWebRtcCall
+                                onStartWebRtcCall = startProtectedWebRtcCall,
+                                launchChatId = launchChatId,
+                                onLaunchChatConsumed = onLaunchChatConsumed
                             )
                             ImiDestination.STATUS -> StatusScreen(repository = socialRepository)
                             ImiDestination.REELS -> ReelsScreen(repository = socialRepository)
@@ -331,13 +509,15 @@ internal fun IMIApp(
                                 repository = socialRepository,
                                 themeMode = themeMode,
                                 onThemeChange = onThemeChange,
-                                appLanguage = appLanguage,
+                                selectedLanguage = selectedLanguage,
                                 onLanguageChange = onLanguageChange,
                                 onOpenAcademy = { selected = ImiDestination.ACADEMY },
                                 myPhone = myPhone,
                                 onEditMyPhone = {
-                                    isFirstPrompt = false
-                                    showPhoneOnboarding = true
+                                    if (myPhone.isBlank()) {
+                                        isFirstPrompt = false
+                                        showPhoneOnboarding = true
+                                    }
                                 }
                             )
                         }
@@ -348,19 +528,76 @@ internal fun IMIApp(
     }
 
     if (showPhoneOnboarding) {
+        val currentAuthUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        val userEmail = currentAuthUser?.email.orEmpty()
         PhoneOnboardingDialog(
             initialPhone = myPhone,
+            userEmail = userEmail,
             isFirstTimePrompt = isFirstPrompt,
             onSavePhone = { normalized ->
-                PhoneDirectoryPreferences.savePhone(context, currentUid, normalized)
+                // BUG-007: Sync via server HMAC API first for atomic uniqueness before saving locally.
+                val existing = socialRepository.loadUserProfile().getOrNull()
+                if (existing != null) {
+                    val privacy = com.walid.chat.core.PrivacyPreferences.read(context, currentUid)
+                    val syncRes = socialRepository.saveProfileWithPrivacy(
+                        displayName = existing.displayName,
+                        username = existing.username,
+                        city = existing.city,
+                        bio = existing.bio,
+                        languagesText = existing.languages.joinToString(", "),
+                        privacy = privacy,
+                        preserveExistingUsernameIfEmpty = true,
+                        explicitPhoneE164 = normalized
+                    )
+                    if (syncRes.isFailure) {
+                        val err = syncRes.exceptionOrNull()
+                        val isHardConflict = err is com.walid.chat.data.repository.ImiApiException &&
+                            err.statusCode in setOf(400, 403, 409, 412, 429)
+                        if (isHardConflict || err is IllegalStateException) {
+                            return@PhoneOnboardingDialog Result.failure(err)
+                        }
+                        return@PhoneOnboardingDialog Result.failure(
+                            err ?: IllegalStateException(strings.phoneAvailabilityCheckError)
+                        )
+                    }
+                } else {
+                    val firestoreResult = persistPhoneToSparkFirestoreResult(
+                        context = context,
+                        uid = currentUid,
+                        normalizedPhone = normalized,
+                        promptCompletedOnly = false
+                    )
+                    if (firestoreResult.isFailure) {
+                        return@PhoneOnboardingDialog firestoreResult
+                    }
+                }
+                PhoneDirectoryPreferences.savePhoneWithEmail(context, currentUid, userEmail, normalized)
+                PhoneDirectoryPreferences.markPhoneCloudSynced(context, currentUid, true)
                 myPhone = normalized
+                profileSyncState = CloudProfileSyncState.COMPLETED
                 showPhoneOnboarding = false
                 isFirstPrompt = false
+                Result.success(Unit)
             },
             onSkip = {
-                PhoneDirectoryPreferences.markPhonePromptCompleted(context, currentUid)
-                showPhoneOnboarding = false
-                isFirstPrompt = false
+                if (!isFirstPrompt) {
+                    PhoneDirectoryPreferences.markPhonePromptCompleted(context, currentUid)
+                    showPhoneOnboarding = false
+                    scope.launch {
+                        persistPhoneToSparkFirestore(
+                            context = context,
+                            uid = currentUid,
+                            normalizedPhone = null,
+                            promptCompletedOnly = true
+                        )
+                    }
+                }
+            },
+            onSignOut = {
+                scope.launch {
+                    runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().signOut() }
+                    showPhoneOnboarding = false
+                }
             }
         )
     }
@@ -368,7 +605,7 @@ internal fun IMIApp(
     callPermissionDialogMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { callPermissionDialogMessage = null },
-            title = { Text("صلاحيات المكالمة") },
+            title = { Text(strings.callsHeader) },
             text = { Text(msg) },
             confirmButton = {
                 TextButton(onClick = {
@@ -381,12 +618,12 @@ internal fun IMIApp(
                         context.startActivity(intent)
                     }
                 }) {
-                    Text("فتح الإعدادات")
+                    Text(strings.confirm)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { callPermissionDialogMessage = null }) {
-                    Text("حسناً")
+                    Text(strings.okBtn)
                 }
             }
         )
@@ -414,6 +651,7 @@ internal fun IMIApp(
             onToggleCamera = { activeCallController.toggleCamera() },
             onSwitchCamera = { activeCallController.switchCamera() },
             onToggleSpeaker = { activeCallController.toggleSpeakerphone() },
+            onCycleAudioRoute = { activeCallController.cycleAudioRoute() },
             onMinimize = { activeCallController.minimizeCall() },
             onToggleControls = { activeCallController.toggleControlsVisibility() },
             onCallAgain = { activeCallController.callAgain() },

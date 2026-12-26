@@ -35,6 +35,13 @@ class UnconfiguredChatRepository : ChatRepository {
         caption: String
     ): Result<Unit> = Result.failure(IllegalStateException("إرسال المرفقات غير مفعّل قبل ربط Firebase"))
 
+    override suspend fun sendVoiceNote(
+        chatId: String,
+        file: java.io.File,
+        durationSeconds: Int,
+        clientMessageId: String
+    ): Result<Unit> = Result.failure(IllegalStateException("إرسال الرسائل الصوتية غير مفعّل قبل ربط Firebase"))
+
     override suspend fun sendMessage(chatId: String, text: String): Result<Unit> =
         Result.failure(IllegalStateException("إرسال الرسائل غير مفعّل قبل ربط Firebase"))
 
@@ -44,8 +51,7 @@ class UnconfiguredChatRepository : ChatRepository {
         clientMessageId: String,
         replyToId: String?,
         replyToText: String?,
-        replyToSender: String?,
-        expectedSenderUid: String?
+        replyToSender: String?
     ): Result<Unit> = Result.failure(IllegalStateException("إرسال الرسائل غير مفعّل قبل ربط Firebase"))
 
     override suspend fun updatePresence(chatId: String, online: Boolean): Result<Unit> =
@@ -64,6 +70,9 @@ class UnconfiguredChatRepository : ChatRepository {
         Result.failure(IllegalStateException("غير مفعّل"))
 
     override suspend fun addGroupParticipants(chatId: String, uids: List<String>): Result<Unit> =
+        Result.failure(IllegalStateException("غير مفعّل"))
+
+    override suspend fun removeGroupParticipant(chatId: String, targetUid: String?): Result<Unit> =
         Result.failure(IllegalStateException("غير مفعّل"))
 
     override suspend fun createGroupConversation(title: String, participantUids: List<String>): Result<String> =

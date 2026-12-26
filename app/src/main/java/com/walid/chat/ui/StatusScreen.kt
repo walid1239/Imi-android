@@ -1,8 +1,10 @@
 package com.walid.chat.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,12 +40,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.walid.chat.core.AppLanguage
+import com.walid.chat.core.ImiStrings
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.ServerErrorMapper
 import com.walid.chat.data.model.StatusItem
 import com.walid.chat.data.repository.SocialAcademyRepository
@@ -59,6 +69,8 @@ import kotlin.math.max
 
 @Composable
 internal fun StatusScreen(repository: SocialAcademyRepository) {
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val ownState by remember(repository) { repository.observeOwnStatuses() }
         .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
     val friendsState by remember(repository) { repository.observeFriendStatuses() }
@@ -82,18 +94,71 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
     ) {
         item {
             Spacer(Modifier.height(6.dp))
-            Text("الحالات (28 ساعة)", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("تنتهي كل حالة تلقائياً بعد 28 ساعة من النشر على الخادم.", color = TextMuted, fontSize = 12.sp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Blue, Purple))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Timer,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "${strings.statusTitle} (${strings.statusHoursSuffix})",
+                        color = TextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(strings.statusSubtitle, color = TextMuted, fontSize = 12.sp)
+                }
+            }
         }
 
         item {
-            Surface(color = ImiSurface, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                color = ImiSurface,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, DividerColor),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("انشر حالة جديدة", color = TextPrimary, fontWeight = FontWeight.Bold)
+                    Text(strings.publishStatusBtn, color = TextPrimary, fontWeight = FontWeight.Bold)
+                    Surface(
+                        color = Blue.copy(alpha = 0.08f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Blue.copy(alpha = 0.25f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("status_spark_media_note")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Filled.Info, contentDescription = null, tint = Blue, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = strings.statusTextOnlySparkNote,
+                                color = TextMuted,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it.take(500) },
-                        label = { Text("اكتب حالتك النصية للأصدقاء...") },
+                        label = { Text(strings.newStatusPrompt) },
                         maxLines = 4,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -109,11 +174,15 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
                                     .onSuccess {
                                         draft = ""
                                         feedbackError = false
-                                        feedback = "تم نشر الحالة وتحديد انتهائها بعد 28 ساعة."
+                                        feedback = strings.statusAddedSuccess
                                     }
                                     .onFailure { err ->
                                         feedbackError = true
-                                        feedback = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لنشر الحالة.")
+                                        feedback = ServerErrorMapper.toLocalizedMessage(
+                                            err,
+                                            language,
+                                            strings.offlineBanner
+                                        )
                                     }
                                 publishing = false
                             }
@@ -129,7 +198,7 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
                         } else {
                             Icon(Icons.Filled.AddCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(8.dp))
-                            Text("نشر الحالة", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(strings.publishStatusBtn, color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     feedback?.let {
@@ -151,7 +220,7 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
                         .testTag("status_server_error_banner")
                 ) {
                     Text(
-                        text = ServerErrorMapper.toArabicMessage(err, "الخادم غير متاح حالياً لتحميل الحالات."),
+                        text = ServerErrorMapper.toLocalizedMessage(err, language, strings.offlineBanner),
                         color = ErrorColor,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(14.dp)
@@ -161,13 +230,23 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
         }
 
         item {
-            Text("حالاتي النشطة (${ownStatuses.size})", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(
+                text = "${strings.myActiveStatuses} (${ownStatuses.size})",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
         }
 
         if (ownStatuses.isEmpty()) {
             item {
-                Surface(color = ImiSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
-                    Text("لا توجد لديك حالات نشطة حالياً.", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                Surface(
+                    color = ImiSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DividerColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(strings.noOwnStatuses, color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
                 }
             }
         } else {
@@ -175,13 +254,19 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
                 StatusCard(
                     status = status,
                     isOwn = true,
+                    strings = strings,
+                    language = language,
                     onClick = { selectedStatus = status },
                     onDelete = {
                         scope.launch {
                             repository.deleteOwnStatus(status.id)
+                                .onSuccess {
+                                    feedbackError = false
+                                    feedback = strings.statusDeletedSuccess
+                                }
                                 .onFailure {
                                     feedbackError = true
-                                    feedback = ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً لحذف الحالة.")
+                                    feedback = ServerErrorMapper.toLocalizedMessage(it, language, strings.offlineBanner)
                                 }
                         }
                     }
@@ -190,14 +275,24 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
         }
 
         item {
-            Text("حالات الأصدقاء (${friendStatuses.size})", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(
+                text = "${strings.friendsStatuses} (${friendStatuses.size})",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
         }
 
         if (friendStatuses.isEmpty()) {
             item {
-                Surface(color = ImiSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, DividerColor), modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = ImiSurface,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DividerColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        "ستظهر هنا حالات أصدقائك المؤكدين خلال مدة صلاحيتها (28 ساعة).",
+                        strings.noFriendsStatuses,
                         color = TextMuted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(16.dp)
@@ -209,6 +304,8 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
                 StatusCard(
                     status = status,
                     isOwn = false,
+                    strings = strings,
+                    language = language,
                     onClick = { selectedStatus = status },
                     onDelete = null
                 )
@@ -225,11 +322,11 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(status.text, color = TextPrimary, fontSize = 15.sp, lineHeight = 22.sp)
-                    Text(remainingHoursLabel(status.expiresAtMillis), color = TextMuted, fontSize = 12.sp)
+                    Text(remainingHoursLabel(status.expiresAtMillis, strings, language), color = TextMuted, fontSize = 12.sp)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedStatus = null }) { Text("إغلاق") }
+                TextButton(onClick = { selectedStatus = null }) { Text(strings.close) }
             }
         )
     }
@@ -239,9 +336,16 @@ internal fun StatusScreen(repository: SocialAcademyRepository) {
 private fun StatusCard(
     status: StatusItem,
     isOwn: Boolean,
+    strings: ImiStrings,
+    language: AppLanguage,
     onClick: () -> Unit,
     onDelete: (() -> Unit)?
 ) {
+    val resolvedName = if (isOwn) {
+        status.displayName.ifBlank { strings.statusMyLabel }
+    } else {
+        status.displayName.ifBlank { strings.chatsMyFriends }
+    }
     Surface(
         color = SurfaceRaised,
         shape = RoundedCornerShape(16.dp),
@@ -256,24 +360,36 @@ private fun StatusCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Filled.Timer, contentDescription = "مدة الحالة", tint = if (isOwn) Blue else Purple)
+            Icon(Icons.Filled.Timer, contentDescription = strings.statusTitle, tint = if (isOwn) Blue else Purple)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(status.displayName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(resolvedName, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(status.text, color = TextPrimary, fontSize = 13.sp, maxLines = 2)
-                Text(remainingHoursLabel(status.expiresAtMillis), color = TextMuted, fontSize = 11.sp)
+                Text(remainingHoursLabel(status.expiresAtMillis, strings, language), color = TextMuted, fontSize = 11.sp)
             }
             if (isOwn && onDelete != null) {
                 IconButton(onClick = onDelete, modifier = Modifier.testTag("delete_status_${status.id}")) {
-                    Icon(Icons.Filled.DeleteOutline, contentDescription = "حذف الحالة", tint = ErrorColor)
+                    Icon(Icons.Filled.DeleteOutline, contentDescription = strings.delete, tint = ErrorColor)
                 }
             }
         }
     }
 }
 
-private fun remainingHoursLabel(expiresAtMillis: Long): String {
+private fun remainingHoursLabel(
+    expiresAtMillis: Long,
+    strings: ImiStrings,
+    language: AppLanguage
+): String {
     val diff = max(0L, expiresAtMillis - System.currentTimeMillis())
     val hours = diff / (60L * 60L * 1000L)
     val minutes = (diff % (60L * 60L * 1000L)) / (60L * 1000L)
-    return if (diff == 0L) "منتهية" else "متبقٍ $hours س و$minutes د (من أصل 28 ساعة)"
+    return when {
+        diff == 0L -> strings.offlineNow
+        language == AppLanguage.ARABIC -> "متبقٍ $hours س و$minutes د (${strings.statusHoursSuffix})"
+        language == AppLanguage.FRENCH -> "$hours h $minutes min (${strings.statusHoursSuffix})"
+        language == AppLanguage.SPANISH -> "${hours}h ${minutes}m (${strings.statusHoursSuffix})"
+        language == AppLanguage.GERMAN -> "${hours} Std. ${minutes} Min. (${strings.statusHoursSuffix})"
+        language == AppLanguage.TURKISH -> "${hours} sa ${minutes} dk (${strings.statusHoursSuffix})"
+        else -> "${hours}h ${minutes}m (${strings.statusHoursSuffix})"
+    }
 }

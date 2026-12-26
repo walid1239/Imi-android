@@ -2,30 +2,32 @@ package com.walid.chat.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,23 +39,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.walid.chat.BuildConfig
+import com.walid.chat.core.LocalAppLanguage
+import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.NetworkMonitor
 import com.walid.chat.core.ServerErrorMapper
+import com.walid.chat.data.model.AcademyMainTab
+import com.walid.chat.data.model.CoursSectionTab
 import com.walid.chat.data.model.CurriculumNode
+import com.walid.chat.data.model.ImiAcademyCatalog
+import com.walid.chat.data.model.ImiAcademyLesson
+import com.walid.chat.data.model.ImiAcademyPath
+import com.walid.chat.data.model.ImiLiveSessionRecord
+import com.walid.chat.data.model.ImiReplayVideoRecord
 import com.walid.chat.data.repository.AcademyHierarchy
 import com.walid.chat.data.repository.AcademyRepositories
-import com.walid.chat.data.repository.AcademyRules
-import com.walid.chat.data.repository.LiveBroadcastGate
-import com.walid.chat.data.repository.PreviewAcademySession
-import com.walid.chat.data.repository.PreviewUserMode
+import com.walid.chat.data.repository.FirebaseImiAcademyLiveRepository
+import com.walid.chat.data.repository.ImiAcademyCatalogRepository
+import com.walid.chat.data.repository.OfflineImiAcademyLiveRepository
 import com.walid.chat.data.repository.SocialAcademyRepository
 import com.walid.chat.ui.theme.Blue
 import com.walid.chat.ui.theme.DividerColor
-import com.walid.chat.ui.theme.Purple
-import com.walid.chat.ui.theme.Surface as ImiSurface
+import com.walid.chat.ui.theme.SurfaceRaised
 import com.walid.chat.ui.theme.TextPrimary
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun AcademyScreen(
@@ -64,226 +73,13 @@ internal fun AcademyScreen(
     val isOnline by remember(context) { NetworkMonitor.observeOnline(context) }
         .collectAsStateWithLifecycle(initialValue = true)
     val liveRepositories = remember(repository) { AcademyRepositories.from(repository) }
-    var previewModeEnabled by rememberSaveable { mutableStateOf(false) }
 
-    if (BuildConfig.DEBUG && previewModeEnabled) {
-        AcademyDebugPreviewHost(
-            onExitPreview = { previewModeEnabled = false },
-            onBack = onBack
-        )
-    } else {
-        AcademyScreen(
-            repositories = liveRepositories,
-            currentUid = repository.currentUid(),
-            isOnline = isOnline,
-            onOpenPreviewMode = if (BuildConfig.DEBUG) {
-                { previewModeEnabled = true }
-            } else {
-                null
-            },
-            onBack = onBack
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun AcademyDebugPreviewHost(
-    onExitPreview: () -> Unit,
-    onBack: (() -> Unit)? = null
-) {
-    val previewSession = remember { PreviewAcademySession() }
-    val previewRepos = remember(previewSession) { previewSession.repositories() }
-    var userMode by remember { mutableStateOf(PreviewUserMode.WITH_TEACHER_PAGE) }
-    var activeInitialRoute by remember { mutableStateOf<AcademyRoute>(AcademyRoute.Levels) }
-    var routeNavigationVersion by remember { mutableIntStateOf(0) }
-
-    val highNode = CurriculumNode(
-        id = "high",
-        parentId = null,
-        type = "level",
-        nameAr = "التعليم الثانوي التأهيلي",
-        nameFr = "Enseignement qualifiant",
-        order = 3,
-        status = "published"
+    AcademyScreen(
+        repositories = liveRepositories,
+        currentUid = repository.currentUid(),
+        isOnline = isOnline,
+        onBack = onBack
     )
-    val trackNode = CurriculumNode(
-        id = "high-exp",
-        parentId = "high",
-        type = "track",
-        nameAr = "مسلك العلوم التجريبية",
-        nameFr = "Sciences expérimentales",
-        order = 1,
-        status = "published"
-    )
-    val subjectNode = CurriculumNode(
-        id = "high-exp-math",
-        parentId = "high-exp",
-        type = "subject",
-        nameAr = "الرياضيات",
-        nameFr = "Mathématiques",
-        order = 1,
-        status = "published"
-    )
-
-    fun jumpTo(route: AcademyRoute) {
-        activeInitialRoute = route
-        routeNavigationVersion++
-    }
-
-    val previewScreens = remember(userMode, activeInitialRoute, highNode, trackNode, subjectNode) {
-        listOf(
-            Triple("preview_jump_levels", "1. المستويات", AcademyRoute.Levels to (activeInitialRoute is AcademyRoute.Levels)),
-            Triple(
-                "preview_jump_children",
-                "2. التخصصات",
-                AcademyRoute.LevelChildren(listOf(highNode)) to (activeInitialRoute is AcademyRoute.LevelChildren)
-            ),
-            Triple(
-                "preview_jump_lessons",
-                "3. الدروس",
-                AcademyRoute.SubjectLessons(listOf(highNode, trackNode, subjectNode)) to
-                    (activeInitialRoute is AcademyRoute.SubjectLessons || activeInitialRoute is AcademyRoute.LessonPreparing)
-            ),
-            Triple(
-                "preview_jump_live",
-                "4. البث المباشر",
-                (if (userMode == PreviewUserMode.NEW_USER) {
-                    AcademyRoute.CreateTeacherPage(redirectToLiveAfter = true)
-                } else {
-                    AcademyRoute.TeacherLiveStudio
-                }) to (activeInitialRoute is AcademyRoute.TeacherLiveStudio || activeInitialRoute is AcademyRoute.CreateTeacherPage)
-            ),
-            Triple(
-                "preview_jump_watch",
-                "4ب. مشاهدة",
-                AcademyRoute.LiveWatch("preview-live-now") to (activeInitialRoute is AcademyRoute.LiveWatch)
-            ),
-            Triple(
-                "preview_jump_teacher",
-                "5. صفحة الأستاذ",
-                AcademyRoute.TeacherProfile("preview-teacher-1") to (activeInitialRoute is AcademyRoute.TeacherProfile)
-            )
-        )
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("academy_debug_preview_host")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Purple.copy(alpha = 0.08f))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "وضع المعاينة التفاعلي (بيانات محلية)",
-                    color = Purple,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    onClick = onExitPreview,
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("academy_preview_exit_button")
-                ) {
-                    Text("إغلاق المعاينة", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("preview_screens_row"),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                previewScreens.forEach { (tag, label, targetPair) ->
-                    val (targetRoute, isSelected) = targetPair
-                    PreviewChipPill(
-                        label = label,
-                        selected = isSelected,
-                        testTag = tag,
-                        onClick = { jumpTo(targetRoute) }
-                    )
-                }
-            }
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("preview_roles_row"),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                PreviewUserMode.entries.forEach { mode ->
-                    PreviewChipPill(
-                        label = mode.labelAr,
-                        selected = userMode == mode,
-                        testTag = "preview_role_${mode.name.lowercase()}",
-                        onClick = {
-                            userMode = mode
-                            previewSession.setMode(mode)
-                        }
-                    )
-                }
-            }
-        }
-        HorizontalDivider(color = DividerColor)
-
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            androidx.compose.runtime.key(routeNavigationVersion) {
-                AcademyScreen(
-                    repositories = previewRepos,
-                    currentUid = userMode.uid,
-                    isOnline = true,
-                    initialRoute = activeInitialRoute,
-                    externalRouteVersion = routeNavigationVersion,
-                    onBack = onBack
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewChipPill(
-    label: String,
-    selected: Boolean,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = if (selected) Purple.copy(alpha = 0.16f) else ImiSurface,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, if (selected) Purple else DividerColor),
-        modifier = Modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                color = if (selected) Purple else TextPrimary,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.sp
-            )
-        }
-    }
 }
 
 @Composable
@@ -291,371 +87,421 @@ internal fun AcademyScreen(
     repositories: AcademyRepositories,
     currentUid: String?,
     isOnline: Boolean = true,
-    initialRoute: AcademyRoute = AcademyRoute.Levels,
-    externalRouteVersion: Int = 0,
-    onOpenPreviewMode: (() -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") initialRoute: AcademyRoute = AcademyRoute.Levels,
+    initialHomeSection: AcademyHomeSection = AcademyHomeSection.LEVELS,
+    @Suppress("UNUSED_PARAMETER") externalRouteVersion: Int = 0,
     onBack: (() -> Unit)? = null
 ) {
-    val routeStack = remember(initialRoute, externalRouteVersion) {
-        mutableStateListOf<AcademyRoute>(initialRoute)
-    }
-    val currentRoute = routeStack.lastOrNull() ?: AcademyRoute.Levels
-
-    fun navigateTo(route: AcademyRoute) {
-        routeStack.add(route)
-    }
-
-    fun navigateRoot() {
-        routeStack.clear()
-        routeStack.add(AcademyRoute.Levels)
-    }
-
-    fun navigateBack() {
-        when (val active = currentRoute) {
-            is AcademyRoute.LessonPreparing -> {
-                routeStack.removeAt(routeStack.lastIndex)
-                if (routeStack.isEmpty()) routeStack.add(AcademyRoute.SubjectLessons(active.nodePath))
-            }
-            is AcademyRoute.SubjectLessons -> {
-                if (routeStack.size > 1) {
-                    routeStack.removeAt(routeStack.lastIndex)
-                } else if (active.nodePath.size > 1) {
-                    routeStack[0] = AcademyRoute.LevelChildren(active.nodePath.dropLast(1))
-                } else {
-                    navigateRoot()
-                }
-            }
-            is AcademyRoute.LevelChildren -> {
-                if (routeStack.size > 1) {
-                    routeStack.removeAt(routeStack.lastIndex)
-                } else if (active.nodePath.size > 1) {
-                    routeStack[0] = AcademyRoute.LevelChildren(active.nodePath.dropLast(1))
-                } else {
-                    navigateRoot()
-                }
-            }
-            AcademyRoute.Levels -> onBack?.invoke()
-            else -> {
-                if (routeStack.size > 1) routeStack.removeAt(routeStack.lastIndex)
-                else navigateRoot()
-            }
-        }
-    }
-
-    fun navigateByBreadcrumb(nodePath: List<CurriculumNode>, crumbIndex: Int) {
-        if (crumbIndex <= 0) {
-            navigateRoot()
-            return
-        }
-        val targetPath = nodePath.take(crumbIndex)
-        val target = targetPath.lastOrNull()
-        if (target == null) {
-            navigateRoot()
-            return
-        }
-        routeStack.clear()
-        routeStack.add(AcademyRoute.Levels)
-        if (target.type == "subject") {
-            routeStack.add(AcademyRoute.SubjectLessons(targetPath))
-        } else {
-            routeStack.add(AcademyRoute.LevelChildren(targetPath))
-        }
-    }
-
-    if (currentRoute !is AcademyRoute.Levels || onBack != null) {
-        BackHandler { navigateBack() }
-    }
-
-    var userRole by remember { mutableStateOf("student") }
-    var profileLoadError by remember { mutableStateOf<Throwable?>(null) }
-
-    LaunchedEffect(repositories.liveSessionsRepository, currentUid) {
-        repositories.liveSessionsRepository.loadCurrentUserProfile()
-            .onSuccess { profile ->
-                userRole = profile.role
-                profileLoadError = null
-            }
-            .onFailure { err ->
-                profileLoadError = err
-            }
-    }
-
-    val nodesState by remember(repositories.levelsRepository) {
-        repositories.levelsRepository.observePublishedNodes()
-    }.collectAsStateWithLifecycle(initialValue = null)
-
-    val liveState by remember(repositories.liveSessionsRepository) {
-        repositories.liveSessionsRepository.observeLiveSessions()
-    }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
-
-    val teachersState by remember(repositories.liveSessionsRepository) {
-        repositories.liveSessionsRepository.observePublishedTeachers()
-    }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
-
-    val ownAppState by remember(repositories.liveSessionsRepository) {
-        repositories.liveSessionsRepository.observeOwnTeacherApplication()
-    }.collectAsStateWithLifecycle(initialValue = Result.success(null))
-
-    val isTeacher = userRole == "teacher"
-    val isAdmin = userRole == "admin"
-
-    val ownTeacherVideosState by remember(repositories.teacherVideosRepository, currentUid, isTeacher) {
-        if (isTeacher && !currentUid.isNullOrBlank()) {
-            repositories.teacherVideosRepository.observeTeacherVideos(
-                teacherUid = currentUid,
-                includePendingForOwner = true
-            )
-        } else {
-            flowOf(Result.success(emptyList()))
-        }
-    }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
-
-    val viewedTeacherUid = (currentRoute as? AcademyRoute.TeacherProfile)?.teacherUid
-    val viewedTeacherVideosState by remember(repositories.teacherVideosRepository, viewedTeacherUid, currentUid, isTeacher) {
-        if (viewedTeacherUid != null) {
-            repositories.teacherVideosRepository.observeTeacherVideos(
-                teacherUid = viewedTeacherUid,
-                includePendingForOwner = isTeacher && viewedTeacherUid == currentUid
-            )
-        } else {
-            flowOf(Result.success(emptyList()))
-        }
-    }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
+    val context = LocalContext.current
+    val strings = LocalAppStrings.current
+    val language = LocalAppLanguage.current
+    val ui = remember(language) { academyV2Strings(language) }
+    val scope = rememberCoroutineScope()
 
     val socialRepo = repositories.socialRepository
-    val pendingAppsState by remember(socialRepo, isAdmin) {
-        if (isAdmin && socialRepo != null) socialRepo.observePendingTeacherApplications()
+    val liveRepo = remember(socialRepo) {
+        if (socialRepo != null) FirebaseImiAcademyLiveRepository(socialRepo)
+        else OfflineImiAcademyLiveRepository
+    }
+
+    // Load offline-first bundled IMI-Academy catalog (single source JSON, zero Firestore dump)
+    var catalog by remember { mutableStateOf<ImiAcademyCatalog?>(null) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(context) {
+        runCatching { ImiAcademyCatalogRepository.loadCatalog(context) }
+            .onSuccess { loaded ->
+                catalog = loaded
+                catalogError = null
+            }
+            .onFailure { err ->
+                catalogError = ServerErrorMapper.toLocalizedMessage(err, language, strings.academyServerErrorFallback)
+            }
+    }
+
+    // Preserved top-level & Cours filter selections across navigation back
+    val initialTab = remember(initialHomeSection) {
+        when (initialHomeSection) {
+            AcademyHomeSection.LIVE -> AcademyMainTab.LIVE
+            else -> AcademyMainTab.COURS
+        }
+    }
+    var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
+    var selectedLevelId by rememberSaveable { mutableStateOf("1AC") }
+    var selectedTrackId by rememberSaveable { mutableStateOf("") }
+    var selectedSubjectId by rememberSaveable { mutableStateOf("") }
+    var selectedCoursSection by rememberSaveable { mutableStateOf(CoursSectionTab.LECONS) }
+    var exerciseLessonFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Secondary sub-screen overlays (preserve all selections underneath!)
+    var openLesson by remember { mutableStateOf<Pair<ImiAcademyLesson, ImiAcademyPath>?>(null) }
+    var openTeacherUid by remember { mutableStateOf<String?>(null) }
+    var watchingSession by remember { mutableStateOf<ImiLiveSessionRecord?>(null) }
+    var showApplyDialog by remember { mutableStateOf(false) }
+
+    // Handle system Back for secondary views before popping parent
+    BackHandler(enabled = openLesson != null || openTeacherUid != null || onBack != null) {
+        when {
+            openLesson != null -> openLesson = null
+            openTeacherUid != null -> openTeacherUid = null
+            else -> onBack?.invoke()
+        }
+    }
+
+    // Auto-select track & subject whenever catalog or parent filter changes
+    LaunchedEffect(catalog, selectedLevelId) {
+        val c = catalog ?: return@LaunchedEffect
+        val tracks = ImiAcademyCatalogRepository.tracksForLevel(c, selectedLevelId)
+        val validTrack = tracks.firstOrNull { it.id == selectedTrackId } ?: tracks.firstOrNull()
+        if (validTrack != null && validTrack.id != selectedTrackId) {
+            selectedTrackId = validTrack.id
+        }
+        val subjects = ImiAcademyCatalogRepository.subjectsForTrack(c, validTrack)
+        if (subjects.none { it.id == selectedSubjectId }) {
+            selectedSubjectId = subjects.firstOrNull()?.id.orEmpty()
+        }
+    }
+
+    LaunchedEffect(catalog, selectedTrackId) {
+        val c = catalog ?: return@LaunchedEffect
+        val track = c.tracks.firstOrNull { it.id == selectedTrackId } ?: return@LaunchedEffect
+        val subjects = ImiAcademyCatalogRepository.subjectsForTrack(c, track)
+        if (subjects.none { it.id == selectedSubjectId }) {
+            selectedSubjectId = subjects.firstOrNull()?.id.orEmpty()
+        }
+    }
+
+    // Live / Replay / TeacherPage streams (server-verified Firestore data, zero fake records)
+    val activeLivesState by remember(liveRepo) { liveRepo.observeActiveLives() }
+        .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
+    val publishedReplaysState by remember(liveRepo) { liveRepo.observePublishedReplays() }
+        .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
+    val teacherPagesState by remember(liveRepo) { liveRepo.observeTeacherPages() }
+        .collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
+    val pendingConsentState by remember(liveRepo, currentUid) {
+        if (!currentUid.isNullOrBlank()) liveRepo.observeOwnPendingConsentSessions(currentUid)
         else flowOf(Result.success(emptyList()))
     }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
 
-    val adminNodesState by remember(socialRepo, isAdmin) {
-        if (isAdmin && socialRepo != null) socialRepo.observeCurriculumNodes(includeHiddenForAdmin = true)
+    var isTeacherVerified by remember(liveRepo, currentUid) { mutableStateOf(false) }
+    LaunchedEffect(liveRepo, currentUid) {
+        isTeacherVerified = if (!currentUid.isNullOrBlank()) liveRepo.isCurrentUserVerifiedTeacher() else false
+    }
+
+    val activeLives = activeLivesState.getOrDefault(emptyList())
+    val publishedReplays = publishedReplaysState.getOrDefault(emptyList())
+    val teacherPages = teacherPagesState.getOrDefault(emptyList())
+    val pendingConsents = pendingConsentState.getOrDefault(emptyList())
+    val ownTeacherPage = remember(teacherPages, currentUid) {
+        currentUid?.let { uid -> teacherPages.firstOrNull { it.teacherUid == uid } }
+    }
+
+    val liveError = activeLivesState.exceptionOrNull()?.let {
+        ServerErrorMapper.toLocalizedMessage(it, language, strings.academyServerErrorFallback)
+    }
+    val videoError = publishedReplaysState.exceptionOrNull()?.let {
+        ServerErrorMapper.toLocalizedMessage(it, language, strings.academyServerErrorFallback)
+    }
+
+    // Optional legacy published nodes solely for existing TeacherApplicationDialog when requested
+    val legacyNodesState by remember(repositories.levelsRepository, showApplyDialog) {
+        if (showApplyDialog) repositories.levelsRepository.observePublishedNodes()
         else flowOf(Result.success(emptyList()))
     }.collectAsStateWithLifecycle(initialValue = Result.success(emptyList()))
 
-    val isLoadingNodes = nodesState == null
-    val rawNodes = nodesState?.getOrDefault(emptyList()).orEmpty()
-    val publishedNodes = remember(rawNodes) { AcademyHierarchy.publishedOnly(rawNodes) }
-    val rootLevels = remember(publishedNodes) { AcademyHierarchy.rootLevels(publishedNodes) }
-    val allPublishedSubjects = remember(publishedNodes) { AcademyHierarchy.allPublishedSubjects(publishedNodes) }
-    val subjectNamesById = remember(allPublishedSubjects) { allPublishedSubjects.associate { it.id to it.nameAr } }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("academy_v2_root")
+    ) {
+        val loadedCatalog = catalog
+        when {
+            openTeacherUid != null -> {
+                val targetUid = openTeacherUid!!
+                AcademyTeacherPageView(
+                    teacherUid = targetUid,
+                    teacherPage = teacherPages.firstOrNull { it.teacherUid == targetUid },
+                    liveSessions = activeLives,
+                    allPublishedReplays = publishedReplays,
+                    pendingConsentSessions = pendingConsents,
+                    currentUid = currentUid,
+                    liveRepo = liveRepo,
+                    onBack = { openTeacherUid = null },
+                    onWatchSession = { session ->
+                        watchingSession = session
+                        scope.launch { runCatching { liveRepo.recordLiveView(session.id) } }
+                    },
+                    onPlayReplay = { replay ->
+                        scope.launch { runCatching { liveRepo.recordReplayView(replay.id) } }
+                    },
+                    subjectIds = loadedCatalog?.subjects?.map { it.id }?.takeIf { it.isNotEmpty() }
+                        ?: listOf("MATH", "FR", "EN", "PC", "SVT")
+                )
+            }
 
-    val liveSessions = liveState.getOrDefault(emptyList())
-    val teachers = teachersState.getOrDefault(emptyList())
-    val ownTeacherPage = remember(teachers, currentUid) {
-        currentUid?.let { uid -> teachers.firstOrNull { it.uid == uid } }
-    }
-    val ownApplication = ownAppState.getOrNull()
-    val ownVideos = ownTeacherVideosState.getOrDefault(emptyList())
-    val pendingOwnerVideos = remember(ownVideos, currentUid, isTeacher) {
-        if (isTeacher && !currentUid.isNullOrBlank()) {
-            AcademyRules.filterPendingDecisionForOwner(ownVideos, currentUid)
-        } else {
-            emptyList()
-        }
-    }
-
-    var selectedHomeSection by rememberSaveable { mutableStateOf(AcademyHomeSection.LEVELS) }
-    var showAdminPublishDialog by remember { mutableStateOf(false) }
-    var actionFeedback by remember { mutableStateOf<String?>(null) }
-
-    val primaryError = profileLoadError
-        ?: nodesState?.exceptionOrNull()
-        ?: liveState.exceptionOrNull()
-        ?: teachersState.exceptionOrNull()
-        ?: ownAppState.exceptionOrNull()
-        ?: ownTeacherVideosState.exceptionOrNull()
-        ?: viewedTeacherVideosState.exceptionOrNull()
-        ?: pendingAppsState.exceptionOrNull()
-
-    val errorMessage = primaryError?.let {
-        ServerErrorMapper.toArabicMessage(it, "الخادم غير متاح حالياً لتحميل بيانات الأكاديمية.")
-    }
-
-    when (val route = currentRoute) {
-        AcademyRoute.Levels -> {
-            AcademyLevelsView(
-                rootLevels = rootLevels,
-                liveSessions = liveSessions,
-                teachers = teachers,
-                userRole = userRole,
-                currentUid = currentUid,
-                ownTeacherPage = ownTeacherPage,
-                pendingOwnerVideos = pendingOwnerVideos,
-                isLoadingNodes = isLoadingNodes,
-                isOnline = isOnline,
-                errorMessage = errorMessage,
-                actionFeedback = actionFeedback,
-                selectedSection = selectedHomeSection,
-                onSelectSection = { selectedHomeSection = it },
-                onOpenLevel = { level ->
-                    navigateTo(AcademyRoute.LevelChildren(listOf(level)))
-                },
-                onStartLiveClick = {
-                    when (AcademyRules.evaluateBroadcastGate(ownTeacherPage)) {
-                        LiveBroadcastGate.NeedsTeacherPage -> {
-                            navigateTo(AcademyRoute.CreateTeacherPage(redirectToLiveAfter = true))
-                        }
-                        LiveBroadcastGate.Allowed -> {
-                            navigateTo(AcademyRoute.TeacherLiveStudio)
-                        }
+            openLesson != null && loadedCatalog != null -> {
+                val (lesson, path) = openLesson!!
+                val pathLessons = remember(loadedCatalog, path) {
+                    ImiAcademyCatalogRepository.lessonsForPath(loadedCatalog, path)
+                }
+                AcademyLessonReaderView(
+                    lesson = lesson,
+                    pathLessons = pathLessons,
+                    onBack = { openLesson = null },
+                    onOpenLesson = { next -> openLesson = next to path },
+                    onOpenExercisesForLesson = { lessonId ->
+                        exerciseLessonFilterId = lessonId
+                        selectedCoursSection = CoursSectionTab.EXERCICES
+                        selectedTab = AcademyMainTab.COURS
+                        openLesson = null
                     }
-                },
-                onOpenOwnTeacherPage = {
-                    if (!currentUid.isNullOrBlank()) {
-                        if (ownTeacherPage == null || !ownTeacherPage.published) {
-                            navigateTo(AcademyRoute.CreateTeacherPage(redirectToLiveAfter = false))
-                        } else {
-                            navigateTo(AcademyRoute.TeacherProfile(currentUid))
+                )
+            }
+
+            else -> {
+                // Header with optional back button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (onBack != null) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.testTag("academy_back_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = ui.backLabel, tint = Blue)
                         }
                     }
-                },
-                onOpenTeacherProfile = { uid ->
-                    navigateTo(AcademyRoute.TeacherProfile(uid))
-                },
-                onWatchLive = { sessionId ->
-                    navigateTo(AcademyRoute.LiveWatch(sessionId))
-                },
-                onCreateTeacherPage = {
-                    navigateTo(AcademyRoute.CreateTeacherPage(redirectToLiveAfter = true))
-                },
-                onAdminPublishCurriculum = { showAdminPublishDialog = true },
-                onOpenPreviewMode = onOpenPreviewMode
-            )
-        }
+                    Text(
+                        text = strings.academyTitle,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-        is AcademyRoute.LevelChildren -> {
-            AcademyLevelChildrenView(
-                nodePath = route.nodePath,
-                allPublishedNodes = publishedNodes,
-                isOnline = isOnline,
-                errorMessage = errorMessage,
-                onCrumbClick = { idx -> navigateByBreadcrumb(route.nodePath, idx) },
-                onBack = { navigateBack() },
-                onOpenChild = { child ->
-                    val nextPath = route.nodePath + child
-                    if (child.type == "subject") {
-                        navigateTo(AcademyRoute.SubjectLessons(nextPath))
-                    } else {
-                        navigateTo(AcademyRoute.LevelChildren(nextPath))
+                // EXACT 3 top navigation tabs ordered from reading-start: Cours | Live | Vidéo
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .testTag("academy_v2_top_tabs"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AcademyMainTab.entries.forEach { tab ->
+                        val isSelected = tab == selectedTab
+                        val label = when (tab) {
+                            AcademyMainTab.COURS -> ui.tabCours
+                            AcademyMainTab.LIVE -> ui.tabLive
+                            AcademyMainTab.VIDEO -> ui.tabVideo
+                        }
+                        Surface(
+                            color = if (isSelected) Blue.copy(alpha = 0.18f) else SurfaceRaised,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) Blue else DividerColor),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable { selectedTab = tab }
+                                .testTag(tab.testTag)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (isSelected) Blue else TextPrimary,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
-            )
-        }
 
-        is AcademyRoute.SubjectLessons -> {
-            AcademySubjectLessonsView(
-                nodePath = route.nodePath,
-                allPublishedNodes = publishedNodes,
-                isOnline = isOnline,
-                errorMessage = errorMessage,
-                onCrumbClick = { idx -> navigateByBreadcrumb(route.nodePath, idx) },
-                onBack = { navigateBack() },
-                onOpenLessonTitle = { lessonNode ->
-                    navigateTo(AcademyRoute.LessonPreparing(route.nodePath, lessonNode.nameAr))
-                }
-            )
-        }
+                Spacer(Modifier.height(4.dp))
 
-        is AcademyRoute.LessonPreparing -> {
-            AcademyLessonPreparingView(
-                nodePath = route.nodePath,
-                lessonTitle = route.lessonTitle,
-                onCrumbClick = { idx ->
-                    if (idx <= route.nodePath.size) {
-                        navigateByBreadcrumb(route.nodePath, idx)
+                when {
+                    catalogError != null -> {
+                        Box(Modifier.padding(16.dp)) { AcademyErrorCard(message = catalogError!!) }
                     }
-                },
-                onBack = { navigateBack() }
-            )
-        }
+                    loadedCatalog == null -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(32.dp), color = Blue)
+                        }
+                    }
+                    else -> {
+                        when (selectedTab) {
+                            AcademyMainTab.COURS -> {
+                                AcademyCoursTabContent(
+                                    catalog = loadedCatalog,
+                                    selectedLevelId = selectedLevelId,
+                                    selectedTrackId = selectedTrackId,
+                                    selectedSubjectId = selectedSubjectId,
+                                    selectedSection = selectedCoursSection,
+                                    exerciseLessonFilterId = exerciseLessonFilterId,
+                                    onSelectLevel = { lvlId ->
+                                        selectedLevelId = lvlId
+                                        exerciseLessonFilterId = null
+                                        val tracks = ImiAcademyCatalogRepository.tracksForLevel(loadedCatalog, lvlId)
+                                        val nextTrack = tracks.firstOrNull()
+                                        selectedTrackId = nextTrack?.id.orEmpty()
+                                        val subjects = ImiAcademyCatalogRepository.subjectsForTrack(loadedCatalog, nextTrack)
+                                        selectedSubjectId = subjects.firstOrNull()?.id.orEmpty()
+                                    },
+                                    onSelectTrack = { trId ->
+                                        selectedTrackId = trId
+                                        exerciseLessonFilterId = null
+                                        val track = loadedCatalog.tracks.firstOrNull { it.id == trId }
+                                        val subjects = ImiAcademyCatalogRepository.subjectsForTrack(loadedCatalog, track)
+                                        if (subjects.none { it.id == selectedSubjectId }) {
+                                            selectedSubjectId = subjects.firstOrNull()?.id.orEmpty()
+                                        }
+                                    },
+                                    onSelectSubject = { subjId ->
+                                        selectedSubjectId = subjId
+                                        exerciseLessonFilterId = null
+                                    },
+                                    onSelectSection = { section ->
+                                        selectedCoursSection = section
+                                        if (section != CoursSectionTab.EXERCICES) exerciseLessonFilterId = null
+                                    },
+                                    onClearExerciseFilter = { exerciseLessonFilterId = null },
+                                    onOpenLesson = { lesson, path -> openLesson = lesson to path }
+                                )
+                            }
 
-        is AcademyRoute.CreateTeacherPage -> {
-            CreateTeacherPageView(
-                existingProfile = ownTeacherPage,
-                publishedSubjects = allPublishedSubjects,
-                publishedLevels = rootLevels,
-                liveSessionsRepository = repositories.liveSessionsRepository,
-                isOnline = isOnline,
-                onCrumbHome = { navigateRoot() },
-                onBack = { navigateBack() },
-                onSuccess = { profile, msg ->
-                    actionFeedback = msg
-                    routeStack.removeAt(routeStack.lastIndex)
-                    if (route.redirectToLiveAfter) {
-                        routeStack.add(AcademyRoute.TeacherLiveStudio)
-                    } else {
-                        routeStack.add(AcademyRoute.TeacherProfile(profile.uid))
+                            AcademyMainTab.LIVE -> {
+                                AcademyLiveTabContent(
+                                    catalog = loadedCatalog,
+                                    liveSessions = activeLives,
+                                    pendingConsentSessions = pendingConsents,
+                                    ownTeacherPage = ownTeacherPage,
+                                    isTeacherVerified = isTeacherVerified,
+                                    currentUid = currentUid,
+                                    isOnline = isOnline,
+                                    liveRepo = liveRepo,
+                                    errorMessage = liveError,
+                                    onOpenTeacherPage = { uid -> openTeacherUid = uid },
+                                    onWatchSession = { session ->
+                                        watchingSession = session
+                                        scope.launch { runCatching { liveRepo.recordLiveView(session.id) } }
+                                    },
+                                    onOpenTeacherApplication = if (!liveRepo.isSparkDirectMode() && socialRepo != null && !currentUid.isNullOrBlank()) {
+                                        { showApplyDialog = true }
+                                    } else null
+                                )
+                            }
+
+                            AcademyMainTab.VIDEO -> {
+                                AcademyVideoTabContent(
+                                    catalog = loadedCatalog,
+                                    replays = publishedReplays,
+                                    errorMessage = videoError,
+                                    onOpenTeacherPage = { uid -> openTeacherUid = uid },
+                                    onPlayReplay = { replay ->
+                                        scope.launch { runCatching { liveRepo.recordReplayView(replay.id) } }
+                                    },
+                                    liveRepo = liveRepo
+                                )
+                            }
+                        }
                     }
                 }
-            )
-        }
-
-        AcademyRoute.TeacherLiveStudio -> {
-            TeacherLiveStudioView(
-                currentUid = currentUid.orEmpty(),
-                publishedLevels = rootLevels,
-                publishedSubjects = allPublishedSubjects,
-                sessions = liveSessions,
-                teacherVideos = ownVideos,
-                liveSessionsRepository = repositories.liveSessionsRepository,
-                teacherVideosRepository = repositories.teacherVideosRepository,
-                isOnline = isOnline,
-                onCrumbHome = { navigateRoot() },
-                onBack = { navigateBack() },
-                onWatchLive = { sessionId -> navigateTo(AcademyRoute.LiveWatch(sessionId)) }
-            )
-        }
-
-        is AcademyRoute.LiveWatch -> {
-            val session = liveSessions.firstOrNull { it.id == route.sessionId }
-            LiveWatchView(
-                session = session,
-                reactionsRepository = repositories.reactionsRepository,
-                currentUid = currentUid,
-                isOnline = isOnline,
-                onCrumbHome = { navigateRoot() },
-                onBack = { navigateBack() },
-                onOpenTeacher = { uid -> navigateTo(AcademyRoute.TeacherProfile(uid)) }
-            )
-        }
-
-        is AcademyRoute.TeacherProfile -> {
-            val profile = teachers.firstOrNull { it.uid == route.teacherUid }
-            val profileVideos = viewedTeacherVideosState.getOrDefault(emptyList())
-            TeacherProfileView(
-                teacherUid = route.teacherUid,
-                teacher = profile,
-                currentUid = currentUid,
-                userRole = userRole,
-                videos = profileVideos,
-                liveSessions = liveSessions,
-                subjectNamesById = subjectNamesById,
-                teacherVideosRepository = repositories.teacherVideosRepository,
-                reactionsRepository = repositories.reactionsRepository,
-                isOnline = isOnline,
-                onCrumbHome = { navigateRoot() },
-                onBack = { navigateBack() },
-                onOpenStudio = { navigateTo(AcademyRoute.TeacherLiveStudio) },
-                onWatchLive = { sessionId -> navigateTo(AcademyRoute.LiveWatch(sessionId)) }
-            )
+            }
         }
     }
 
+    watchingSession?.let { session ->
+        ImiMediaWatchDialog(
+            title = session.title,
+            subtitle = listOf(
+                session.teacherName,
+                session.subjectId,
+                session.levelId,
+                session.trackId,
+                "${session.viewerCount ?: 0} ${ui.liveViewersSuffix}"
+            ).filter { it.isNotBlank() }.joinToString(" • "),
+            mediaUrl = session.streamUrl,
+            ui = ui,
+            onDismiss = { watchingSession = null },
+            liveSession = session,
+            firestore = liveRepo.firestoreDbOrNull(),
+            currentUid = currentUid,
+            liveRepo = liveRepo
+        )
+    }
 
 
-    if (showAdminPublishDialog && socialRepo != null) {
-        val adminLevels = remember(adminNodesState) {
-            adminNodesState.getOrDefault(emptyList()).filter { it.type == "level" && it.parentId == null }
+    if (showApplyDialog && socialRepo != null) {
+        val rawNodes = legacyNodesState.getOrDefault(emptyList())
+        val pubNodes = remember(rawNodes) { AcademyHierarchy.publishedOnly(rawNodes) }
+        val legacyRootLevels = remember(pubNodes) { AcademyHierarchy.rootLevels(pubNodes) }
+        val legacySubjects = remember(pubNodes) { AcademyHierarchy.allPublishedSubjects(pubNodes) }
+        val dialogLevels = remember(legacyRootLevels, catalog) {
+            if (legacyRootLevels.isNotEmpty()) {
+                legacyRootLevels
+            } else {
+                catalog?.levels.orEmpty().map { lvl ->
+                    CurriculumNode(
+                        id = lvl.id,
+                        parentId = null,
+                        type = "level",
+                        nameAr = lvl.label.ar.ifBlank { lvl.id },
+                        nameFr = lvl.label.fr.ifBlank { lvl.id },
+                        order = lvl.order
+                    )
+                }
+            }
         }
-        AdminCurriculumPublishDialog(
+        val dialogSubjects = remember(legacySubjects, catalog) {
+            if (legacySubjects.isNotEmpty()) {
+                legacySubjects
+            } else {
+                catalog?.subjects.orEmpty().map { subj ->
+                    CurriculumNode(
+                        id = subj.id,
+                        parentId = null,
+                        type = "subject",
+                        nameAr = subj.label.ar.ifBlank { subj.id },
+                        nameFr = subj.label.fr.ifBlank { subj.id },
+                        order = subj.order
+                    )
+                }
+            }
+        }
+        TeacherApplicationDialog(
             repository = socialRepo,
-            levels = adminLevels,
-            onPublished = { msg ->
-                actionFeedback = msg
-                showAdminPublishDialog = false
+            levels = dialogLevels,
+            subjects = dialogSubjects,
+            onSubmitDirect = if (liveRepo.isSparkDirectMode()) {
+                { fullName, levelId, subjectId ->
+                    liveRepo.upsertTeacherPage(
+                        teacherName = fullName,
+                        subjectId = subjectId,
+                        photoUrl = ownTeacherPage?.photoUrl
+                    ).map {
+                        selectedLevelId = levelId
+                        selectedSubjectId = subjectId
+                    }
+                }
+            } else null,
+            onSuccess = {
+                showApplyDialog = false
+                if (liveRepo.isSparkDirectMode()) {
+                    selectedTab = AcademyMainTab.LIVE
+                }
             },
-            onDismiss = { showAdminPublishDialog = false }
+            onDismiss = { showApplyDialog = false }
         )
     }
 }

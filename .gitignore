@@ -1,23 +1,26 @@
-.gradle/
-**/build/
-local.properties
-.idea/
 *.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
 .DS_Store
-app/google-services.json
-*.jks
-*.keystore
-keystore.properties
-
-# Local-only secrets and environment files
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
 .env
-.env.*
-!.env.example
-infra/coturn/.env
-functions/.env
-functions/.env.*
-!functions/.env.example
+debug.keystore
+.android-preview/
 
-# Firebase Functions emulator secrets
-.secret.local
-functions/.secret.local
+/app/google-services.json
+/.aistudio/
+*.tsbuildinfo
+**/node_modules/
+**/.next/
+/app/build/

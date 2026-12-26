@@ -1,5 +1,6 @@
+import { projectDb } from "./projectDatabase";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { directConversationId } from "./conversationLogic";
 
@@ -42,7 +43,7 @@ async function ensureFriends(db: FirebaseFirestore.Firestore, a: string, b: stri
 export const blockUser = onCall<UidInput>(async request => {
   const actor = requireUser(request), target = validUid(request.data?.targetUid);
   if (actor === target) throw new HttpsError("invalid-argument", "لا يمكنك حظر حسابك.");
-  const db = getFirestore();
+  const db = projectDb();
   const profile = await db.doc("publicProfiles/" + target).get();
   if (!profile.exists) throw new HttpsError("not-found", "الحساب غير موجود.");
   const directRef = db.collection("conversations").doc(directConversationId(actor, target));
@@ -76,7 +77,7 @@ export const blockUser = onCall<UidInput>(async request => {
 export const unblockUser = onCall<UidInput>(async request => {
   const actor = requireUser(request), target = validUid(request.data?.targetUid);
   if (actor === target) throw new HttpsError("invalid-argument", "معرّف الحساب غير صالح.");
-  const db = getFirestore();
+  const db = projectDb();
   await db.doc("users/" + actor + "/blockedUsers/" + target).delete();
   const reverse = await db.doc("users/" + target + "/blockedUsers/" + actor).get();
   if (!reverse.exists) {
@@ -99,7 +100,7 @@ export const createGroupConversation = onCall<GroupInput>(async request => {
   }
   const participants = [...new Set([actor, ...(request.data.participantUids as unknown[]).map(validUid)])];
   if (participants.length < 3 || participants.length > 50) throw new HttpsError("invalid-argument", "المجموعة تتطلب ثلاثة أعضاء على الأقل.");
-  const db = getFirestore();
+  const db = projectDb();
   await assertSamePrivateChatRole(participants);
   const checks = participants.filter(uid => uid !== actor);
   await Promise.all(checks.map(async uid => { await ensureNoBlock(db, actor, uid); await ensureFriends(db, actor, uid); }));
@@ -121,7 +122,7 @@ export const addGroupParticipants = onCall<GroupInput & { conversationId?: unkno
   if (!Array.isArray(request.data?.participantUids) || request.data.participantUids.length < 1
     || request.data.participantUids.length > 20) throw new HttpsError("invalid-argument", "عدد الأعضاء غير صالح.");
   const additions = [...new Set((request.data.participantUids as unknown[]).map(validUid))];
-  const db = getFirestore(), ref = db.doc("conversations/" + conversationId);
+  const db = projectDb(), ref = db.doc("conversations/" + conversationId);
   const conversation = await ref.get();
   if (!conversation.exists || conversation.get("type") !== "group") throw new HttpsError("not-found", "المجموعة غير موجودة.");
   const admins = conversation.get("admins"), current = conversation.get("participants");

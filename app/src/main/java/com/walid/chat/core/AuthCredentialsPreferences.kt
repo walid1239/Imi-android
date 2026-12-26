@@ -14,7 +14,7 @@ object AuthCredentialsPreferences {
 
     fun isRemembered(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getBoolean(KEY_REMEMBER_ME, true)
+        return prefs.getBoolean(KEY_REMEMBER_ME, false)
     }
 
     fun save(context: Context, email: String, remember: Boolean) {

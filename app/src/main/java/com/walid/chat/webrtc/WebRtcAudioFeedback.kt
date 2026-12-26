@@ -57,7 +57,7 @@ internal class WebRtcAudioFeedback(context: Context) {
         }
     }
 
-    fun startIncomingRingtone() {
+    fun startIncomingRingtone(vibrateEnabled: Boolean = true) {
         stopRingingAndRingback()
         val ringerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
         if (ringerMode == AudioManager.RINGER_MODE_SILENT) return
@@ -84,7 +84,9 @@ internal class WebRtcAudioFeedback(context: Context) {
             }
         }
 
-        startVibrationPattern()
+        if (vibrateEnabled) {
+            startVibrationPattern()
+        }
     }
 
     fun stopRingingAndRingback() {

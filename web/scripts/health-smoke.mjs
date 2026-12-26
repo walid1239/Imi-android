@@ -45,6 +45,7 @@ try {
     }
     if (typeof body.firebase?.configured !== 'boolean'
       || !Object.hasOwn(body.firebase, 'projectId')
+      || typeof body.reelsUploadAvailable !== 'boolean'
       || typeof body.note !== 'string'
       || !body.note.includes('not a verified Firebase production connectivity check')) {
       throw new Error(`${path} omitted the Firebase configuration caveat.`);

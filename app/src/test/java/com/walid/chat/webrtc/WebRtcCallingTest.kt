@@ -7,12 +7,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.walid.chat.core.AppLanguage
+import com.walid.chat.core.LanguagePreferences
 import com.walid.chat.data.repository.ImiApiClient
 import com.walid.chat.ui.ChatCallOptionsDialog
 import com.walid.chat.ui.FirstCallDisclosureDialog
@@ -31,11 +35,13 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,12 +57,16 @@ class WebRtcCallingTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    @Test
-    fun iceCandidatesMustMatchTheActiveSdpRevision() {
-        assertTrue(isCurrentIceCandidateRevision(candidateRevision = 2, activeRevision = 2))
-        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 1, activeRevision = 2))
-        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 3, activeRevision = 2))
-        assertFalse(isCurrentIceCandidateRevision(candidateRevision = 0, activeRevision = 2))
+    @Before
+    fun setUpArabicLocale() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        LanguagePreferences.write(context, AppLanguage.ARABIC)
+    }
+
+    @After
+    fun tearDownLocale() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        LanguagePreferences.writeSelection(context, null)
     }
 
     @Test
@@ -261,36 +271,15 @@ class WebRtcCallingTest {
     }
 
     @Test
-    fun callsApiResponsesUnwrapServerDataEnvelope() {
-        val response = com.google.gson.JsonParser.parseString(
-            """{"ok":true,"data":{"callId":"call_123","iceServers":[{"urls":["stun:stun.l.google.com:19302"]}],"turnAvailable":false}}"""
-        ).asJsonObject
-        val data = unwrapCallApiData(response)
-
-        assertEquals("call_123", data.get("callId").asString)
-        assertEquals(1, data.getAsJsonArray("iceServers").size())
-        assertFalse(data.get("turnAvailable").asBoolean)
-    }
-
-    @Test
-    fun callsApiResponsesRejectMissingDataEnvelope() {
-        val response = com.google.gson.JsonParser.parseString(
-            """{"ok":true,"callId":"call_123"}"""
-        ).asJsonObject
-
-        assertTrue(runCatching { unwrapCallApiData(response) }.isFailure)
-    }
-
-    @Test
-    fun callSignalingAllowsRealTurnRouteAndFallsBackToPublicStunWithoutAuth() = runBlocking {
+    fun callSignalingAllowsRealTurnRouteAndFallsBackToPublicStunWhenUnauthenticated() = runBlocking {
         assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        val request = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
+        val turnRequest = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
             "https://imi-api-preview.vercel.app",
             "/api/v1/calls/turn-credentials",
             "fake-jwt",
             "{}"
         )
-        assertEquals("/api/v1/calls/turn-credentials", request.url.encodedPath)
+        assertEquals("https://imi-api-preview.vercel.app/api/v1/calls/turn-credentials", turnRequest.url.toString())
 
         val repo = CallSignalingRepository(
             auth = null,
@@ -636,30 +625,29 @@ class WebRtcCallingTest {
     }
 
     @Test
-    fun callSignalingAllowsServerRoutesAndStillRequiresAuthenticatedFirebaseUser() = runBlocking {
+    fun callSignalingRejectsInventedStartCallRouteAndRefusesDirectFirestoreCreate() = runBlocking {
         assertTrue(ImiApiClient.CALLS_BACKEND_SUPPORTED)
-        val startRequest = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
-            "https://imi-api-preview.vercel.app",
-            "/api/v1/calls/start",
-            "fake-jwt",
-            """{"conversationId":"direct_1234567890123456789012345678901234567890123456789012345678901234","calleeUid":"u2","kind":"audio"}"""
-        )
-        assertEquals("/api/v1/calls/start", startRequest.url.encodedPath)
-        val transitionRequest = com.walid.chat.data.repository.ImiApiHttp.buildRequest(
-            "https://imi-api-preview.vercel.app",
-            "/api/v1/calls/transition",
-            "fake-jwt",
-            """{"callId":"call_123","fromState":"ringing","toState":"declined"}"""
-        )
-        assertEquals("/api/v1/calls/transition", transitionRequest.url.encodedPath)
+        try {
+            com.walid.chat.data.repository.ImiApiHttp.buildRequest(
+                "https://imi-api-preview.vercel.app",
+                "/api/v1/calls/start",
+                "fake-jwt",
+                "{}"
+            )
+            org.junit.Assert.fail("Expected non-existent /api/v1/calls/start to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected rejection
+        }
 
         val repo = CallSignalingRepository(
             auth = null,
             firestore = null,
             apiClient = ImiApiClient("https://imi-api-preview.vercel.app")
         )
-        assertTrue(repo.createCall("u2", CallKind.AUDIO).isFailure)
-        assertTrue(repo.transitionState("call_123", CallSignalingState.RINGING, CallSignalingState.DECLINED).isFailure)
+        val createRes = repo.createCall("u2", CallKind.AUDIO)
+        assertTrue(createRes.isFailure)
+        val transitionRes = repo.transitionState("call_1", CallSignalingState.RINGING, CallSignalingState.DECLINED)
+        assertTrue(transitionRes.isFailure)
     }
 
     @Test
@@ -692,8 +680,9 @@ class WebRtcCallingTest {
 
         composeRule.setContent {
             IMITheme {
+                val overlayState by controller.state.collectAsStateWithLifecycle()
                 WebRtcCallOverlay(
-                    state = controller.state.value,
+                    state = overlayState,
                     onAcceptIncoming = {},
                     onRejectIncoming = {},
                     onToggleMic = {},
@@ -980,6 +969,30 @@ class WebRtcCallingTest {
         assertEquals(0, fakeSignaling.activeIncomingListeners)
         assertFalse(controller.isIncomingListenerActive.value)
     }
+
+    @Test
+    fun frenchLocaleEmitsZeroArabicCharactersInControllerErrors() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        LanguagePreferences.write(context, AppLanguage.FRENCH)
+        val arabicRegex = Regex("[\\u0600-\\u06FF]")
+        val offlineController = WebRtcCallController(
+            context = context,
+            signaling = FakeSignalingBackend(uid = "caller_fr", available = true),
+            isOnlineProvider = { false },
+            observeOnlineFlow = { flowOf(false) },
+            enableAudioFeedback = false,
+            audioFocusController = FakeAudioFocusController(),
+            dispatcher = Dispatchers.Unconfined
+        )
+
+        offlineController.startOutgoingCall("conv_fr", "callee_fr", "", CallKind.AUDIO)
+        assertEquals(CallPhase.ERROR, offlineController.state.value.phase)
+        val errMsg = offlineController.state.value.errorMessage.orEmpty()
+        assertTrue(errMsg.isNotBlank())
+        assertFalse("Expected French error message without Arabic characters: $errMsg", arabicRegex.containsMatchIn(errMsg))
+        assertFalse(arabicRegex.containsMatchIn(offlineController.state.value.peerName))
+        offlineController.release()
+    }
 }
 
 private class FakeSignalingBackend(
@@ -1106,6 +1119,9 @@ private class FakePeerMediaSession(
     override fun switchCamera() = Unit
     override fun setSpeakerphone(enabled: Boolean) {
         speakerStates.add(enabled)
+    }
+    override fun setAudioRoute(route: AudioRoute) {
+        speakerStates.add(route == AudioRoute.SPEAKER)
     }
     override suspend fun readConnectionMetrics(): ConnectionMetrics = ConnectionMetrics(rttMs = 20L, localCandidateType = "host")
     override fun dispose() {

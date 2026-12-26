@@ -1,5 +1,6 @@
+import { DATABASE_ID, projectDb } from "./projectDatabase";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
@@ -30,7 +31,7 @@ async function curriculumIds(value: unknown, type: "level" | "subject"): Promise
     throw new HttpsError("invalid-argument", "اختيارات المستوى أو المواد غير صالحة.");
   }
   const ids = [...new Set(value as string[])];
-  const db = getFirestore();
+  const db = projectDb();
   const docs = await Promise.all(ids.map(id => db.collection("curriculumNodes").doc(id).get()));
   if (docs.some(doc => !doc.exists || doc.get("status") !== "published" || doc.get("needsReview") === true || doc.get("type") !== type)) {
     throw new HttpsError("failed-precondition", "تتضمن الاختيارات عقدة غير منشورة أو من نوع غير صحيح.");
@@ -63,7 +64,7 @@ export const submitTeacherApplication = onCall<AppInput>(async request => {
     || !["application/pdf", "image/jpeg", "image/png"].includes(metadata.contentType ?? "")) {
     throw new HttpsError("invalid-argument", "يسمح بملف PDF أو صورة JPEG/PNG لا يتجاوز حجمها 10 ميغابايت.");
   }
-  const ref = getFirestore().collection("teacherApplications").doc(userId);
+  const ref = projectDb().collection("teacherApplications").doc(userId);
   const old = await ref.get();
   if (old.exists && old.get("status") === "pending") {
     throw new HttpsError("already-exists", "لديك طلب توثيق قيد المراجعة بالفعل.");
@@ -83,7 +84,7 @@ export const reviewTeacherApplication = onCall<ReviewInput>(async request => {
   const approved = request.data.approved;
   const desiredStatus = approved ? "approved" : "rejected";
   const note = typeof request.data.note === "string" ? request.data.note.trim().slice(0, 500) : "";
-  const db = getFirestore(), ref = db.collection("teacherApplications").doc(targetUid);
+  const db = projectDb(), ref = db.collection("teacherApplications").doc(targetUid);
 
   const result = await db.runTransaction(async transaction => {
     const application = await transaction.get(ref);
@@ -137,9 +138,9 @@ export const saveTeacherProfile = onCall<ProfileInput>(async request => {
   if (!String(metadata.contentType ?? "").startsWith("image/") || Number(metadata.size ?? 0) > 5 * 1024 * 1024) {
     throw new HttpsError("invalid-argument", "الصورة غير صالحة أو تتجاوز 5 ميغابايت.");
   }
-  const application = await getFirestore().collection("teacherApplications").doc(userId).get();
+  const application = await projectDb().collection("teacherApplications").doc(userId).get();
   const displayName = typeof application.get("fullName") === "string" ? application.get("fullName") : "أستاذ IMI";
-  await getFirestore().collection("teacherProfiles").doc(userId).set({
+  await projectDb().collection("teacherProfiles").doc(userId).set({
     uid: userId, displayName, bio, photoPath, subjectIds, levelIds, verified: true, badge: "أستاذ موثّق",
     contentAgreement: true, childSafetyAgreement: true,
     agreementAcceptances: createTeacherAgreementAcceptances(userId, FieldValue.serverTimestamp()),
@@ -161,7 +162,7 @@ export const scheduleTeacherLiveSession = onCall<LiveInput>(async request => {
     || startsAt.getTime() < Date.now() + 5 * 60_000 || startsAt.getTime() > Date.now() + 180 * 86400_000) {
     throw new HttpsError("invalid-argument", "عنوان البث أو المادة أو الموعد غير صالح.");
   }
-  const db = getFirestore(), profile = await db.collection("teacherProfiles").doc(userId).get();
+  const db = projectDb(), profile = await db.collection("teacherProfiles").doc(userId).get();
   if (!profile.exists || profile.get("profileComplete") !== true || profile.get("published") !== true
     || profile.get("contentAgreement") !== true || profile.get("childSafetyAgreement") !== true
     || !Array.isArray(profile.get("subjectIds")) || !profile.get("subjectIds").includes(subjectId)) {
@@ -191,7 +192,7 @@ type ReviewTeacherContentInput = { contentId?: unknown; approved?: unknown; note
 async function curriculumNode(idValue: unknown, expectedType: "level" | "track" | "subject" | "unit") {
   const id = clean(idValue, 2, 110);
   if (!id) throw new HttpsError("invalid-argument", "اختيار المنهاج غير صالح.");
-  const snapshot = await getFirestore().collection("curriculumNodes").doc(id).get();
+  const snapshot = await projectDb().collection("curriculumNodes").doc(id).get();
   if (!snapshot.exists || snapshot.get("status") !== "published" || snapshot.get("needsReview") === true || snapshot.get("type") !== expectedType) {
     throw new HttpsError("failed-precondition", "يجب اختيار عقدة منشورة صحيحة من شجرة المنهاج.");
   }
@@ -202,7 +203,7 @@ export const createTeacherContent = onCall<TeacherContentInput>(async request =>
   const userId = request.auth?.uid;
   if (!userId) throw new HttpsError("unauthenticated", "يجب تسجيل الدخول أولاً.");
   if (request.auth?.token.teacherVerified !== true) throw new HttpsError("permission-denied", "النشر متاح للأستاذ الموثق فقط.");
-  const db = getFirestore(), profile = await db.collection("teacherProfiles").doc(userId).get();
+  const db = projectDb(), profile = await db.collection("teacherProfiles").doc(userId).get();
   if (!profile.exists || profile.get("profileComplete") !== true || profile.get("published") !== true
     || profile.get("contentAgreement") !== true || profile.get("childSafetyAgreement") !== true) {
     throw new HttpsError("failed-precondition", "أكمل صفحة الأستاذ والاتفاقيات قبل إضافة المحتوى.");
@@ -294,7 +295,7 @@ export const reviewTeacherContent = onCall<ReviewTeacherContentInput>(async requ
   }
   const approved = request.data.approved;
   const desiredStatus = approved ? "published" : "rejected";
-  const db = getFirestore(), ref = db.collection("teacherContent").doc(contentId);
+  const db = projectDb(), ref = db.collection("teacherContent").doc(contentId);
   return db.runTransaction(async transaction => {
     const content = await transaction.get(ref);
     if (!content.exists) throw new HttpsError("not-found", "المحتوى غير موجود.");
@@ -321,7 +322,7 @@ export const reviewTeacherContent = onCall<ReviewTeacherContentInput>(async requ
 });
 
 async function applyTeacherClaimsOperation(operationId: string, operation: { targetUid: string; desiredTeacher: boolean }) {
-  const db = getFirestore();
+  const db = projectDb();
   const outboxRef = db.collection("teacherClaimsOutbox").doc(operationId);
   await applyTeacherClaimsOutboxOperation(operation, {
     getUser: async targetUid => {
@@ -351,7 +352,7 @@ async function applyTeacherClaimsOperation(operationId: string, operation: { tar
 }
 
 export const applyTeacherClaimsOutbox = onDocumentCreated(
-  { document: "teacherClaimsOutbox/{operationId}", retry: true },
+  { database: DATABASE_ID, document: "teacherClaimsOutbox/{operationId}", retry: true },
   async event => {
     const snapshot = event.data;
     if (!snapshot) return;
@@ -366,7 +367,7 @@ export const applyTeacherClaimsOutbox = onDocumentCreated(
 );
 
 export const reconcileTeacherClaims = onSchedule("every 15 minutes", async () => {
-  const db = getFirestore();
+  const db = projectDb();
   const pending = await db.collection("teacherClaimsOutbox").where("status", "==", "pending").limit(100).get();
   for (const operation of pending.docs) {
     const data = operation.data();

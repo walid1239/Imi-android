@@ -6,10 +6,34 @@ export async function postAuthenticated<T>(
   user: Pick<User, 'getIdToken'>,
   path: string,
   body: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const token = await user.getIdToken();
+  if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+  if (!signal) return sendAuthenticated<T>(token, path, body);
+  const request = new AbortController();
+  const stop = () => request.abort();
+  signal.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(stop, 45_000);
+  try {
+    return await sendAuthenticated<T>(token, path, body, request.signal);
+  } catch (err) {
+    if (!signal.aborted && request.signal.aborted) {
+      throw new Error('انتهت مهلة استجابة الخادم. تحقّق من حالة المقطع.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+
+async function sendAuthenticated<T>(
+  token: string, path: string, body: unknown, signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
+    signal,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,

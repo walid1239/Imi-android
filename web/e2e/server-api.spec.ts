@@ -137,7 +137,6 @@ test('friend request accept, reject and remove routes enforce ownership and reci
 
 test('group and block lifecycle routes enforce friendship, admin and bilateral safety rules', async () => {
   const suffix = fixtureSuffix(test.info().project.name, test.info().retry);
-  const actorUid = `imi-e2e-g-${suffix}`;
   const actorToken = await idToken(`e2e-g-${suffix}@imi.test`);
   const dUid = `imi-e2e-h-${suffix}`;
   const eUid = `imi-e2e-i-${suffix}`;
@@ -275,7 +274,7 @@ test('admin health probe is opt-in, requires a verified admin and reads the seed
   });
   expect(success.status).toBe(200);
   expect(await success.json()).toMatchObject({
-    status: 'ok', service: 'imi-admin-api', firestoreRead: true,
+    status: 'ok', service: 'imi-admin-api', checks: { firestoreRead: true },
   });
 });
 
@@ -367,6 +366,54 @@ test('teacher applications use HTTPS proof links, published curriculum and admin
   }, refreshedToken);
   expect(missingConsent.status).toBe(409);
 
+  // Verified teacher with published profile can publish recorded HTTPS lessons (not YouTube)
+  // and schedule free external HTTPS live sessions + transition status.
+  const youtubeVideo = await post('/api/v1/academy/videos', {
+    title: 'درس يوتيوب مرفوض هنا',
+    description: 'وصف',
+    sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    levelId: 'e2e-primary',
+    subjectId: 'e2e-primary-math',
+  }, refreshedToken);
+  expect(youtubeVideo.status).toBe(400);
+
+  const publishedVideo = await post('/api/v1/academy/videos', {
+    title: 'درس الكسور والعمليات الحسابية',
+    description: 'شرح واضح لتمارين المستوى الابتدائي.',
+    sourceUrl: 'https://res.cloudinary.com/demo/video/upload/imi-lesson.mp4',
+    levelId: 'e2e-primary',
+    subjectId: 'e2e-primary-math',
+  }, refreshedToken);
+  expect(publishedVideo.status).toBe(200);
+  const videoData = (await publishedVideo.json()).data as { id: string; sourceUrl: string };
+  expect(videoData.id).toBeTruthy();
+  expect((await adminDb.doc(`teacherContent/${videoData.id}`).get()).get('published')).toBe(true);
+
+  const liveCreate = await post('/api/v1/academy/live-sessions', {
+    title: 'حصة مراجعة مباشرة في الرياضيات',
+    levelId: 'e2e-primary',
+    subjectId: 'e2e-primary-math',
+    streamUrl: 'https://meet.jit.si/imi-e2e-session',
+    startsAtMillis: Date.now() + 600_000,
+  }, refreshedToken);
+  expect(liveCreate.status).toBe(200);
+  const liveSession = (await liveCreate.json()).data as { id: string; status: string };
+  expect(liveSession.status).toBe('scheduled');
+
+  const liveStart = await post('/api/v1/academy/live-sessions/status', {
+    sessionId: liveSession.id,
+    nextStatus: 'live',
+  }, refreshedToken);
+  expect(liveStart.status).toBe(200);
+  expect((await liveStart.json()).data.status).toBe('live');
+
+  const liveEnd = await post('/api/v1/academy/live-sessions/status', {
+    sessionId: liveSession.id,
+    nextStatus: 'ended',
+  }, refreshedToken);
+  expect(liveEnd.status).toBe(200);
+  expect((await liveEnd.json()).data.status).toBe('ended');
+
   const stored = await emulatorDocument('teacherApplications/' + applicantUid);
   const fields = stored?.fields as Record<string, { stringValue?: string }>;
   expect(fields.status.stringValue).toBe('approved');
@@ -388,7 +435,7 @@ test('teacher applications use HTTPS proof links, published curriculum and admin
 });
 
 
-test('teacher approval retries Auth claims directly without a Cloud Functions outbox', async () => {
+test('teacher approval remains approved after Auth sync failure and same-decision retry applies claims', async () => {
   const suffix = fixtureSuffix(test.info().project.name, test.info().retry);
   const adminToken = await idToken(`e2e-admin-${suffix}@imi.test`);
   const targetUid = `imi-e2e-claim-retry-${suffix}`;
@@ -414,17 +461,17 @@ test('teacher approval retries Auth claims directly without a Cloud Functions ou
   }, adminToken);
   expect(firstAttempt.status).toBe(503);
   expect((await adminDb.doc(`teacherApplications/${targetUid}`).get()).get('status')).toBe('approved');
-  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).exists).toBe(false);
+  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).get('status')).toBe('pending');
   expect((await adminAuth.getUser(targetUid)).customClaims?.teacherVerified).toBeUndefined();
 
-  // Remove the oversized unrelated claim, then retry the same decision; the API updates Auth directly.
+  // Remove the oversized unrelated claim, then retry the same decision.
   await adminAuth.setCustomUserClaims(targetUid, {});
   const retry = await post('/api/v1/admin/teachers/review', {
     uid: targetUid, approved: true,
   }, adminToken);
   expect(retry.status).toBe(200);
   expect((await retry.json()).data).toMatchObject({ status: 'approved', claimsSync: 'applied' });
-  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).exists).toBe(false);
+  expect((await adminDb.doc(`teacherClaimsOutbox/teacher-application-${targetUid}-approved`).get()).get('status')).toBe('applied');
 
   const refreshed = await idToken(email);
   const claims = JSON.parse(Buffer.from(refreshed.split('.')[1], 'base64url').toString('utf8')) as {

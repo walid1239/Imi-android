@@ -14,23 +14,6 @@ if (!getApps().length) initializeApp({ projectId });
 const auth = getAuth();
 const db = getFirestore();
 
-
-async function verifyAdminPasswordLogin(email) {
-  const origin = 'http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST;
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'fake-api-key';
-  const response = await fetch(origin + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(apiKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: 'IMI-Emulator-Password-2026!', returnSecureToken: true }),
-  });
-  const payload = await response.json();
-  if (!response.ok || typeof payload.idToken !== 'string') {
-    throw new Error('Admin email/password sign-in fixture failed: ' + (payload.error?.message || response.status));
-  }
-  const claims = await auth.verifyIdToken(payload.idToken, true);
-  if (claims.admin !== true) throw new Error('Admin email/password ID token did not contain admin=true.');
-}
-
 async function ensureUser(role, variant, displayName, admin = false) {
   const uid = `imi-e2e-${role}-${variant}`;
   const email = `e2e-${role}-${variant}@imi.test`;
@@ -46,11 +29,12 @@ async function ensureUser(role, variant, displayName, admin = false) {
       displayName,
     });
   }
-  user = await auth.updateUser(uid, { email, password: 'IMI-Emulator-Password-2026!', emailVerified: true, displayName, disabled: false });
-  await auth.setCustomUserClaims(uid, admin ? { admin: true } : (role === 'c' || role === 'k') ? { teacher: true, teacherVerified: true } : {});
-  if (admin) await verifyAdminPasswordLogin(email);
+  await auth.setCustomUserClaims(uid, admin ? { admin: true } : role === 'c' ? { teacher: true, teacherVerified: true } : {});
   await db.doc(`users/${uid}`).set({
     uid,
+    // Existing-user fixtures have completed onboarding. Never use a real phone number.
+    phoneHash: require('node:crypto').createHash('sha256').update('demo-phone-' + uid).digest('hex'),
+    phonePromptCompleted: true,
     displayName,
     city: 'الدار البيضاء',
     createdAt: FieldValue.serverTimestamp(),
@@ -65,16 +49,10 @@ async function ensureUser(role, variant, displayName, admin = false) {
 }
 
 async function main() {
-  // Keep emulator-only claims outbox state isolated; the Next.js API updates
-  // claims directly and must not depend on the legacy Functions trigger.
-  const staleClaimsOutbox = await db.collection('teacherClaimsOutbox').get();
-  await Promise.all(staleClaimsOutbox.docs.map(item => item.ref.delete()));
   for (const variant of ['desktop', 'mobile', 'desktop-retry1', 'mobile-retry1']) {
     await ensureUser('a', variant, 'تلميذ ألف ' + variant);
     await ensureUser('b', variant, 'تلميذ باء ' + variant);
     await ensureUser('c', variant, 'أستاذ اختبار موثّق ' + variant);
-    await ensureUser('k', variant, 'أستاذ مرشح للرفض ' + variant);
-    await ensureUser('z', variant, 'أستاذ مستقل لاختبار رفض الطلب ' + variant);
     await ensureUser('d', variant, 'تلميذ دال ' + variant);
     await ensureUser('e', variant, 'تلميذ هاء ' + variant);
     await ensureUser('f', variant, 'تلميذ فاء ' + variant);
@@ -193,77 +171,20 @@ async function main() {
       proofUrl: 'https://drive.google.com/file/d/imi-e2e-fixture/view',
       status: 'pending', submittedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
-    const rejectedTeacherUid = 'imi-e2e-k-' + variant;
-    await db.doc('teacherApplications/' + rejectedTeacherUid).set({
-      uid: rejectedTeacherUid, fullName: 'أستاذ مرشح للرفض ' + variant,
-      subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
-      proofUrl: 'https://example.com/rejected-teacher-proof',
-      status: 'pending', submittedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    const isolatedRejectedTeacherUid = 'imi-e2e-z-' + variant;
-    await db.doc('teacherApplications/' + isolatedRejectedTeacherUid).set({
-      uid: isolatedRejectedTeacherUid, fullName: 'أستاذ مستقل لاختبار رفض الطلب ' + variant,
-      subjectIds: ['e2e-primary-math'], levelIds: ['e2e-primary'],
-      proofUrl: 'https://example.com/isolated-rejected-teacher-proof',
-      status: 'pending', submittedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
 
-    const contentBase = {
-      ownerUid: 'imi-e2e-b-' + variant,
-      body: 'هذا نص تجريبي طويل بما يكفي لاختبار مراجعة المحتوى ونشره داخل مادة الرياضيات في بيئة المحاكي فقط.',
-      levelId: 'e2e-primary', trackId: 'e2e-primary-track',
+    const contentId = 'e2e-teacher-draft-' + variant;
+    await db.doc('teacherContent/' + contentId).set({
+      id: contentId, ownerUid: 'imi-e2e-b-' + variant,
+      title: 'درس أستاذ اختبار منشور ' + variant, body: 'هذا نص تجريبي طويل بما يكفي لاختبار مراجعة المحتوى ونشره داخل مادة الرياضيات في بيئة المحاكي فقط.',
+      kind: 'text', levelId: 'e2e-primary', trackId: 'e2e-primary-track',
       subjectId: 'e2e-primary-math', unitId: null,
       curriculumNodeIds: ['e2e-primary', 'e2e-primary-track', 'e2e-primary-math'],
       sourceType: 'original', sourceName: 'IMI E2E fixture', sourceUrl: null,
       license: 'Test-only original fixture', permissionNote: 'بيانات اختبار محلية فقط.',
-      reviewTier: 'light', createdAt: FieldValue.serverTimestamp(),
+      reviewTier: 'light', reviewStatus: 'pending', needsHumanReview: true,
+      status: 'draft', published: false, createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
-    };
-    const contentFixtures = [
-      {
-        id: 'e2e-teacher-pending-publish-' + variant,
-        title: 'محتوى أستاذ معلق للنشر ' + variant,
-        kind: 'recorded-video', mediaUrl: 'https://media.example.org/e2e-recording.mp4',
-        reviewStatus: 'pending', needsHumanReview: true, status: 'pendingDecision', published: false,
-      },
-      {
-        id: 'e2e-teacher-pending-remove-' + variant,
-        title: 'محتوى أستاذ معلق للإزالة ' + variant,
-        kind: 'text', mediaUrl: null,
-        reviewStatus: 'pending', needsHumanReview: true, status: 'pendingDecision', published: false,
-      },
-      {
-        id: 'e2e-teacher-saved-' + variant,
-        title: 'محتوى أستاذ محفوظ ' + variant,
-        kind: 'text', mediaUrl: null,
-        reviewStatus: 'pending', needsHumanReview: true, status: 'saved', published: false,
-      },
-      {
-        id: 'e2e-teacher-published-' + variant,
-        title: 'محتوى أستاذ منشور ' + variant,
-        kind: 'text', mediaUrl: null,
-        reviewStatus: 'approved', needsHumanReview: false, status: 'published', published: true,
-      },
-      {
-        id: 'e2e-teacher-removed-' + variant,
-        title: 'محتوى أستاذ مزال ' + variant,
-        kind: 'text', mediaUrl: null,
-        reviewStatus: 'rejected', needsHumanReview: true, status: 'removed', published: false,
-      },
-      {
-        id: 'e2e-teacher-draft-' + variant,
-        title: 'مسودة أستاذ قديمة ' + variant,
-        kind: 'text', mediaUrl: null,
-        reviewStatus: 'pending', needsHumanReview: true, status: 'draft', published: false,
-      },
-    ];
-    for (const fixture of contentFixtures) {
-      await db.doc('teacherContent/' + fixture.id).set({
-        ...contentBase,
-        ...fixture,
-        id: fixture.id,
-      }, { merge: true });
-    }
+    }, { merge: true });
   }
 
   const course = db.doc('courses/e2e-general-skills');

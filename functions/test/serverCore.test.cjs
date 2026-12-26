@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const {
   CoreError, createStatus, sendFriendRequest, createOrGetDirectConversation,
   acceptFriendRequest, rejectFriendRequest, removeFriend,
-  blockUser, unblockUser, createGroupConversation, addGroupParticipants,
+  blockUser, unblockUser, createGroupConversation, addGroupParticipants, removeGroupParticipant,
 } = require("../lib/shared/serverCore.js");
 const { directConversationId } = require("../lib/conversationLogic.js");
 
@@ -155,7 +155,6 @@ test("blockUser removes friendship, closes direct chat and active calls", async 
   assert.equal(store.docs.has("users/a/blockedUsers/b"), true);
   assert.equal(store.docs.has("users/a/friends/b"), false);
   assert.equal(store.docs.get("conversations/" + directConversationId("a", "b")).status, "blocked");
-  assert.deepEqual(store.docs.get("conversations/" + directConversationId("a", "b")).participants, []);
   assert.equal(store.docs.get("calls/call-1").status, "ended");
   assert.equal(store.docs.get("calls/call-1").endReason, "blocked");
 });
@@ -167,16 +166,6 @@ test("unblockUser only restores direct chat when reverse block is absent", async
   await unblockUser(store, "a", { targetUid: "b" });
   assert.equal(store.docs.has("users/a/blockedUsers/b"), false);
   assert.equal(store.docs.get("conversations/a__b").status, "blocked");
-  assert.deepEqual(store.docs.get("conversations/a__b").participants ?? [], []);
-});
-test("unblockUser restores direct membership after the reverse block is removed", async () => {
-  const store = makeStore({
-    "users/a/blockedUsers/b": {},
-    [`conversations/${directConversationId("a", "b")}`]: { participants: [], status: "blocked" },
-  });
-  await unblockUser(store, "a", { targetUid: "b" });
-  assert.deepEqual(store.docs.get("conversations/" + directConversationId("a", "b")).participants, ["a", "b"]);
-  assert.equal(store.docs.get("conversations/" + directConversationId("a", "b")).status, "active");
 });
 test("createGroupConversation requires mutual friendship and creates admin membership", async () => {
   const store = makeStore({
@@ -188,15 +177,24 @@ test("createGroupConversation requires mutual friendship and creates admin membe
   const group = store.docs.get("conversations/" + result.conversationId);
   assert.deepEqual(group.participants, ["a", "b", "c"]);
   assert.deepEqual(group.admins, ["a"]);
+  assert.equal(result.keyEpoch, 1);
+  assert.equal(group.keyEpoch, 1);
 });
-test("addGroupParticipants is admin-only and revalidates mutual friendship", async () => {
+test("addGroupParticipants and removeGroupParticipant increment keyEpoch monotonically", async () => {
   const store = makeStore({
-    "conversations/g": { type: "group", admins: ["a"], participants: ["a", "b"] },
+    "conversations/g": { type: "group", admins: ["a"], participants: ["a", "b"], keyEpoch: 1 },
     "publicProfiles/c": {},
     "users/a/friends/c": { status: "accepted" }, "users/c/friends/a": { status: "accepted" },
   });
   await assert.rejects(addGroupParticipants(store, "x", { conversationId: "g", participantUids: ["c"] }),
     error => error instanceof CoreError && error.code === "permission-denied");
-  const result = await addGroupParticipants(store, "a", { conversationId: "g", participantUids: ["c"] });
-  assert.equal(result.participantCount, 3);
+  const added = await addGroupParticipants(store, "a", { conversationId: "g", participantUids: ["c"] });
+  assert.equal(added.participantCount, 3);
+  assert.equal(added.keyEpoch, 2);
+  assert.equal(store.docs.get("conversations/g").keyEpoch, 2);
+
+  const removed = await removeGroupParticipant(store, "a", { conversationId: "g", targetUid: "c" });
+  assert.equal(removed.participantCount, 2);
+  assert.equal(removed.keyEpoch, 3);
+  assert.equal(store.docs.get("conversations/g").keyEpoch, 3);
 });

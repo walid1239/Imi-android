@@ -22,13 +22,27 @@ importScripts('https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging-comp
 firebase.initializeApp(${JSON.stringify(config)});
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
+  const data = payload.data || {};
+  const type = String(data.type || 'message');
+  const status = String(data.status || data.callStatus || '').toLowerCase();
+  const callId = String(data.callId || data.call_id || '');
+  if (type === 'call_ended' || (type === 'call' && ['ended', 'cancelled', 'canceled', 'missed', 'declined', 'rejected'].includes(status))) {
+    if (callId && self.registration.getNotifications) {
+      self.registration.getNotifications({ tag: 'call_' + callId }).then((items) => items.forEach((n) => n.close()));
+    }
+    return;
+  }
   const title = payload.notification?.title || 'رسالة جديدة في IMI';
+  const rawBody = String(data.text || data.body || payload.notification?.body || '');
+  const isEncrypted = rawBody.startsWith('imi:e2ee:');
+  const body = isEncrypted ? 'رسالة مشفرة جديدة' : (rawBody || 'لديك إشعار جديد.');
+  const tag = type === 'call' && callId ? ('call_' + callId) : (data.messageId || 'imi-message');
   const options = {
-    body: payload.notification?.body || 'لديك إشعار جديد.',
+    body,
     icon: '/icons/imi.svg',
     badge: '/icons/imi.svg',
-    data: payload.data || {},
-    tag: payload.data?.messageId || 'imi-message',
+    data,
+    tag,
     renotify: false,
   };
   self.registration.showNotification(title, options);

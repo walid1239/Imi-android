@@ -1,6 +1,7 @@
 package com.walid.chat
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
@@ -22,14 +24,13 @@ import com.google.firebase.auth.FirebaseAuth
 import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.AppThemeMode
 import com.walid.chat.core.FirebaseBootstrap
+import com.walid.chat.core.ImiNotificationHelper
 import com.walid.chat.core.ImiTranslations
 import com.walid.chat.core.LanguagePreferences
 import com.walid.chat.core.LocalAppLanguage
 import com.walid.chat.core.LocalAppStrings
 import com.walid.chat.core.SessionCheckResult
 import com.walid.chat.core.ThemePreferences
-import com.walid.chat.core.UserProfileCachePreferences
-import com.walid.chat.core.OutboxSyncWorker
 import com.walid.chat.ui.AuthScreen
 import com.walid.chat.ui.IMIApp
 import com.walid.chat.ui.theme.IMITheme
@@ -38,12 +39,15 @@ import com.walid.chat.webrtc.WebRtcCallViewModel
 class MainActivity : ComponentActivity() {
     private var auth: FirebaseAuth? = null
     private var signedInUid by mutableStateOf<String?>(null)
+    private var pendingVerificationEmail by mutableStateOf<String?>(null)
     private var firebaseSetupError by mutableStateOf<String?>(null)
     private var authNotice by mutableStateOf<String?>(null)
     private var themeMode by mutableStateOf(AppThemeMode.LIGHT)
-    private var appLanguage by mutableStateOf(AppLanguage.ARABIC)
+    private var selectedLanguageOverride by mutableStateOf<AppLanguage?>(null)
     private var authListener: FirebaseAuth.AuthStateListener? = null
-    private var pushSyncTriggeredForUid: String? = null
+    private var lastPushSyncedUid: String? = null
+    private var pendingLaunchChatId by mutableStateOf<String?>(null)
+    private var pendingLaunchCallId by mutableStateOf<String?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -53,7 +57,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         themeMode = ThemePreferences.read(this)
-        appLanguage = LanguagePreferences.read(this)
+        selectedLanguageOverride = LanguagePreferences.readSelection(this)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
 
         val bootstrap = FirebaseBootstrap.initialize(applicationContext)
         firebaseSetupError = bootstrap.setupError
@@ -61,50 +75,53 @@ class MainActivity : ComponentActivity() {
         auth = firebaseAuth
 
         if (firebaseAuth != null) {
-            fun syncSession(current: FirebaseAuth, isInitialCheck: Boolean) {
-                when (val result = FirebaseBootstrap.evaluateSession(current, signOutUnverified = isInitialCheck)) {
+            fun syncSession(current: FirebaseAuth) {
+                when (val result = FirebaseBootstrap.evaluateSession(current, signOutUnverified = false)) {
                     is SessionCheckResult.Valid -> {
-                        signedInUid?.takeIf { it != result.uid }?.let { previousUid ->
-                            UserProfileCachePreferences.clear(applicationContext, previousUid)
-                        }
                         signedInUid = result.uid
+                        pendingVerificationEmail = null
                         authNotice = null
-                        if (pushSyncTriggeredForUid != result.uid) {
-                            pushSyncTriggeredForUid = result.uid
+                        if (lastPushSyncedUid != result.uid) {
+                            lastPushSyncedUid = result.uid
                             FirebaseBootstrap.syncPushTokenIfSignedIn(applicationContext)
-                            OutboxSyncWorker.enqueueSync(applicationContext)
                         }
                     }
                     SessionCheckResult.AnonymousRejected -> {
                         signedInUid = null
-                        pushSyncTriggeredForUid = null
+                        pendingVerificationEmail = null
+                        lastPushSyncedUid = null
                         authNotice = FirebaseBootstrap.ANONYMOUS_REJECTED_NOTICE
                     }
                     SessionCheckResult.EmailVerificationRequired -> {
                         signedInUid = null
-                        pushSyncTriggeredForUid = null
-                        if (isInitialCheck) {
-                            authNotice = FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE
-                        }
-                    }
-                    SessionCheckResult.InvalidEmailDomain -> {
-                        signedInUid = null
-                        pushSyncTriggeredForUid = null
-                        authNotice = FirebaseBootstrap.INVALID_EMAIL_DOMAIN_NOTICE
+                        lastPushSyncedUid = null
+                        pendingVerificationEmail = current.currentUser?.email?.takeIf { it.isNotBlank() }
+                        authNotice = FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE
                     }
                     SessionCheckResult.SignedOut -> {
-                        signedInUid?.let { previousUid ->
-                            UserProfileCachePreferences.clear(applicationContext, previousUid)
-                        }
                         signedInUid = null
-                        pushSyncTriggeredForUid = null
+                        pendingVerificationEmail = null
+                        lastPushSyncedUid = null
                     }
                 }
             }
 
-            syncSession(firebaseAuth, isInitialCheck = true)
+            syncSession(firebaseAuth)
+            if (firebaseAuth.currentUser == null) {
+                firebaseAuth.pendingAuthResult
+                    ?.addOnSuccessListener {
+                        syncSession(firebaseAuth)
+                    }
+                    ?.addOnFailureListener { err ->
+                        authNotice = com.walid.chat.core.ServerErrorMapper.toLocalizedMessage(
+                            error = err,
+                            language = selectedLanguageOverride
+                                ?: LanguagePreferences.resolveSystemLanguage(resources.configuration)
+                        )
+                    }
+            }
             authListener = FirebaseAuth.AuthStateListener { current ->
-                syncSession(current, isInitialCheck = false)
+                syncSession(current)
             }.also { firebaseAuth.addAuthStateListener(it) }
         }
 
@@ -113,12 +130,13 @@ class MainActivity : ComponentActivity() {
             ThemePreferences.write(this, nextMode)
         }
 
-        val updateLanguage: (AppLanguage) -> Unit = { nextLanguage ->
-            appLanguage = nextLanguage
-            LanguagePreferences.write(this, nextLanguage)
+        val updateLanguageSelection: (AppLanguage?) -> Unit = { nextSelection ->
+            selectedLanguageOverride = nextSelection
+            LanguagePreferences.writeSelection(this, nextSelection)
         }
 
         val callViewModel = ViewModelProvider(this)[WebRtcCallViewModel::class.java]
+        handleNotificationIntent(intent)
 
         setContent {
             val systemDark = isSystemInDarkTheme()
@@ -127,7 +145,9 @@ class MainActivity : ComponentActivity() {
                 AppThemeMode.DARK -> true
                 AppThemeMode.SYSTEM -> systemDark
             }
-            val activeLanguage = appLanguage
+            val configuration = LocalConfiguration.current
+            val activeLanguage = selectedLanguageOverride
+                ?: LanguagePreferences.resolveSystemLanguage(configuration)
             val layoutDirection = if (activeLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             val currentStrings = ImiTranslations.get(activeLanguage)
 
@@ -138,23 +158,57 @@ class MainActivity : ComponentActivity() {
                     LocalAppStrings provides currentStrings
                 ) {
                     val activeUid = signedInUid
+                    val localizedAuthNotice = when (authNotice) {
+                        FirebaseBootstrap.ANONYMOUS_REJECTED_NOTICE -> currentStrings.authSessionExpiredNotice
+                        FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE -> currentStrings.authEmailVerificationRequiredNotice
+                        else -> authNotice
+                    }
                     when {
                         firebaseSetupError != null || auth == null -> {
                             callViewModel.clearSession()
                             AuthScreen(
                                 auth = null,
                                 setupError = firebaseSetupError,
-                                themeMode = themeMode,
-                                onThemeChange = updateTheme
+                                appLanguage = activeLanguage,
+                                onLanguageChange = updateLanguageSelection
                             )
                         }
                         activeUid == null -> {
                             callViewModel.clearSession()
                             AuthScreen(
                                 auth = auth,
-                                setupError = authNotice,
-                                themeMode = themeMode,
-                                onThemeChange = updateTheme
+                                setupError = localizedAuthNotice,
+                                initialPendingVerificationEmail = pendingVerificationEmail,
+                                appLanguage = activeLanguage,
+                                onClearSetupError = { authNotice = null },
+                                onLanguageChange = updateLanguageSelection,
+                                onSignedIn = { user ->
+                                    when (val evaluated = com.walid.chat.core.SessionGuard.evaluate(user)) {
+                                        is SessionCheckResult.Valid -> {
+                                            signedInUid = evaluated.uid
+                                            pendingVerificationEmail = null
+                                            authNotice = null
+                                            if (lastPushSyncedUid != evaluated.uid) {
+                                                lastPushSyncedUid = evaluated.uid
+                                                FirebaseBootstrap.syncPushTokenIfSignedIn(applicationContext)
+                                            }
+                                        }
+                                        SessionCheckResult.AnonymousRejected -> {
+                                            signedInUid = null
+                                            pendingVerificationEmail = null
+                                            authNotice = FirebaseBootstrap.ANONYMOUS_REJECTED_NOTICE
+                                        }
+                                        SessionCheckResult.EmailVerificationRequired -> {
+                                            signedInUid = null
+                                            pendingVerificationEmail = user.email?.takeIf { it.isNotBlank() }
+                                            authNotice = FirebaseBootstrap.EMAIL_VERIFICATION_REQUIRED_NOTICE
+                                        }
+                                        SessionCheckResult.SignedOut -> {
+                                            signedInUid = null
+                                            pendingVerificationEmail = null
+                                        }
+                                    }
+                                }
                             )
                         }
                         else -> key(activeUid) {
@@ -164,25 +218,34 @@ class MainActivity : ComponentActivity() {
                                 callController = callController,
                                 themeMode = themeMode,
                                 onThemeChange = updateTheme,
-                                appLanguage = activeLanguage,
-                                onLanguageChange = updateLanguage
+                                selectedLanguage = selectedLanguageOverride,
+                                onLanguageChange = updateLanguageSelection,
+                                launchChatId = pendingLaunchChatId,
+                                onLaunchChatConsumed = { pendingLaunchChatId = null },
+                                launchCallId = pendingLaunchCallId,
+                                onLaunchCallConsumed = { pendingLaunchCallId = null }
                             )
                         }
                     }
                 }
             }
         }
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            window.decorView.post {
-                val granted = ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-                if (!granted && !isFinishing) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        val chatId = intent?.getStringExtra(ImiNotificationHelper.EXTRA_CHAT_ID)?.trim()
+        val callId = intent?.getStringExtra(ImiNotificationHelper.EXTRA_CALL_ID)?.trim()
+        if (!chatId.isNullOrBlank()) {
+            pendingLaunchChatId = chatId
+        }
+        if (!callId.isNullOrBlank()) {
+            pendingLaunchCallId = callId
         }
     }
 

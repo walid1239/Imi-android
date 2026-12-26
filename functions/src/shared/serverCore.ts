@@ -1,6 +1,7 @@
 export type CoreErrorCode =
   | "unauthenticated" | "invalid-argument" | "resource-exhausted"
-  | "permission-denied" | "not-found" | "already-exists" | "failed-precondition";
+  | "permission-denied" | "not-found" | "already-exists" | "failed-precondition"
+  | "unavailable";
 
 export class CoreError extends Error {
   constructor(readonly code: CoreErrorCode, message: string) {
@@ -247,7 +248,7 @@ export async function createOrGetDirectConversation(
       return;
     }
     tx.create(`conversations/${conversationId}`, {
-      participants, status: "active", createdBy: uid,
+      participants, createdBy: uid,
       createdAt: store.serverTimestamp(), lastMessage: "",
       lastMessageAt: store.serverTimestamp(),
     });
@@ -280,9 +281,7 @@ export async function blockUser(store: StorePort, uidValue: unknown, input: { ta
     tx.set(paths[0], { uid: targetUid, blockedAt: store.serverTimestamp() });
     tx.delete(paths[1]); tx.delete(paths[2]); tx.delete(forward); tx.delete(reverse);
     const direct = byPath.get(directPath)!;
-    if (direct.exists) tx.update(directPath, {
-      status: "blocked", participants: [], lastMessage: "", updatedAt: store.serverTimestamp(),
-    });
+    if (direct.exists) tx.update(directPath, { status: "blocked", lastMessage: "", updatedAt: store.serverTimestamp() });
   });
 
   const [outgoingCalls, incomingCalls] = await Promise.all([
@@ -319,9 +318,7 @@ export async function unblockUser(store: StorePort, uidValue: unknown, input: { 
     const [own, reverse, direct] = await Promise.all([tx.get(ownPath), tx.get(reversePath), tx.get(directPath)]);
     if (own.exists) tx.delete(ownPath);
     if (!reverse.exists && direct.exists && direct.data.status === "blocked") {
-      tx.update(directPath, {
-        status: "active", participants: [uid, targetUid].sort(), updatedAt: store.serverTimestamp(),
-      });
+      tx.update(directPath, { status: "active", updatedAt: store.serverTimestamp() });
     }
   });
   return { status: "unblocked" as const };
@@ -365,11 +362,12 @@ export async function createGroupConversation(
     }
     const now = store.serverTimestamp();
     tx.create(`conversations/${conversationId}`, {
-      type: "group", name, ownerUid: uid, admins: [uid], participants, status: "active",
+      type: "group", name, ownerUid: uid, admins: [uid], participants,
+      keyEpoch: 1,
       createdBy: uid, createdAt: now, updatedAt: now, lastMessage: "", lastMessageAt: now,
     });
   });
-  return { conversationId, participantCount: participants.length };
+  return { conversationId, participantCount: participants.length, keyEpoch: 1 };
 }
 
 export async function addGroupParticipants(
@@ -391,11 +389,15 @@ export async function addGroupParticipants(
     new Set(members).size !== members.length || !Array.isArray(admins) || !admins.includes(uid)) {
     throw new CoreError("permission-denied", "مشرفو المجموعة فقط يمكنهم إضافة أعضاء.");
   }
+  const currentEpoch = typeof current.data.keyEpoch === "number" && Number.isInteger(current.data.keyEpoch) && current.data.keyEpoch >= 1
+    ? current.data.keyEpoch
+    : 1;
   const fresh = additions.filter(id => !members.includes(id));
-  if (!fresh.length) return { participantCount: members.length };
+  if (!fresh.length) return { participantCount: members.length, keyEpoch: currentEpoch };
   if (members.length + fresh.length > 50) throw new CoreError("resource-exhausted", "الحد الأقصى للمجموعة 50 عضواً.");
   const roles = await Promise.all([...members, ...fresh].map(id => store.isVerifiedTeacher(id)));
   if (roles.some(role => role !== roles[0])) throw new CoreError("permission-denied", "المجموعات الخاصة بين الأساتذة والتلاميذ غير متاحة.");
+  let nextEpoch = currentEpoch + 1;
   await store.runTransaction(async tx => {
     const paths = [
       conversationPath,
@@ -424,7 +426,90 @@ export async function addGroupParticipants(
         throw new CoreError("permission-denied", "لا يمكن إضافة عضو بسبب إعدادات الحظر.");
       }
     }
-    tx.update(conversationPath, { participants: [...members, ...fresh].sort(), updatedAt: store.serverTimestamp() });
+    const latestEpoch = typeof latest.data.keyEpoch === "number" && Number.isInteger(latest.data.keyEpoch) && latest.data.keyEpoch >= 1
+      ? latest.data.keyEpoch
+      : 1;
+    nextEpoch = latestEpoch + 1;
+    tx.update(conversationPath, {
+      participants: [...members, ...fresh].sort(),
+      keyEpoch: nextEpoch,
+      updatedAt: store.serverTimestamp(),
+    });
   });
-  return { participantCount: members.length + fresh.length };
+  return { participantCount: members.length + fresh.length, keyEpoch: nextEpoch };
+}
+
+export async function cancelFriendRequest(
+  store: StorePort, uidValue: unknown, input: { requestId?: unknown },
+) {
+  const uid = requireUid(uidValue, "معرّف المستخدم غير صالح.");
+  const requestId = requireUid(input.requestId, "معرّف طلب الصداقة غير صالح.", 300);
+  return store.runTransaction(async tx => {
+    const path = `friendRequests/${requestId}`;
+    const request = await tx.get(path);
+    if (!request.exists) throw new CoreError("not-found", "طلب الصداقة غير موجود.");
+    if (request.data.fromUid !== uid) {
+      throw new CoreError("permission-denied", "يمكن للمرسل فقط إلغاء طلب الصداقة الصادر.");
+    }
+    if (request.data.status === "cancelled") return { status: "cancelled" as const };
+    if (request.data.status !== "pending") {
+      throw new CoreError("failed-precondition", "هذا الطلب لم يعد قيد الانتظار.");
+    }
+    tx.update(path, { status: "cancelled", updatedAt: store.serverTimestamp() });
+    return { status: "cancelled" as const };
+  });
+}
+
+export async function removeGroupParticipant(
+  store: StorePort, uidValue: unknown,
+  input: { conversationId?: unknown; targetUid?: unknown },
+) {
+  const uid = requireUid(uidValue, "معرّف المستخدم غير صالح.");
+  const conversationId = requireUid(input.conversationId, "معرّف المجموعة غير صالح.");
+  const targetUid = input.targetUid === undefined
+    ? uid
+    : requireUid(input.targetUid, "معرّف عضو المجموعة غير صالح.");
+  const conversationPath = `conversations/${conversationId}`;
+  return store.runTransaction(async tx => {
+    const snap = await tx.get(conversationPath);
+    if (!snap.exists || snap.data.type !== "group") {
+      throw new CoreError("not-found", "المجموعة غير موجودة.");
+    }
+    const members = Array.isArray(snap.data.participants)
+      ? snap.data.participants.filter((m): m is string => typeof m === "string")
+      : [];
+    const admins = Array.isArray(snap.data.admins)
+      ? snap.data.admins.filter((a): a is string => typeof a === "string")
+      : [];
+    if (!members.includes(uid)) {
+      throw new CoreError("permission-denied", "لست عضواً في هذه المجموعة.");
+    }
+    if (!members.includes(targetUid)) {
+      throw new CoreError("not-found", "العضو غير موجود في هذه المجموعة.");
+    }
+    if (targetUid !== uid && !admins.includes(uid)) {
+      throw new CoreError("permission-denied", "مشرفو المجموعة فقط يمكنهم إزالة أعضاء آخرين.");
+    }
+    const remaining = members.filter(m => m !== targetUid);
+    if (remaining.length === 0) {
+      tx.delete(conversationPath);
+      return { conversationId, participantCount: 0, removedUid: targetUid };
+    }
+    const remainingAdmins = admins.filter(a => a !== targetUid);
+    const nextAdmins = remainingAdmins.length > 0 ? remainingAdmins : [remaining[0]];
+    const currentOwner = typeof snap.data.ownerUid === "string" ? snap.data.ownerUid : "";
+    const nextOwner = currentOwner && remaining.includes(currentOwner) ? currentOwner : nextAdmins[0];
+    const currentEpoch = typeof snap.data.keyEpoch === "number" && Number.isInteger(snap.data.keyEpoch) && snap.data.keyEpoch >= 1
+      ? snap.data.keyEpoch
+      : 1;
+    const nextEpoch = currentEpoch + 1;
+    tx.update(conversationPath, {
+      participants: remaining,
+      admins: nextAdmins,
+      ownerUid: nextOwner,
+      keyEpoch: nextEpoch,
+      updatedAt: store.serverTimestamp(),
+    });
+    return { conversationId, participantCount: remaining.length, removedUid: targetUid, keyEpoch: nextEpoch };
+  });
 }

@@ -1364,7 +1364,8 @@ class SocialAcademyRepository(
         )
     }
 
-    suspend fun checkReelsUploadAvailability(): Boolean = usesSparkReels || checkCloudReelStorageAvailable()
+    suspend fun checkReelsUploadAvailability(): Boolean =
+        !currentUid().isNullOrBlank() && (usesSparkReels || checkCloudReelStorageAvailable())
 
     suspend fun checkCloudReelStorageAvailable(): Boolean = runCatching {
         apiClient.isConfigured() && apiClient.fetchReelsUploadAvailable()

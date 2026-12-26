@@ -27,7 +27,7 @@ class ImiApiClient(
     baseUrl: String? = null,
     private val httpClient: OkHttpClient = OkHttpClient()
 ) {
-    private val effectiveBaseUrl = (baseUrl ?: BuildConfig.IMI_API_BASE_URL.ifBlank { DEFAULT_API_BASE_URL })
+    private val effectiveBaseUrl = (baseUrl ?: DEFAULT_API_BASE_URL)
         .trim()
         .trimEnd('/')
 
@@ -182,7 +182,7 @@ class ImiApiClient(
     }
 
     companion object {
-        const val DEFAULT_API_BASE_URL = ""
+        val DEFAULT_API_BASE_URL = BuildConfig.IMI_API_BASE_URL
         const val EXPECTED_API_VERSION = "2026.12-phase1"
         const val CALLS_BACKEND_SUPPORTED = true
         const val NOTIFICATIONS_DISPATCH_SUPPORTED = true

@@ -155,6 +155,8 @@ android {
 
     defaultConfig {
         buildConfigField("String", "IMI_API_BASE_URL", "\"${imiApiBaseUrl}\"")
+        val sparkReels = providers.gradleProperty("IMI_SPARK_REELS").orNull?.toBooleanStrict() ?: false
+        buildConfigField("boolean", "IMI_SPARK_REELS", sparkReels.toString())
         applicationId = "com.walid.chat"
         minSdk = 26
         targetSdk = 35

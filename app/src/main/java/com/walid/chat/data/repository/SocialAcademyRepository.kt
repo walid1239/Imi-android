@@ -97,6 +97,7 @@ class SocialAcademyRepository(
     internal val gson = Gson()
     internal val firestoreDb: FirebaseFirestore get() = firestore
     internal val imiApi: ImiApiClient get() = apiClient
+    internal val usesSparkReels: Boolean get() = com.walid.chat.BuildConfig.IMI_SPARK_REELS || !apiClient.isConfigured()
 
     private val delegate by lazy {
         SocialMediaAndContactsDelegate(
@@ -1363,7 +1364,7 @@ class SocialAcademyRepository(
         )
     }
 
-    suspend fun checkReelsUploadAvailability(): Boolean = checkCloudReelStorageAvailable()
+    suspend fun checkReelsUploadAvailability(): Boolean = usesSparkReels || checkCloudReelStorageAvailable()
 
     suspend fun checkCloudReelStorageAvailable(): Boolean = runCatching {
         apiClient.isConfigured() && apiClient.fetchReelsUploadAvailable()
@@ -1638,7 +1639,7 @@ class SocialAcademyRepository(
                 stage = "preflight"
             )
         }
-        if (!apiClient.isConfigured()) {
+        if (usesSparkReels) {
             val tempFile = java.io.File(context.cacheDir, "spark_reel_${UUID.randomUUID()}.mp4")
             return@safeFirestoreResult try {
                 withContext(Dispatchers.IO) {

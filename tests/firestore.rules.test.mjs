@@ -1882,3 +1882,36 @@ test('groupKeyEnvelopes restrict reads to recipient member and validate E2EE wra
 
 
 
+
+test('Android Spark Reels round trip preserves a multi-part video for a second viewer', async () => {
+  const { updateDoc } = await import('firebase/firestore');
+  const { writeFileSync } = await import('node:fs');
+  const owner = env.authenticatedContext('alice').firestore();
+  const viewer = env.authenticatedContext('bob').firestore();
+  const path = 'reels/android-roundtrip';
+  const size = 450000;
+  const sample = process.env.IMI_TEST_MP4 ? readFileSync(process.env.IMI_TEST_MP4) :
+    Buffer.from(Uint8Array.from({ length: size * 2 + 17 }, (_, i) => i % 251));
+  const count = Math.ceil(sample.length / size);
+  assert.ok(count > 1 && sample.length <= 12582912);
+  await assertSucceeds(setDoc(doc(owner, path), {
+    ownerUid: 'alice', caption: 'MP4', contentType: 'video/mp4', durationSec: 8,
+    videoUrl: 'imi://firestore/' + path, storageMode: 'firestore_chunks',
+    status: 'uploading', chunkCount: count, byteSize: sample.length,
+    likesCount: 0, commentsCount: 0, viewsCount: 0, createdAt: serverTimestamp()
+  }));
+  for (let index = 0; index < count; index++) {
+    const data = sample.subarray(index * size, (index + 1) * size).toString('base64');
+    await assertSucceeds(setDoc(doc(owner, path + '/chunks/chunk_' + String(index).padStart(2, '0')), { index, data }));
+  }
+  const parts = query(collection(viewer, path + '/chunks'), orderBy('index'));
+  await assertFails(getDocs(parts));
+  await assertSucceeds(updateDoc(doc(owner, path), { status: 'approved' }));
+  const chunks = await assertSucceeds(getDocs(parts));
+  assert.equal(chunks.size, count);
+  const restored = Buffer.concat(chunks.docs.map(d => Buffer.from(d.data().data, 'base64')));
+  assert.equal(restored.equals(sample), true);
+  if (process.env.IMI_TEST_MP4 && process.env.IMI_TEST_RESTORED_MP4) {
+    writeFileSync(process.env.IMI_TEST_RESTORED_MP4, restored, { flag: 'wx' });
+  }
+});

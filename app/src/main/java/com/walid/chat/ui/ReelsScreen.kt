@@ -988,7 +988,7 @@ internal fun ReelsScreen(repository: SocialAcademyRepository) {
                     else -> null
                 }
                 if (meta != null) {
-                    val useSparkDirectUpload = !repository.imiApi.isConfigured()
+                    val useSparkDirectUpload = repository.usesSparkReels
                     uploadJob = scope.launch {
                         var processedFile: File? = null
                         var persistedJob: ReelUploadJobEntity? = null

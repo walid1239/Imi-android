@@ -21,7 +21,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         if (action == ImiNotificationHelper.ACTION_DECLINE_CALL) {
             val callId = intent.getStringExtra(ImiNotificationHelper.EXTRA_CALL_ID) ?: return
-            ImiNotificationHelper.cancelCallNotification(appContext, callId)
+            IncomingCallAlerts.dismissFromOutside(appContext, callId)
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {

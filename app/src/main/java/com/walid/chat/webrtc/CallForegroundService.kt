@@ -76,14 +76,16 @@ class CallForegroundService : Service() {
             if (isVideo) strings.callsVideoCallMode else strings.callsVoiceCallMode
         }
 
-        val notification = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_CALLS)
+        val notification = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_ACTIVE_CALL)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(subtitle)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(returnPendingIntent)
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,

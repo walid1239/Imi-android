@@ -5,6 +5,8 @@ import com.walid.chat.core.AudioRoutePreference
 import com.walid.chat.core.CallPreferences
 import com.walid.chat.core.CallSettings
 import com.walid.chat.core.ImiNotificationHelper
+import com.walid.chat.core.IncomingCallAlerts
+import com.walid.chat.core.PrivacyPreferences
 import com.walid.chat.core.ImiStrings
 import com.walid.chat.core.ImiTranslations
 import com.walid.chat.core.LanguagePreferences
@@ -103,6 +105,15 @@ class WebRtcCallController(
     private var iceRestartInFlight = false
     private var isActiveCaller = true
 
+    init {
+        if (enableAudioFeedback) scope.launch {
+            IncomingCallAlerts.remoteStops.collect { id ->
+                val current = _state.value
+                if (current.callId == id && current.phase == CallPhase.RINGING_INCOMING) resetToIdle()
+            }
+        }
+    }
+
     fun startListeningForIncoming(currentUid: String) {
         if (!signaling.isServiceAvailable() || currentUid.isBlank()) {
             stopListeningForIncoming()
@@ -140,7 +151,7 @@ class WebRtcCallController(
                             pendingIncomingDoc = incoming
                             val peerName = signaling.fetchPeerDisplayName(incoming.callerUid)
                             val initialRoute = resolveInitialAudioRoute(incoming.type)
-                            val callPrefs = readCallSettingsSafe()
+                            if (enableAudioFeedback && IncomingCallAlerts.isClosed(incoming.callId)) return@collect
                             _state.value = CallUiState(
                                 callId = incoming.callId,
                                 conversationId = incoming.conversationId,
@@ -156,7 +167,6 @@ class WebRtcCallController(
                                 isControlsVisible = true
                             )
                             currentSignalingState = CallSignalingState.RINGING
-                            audioFeedback?.startIncomingRingtone(vibrateEnabled = callPrefs.vibrateOnIncoming)
                             startLocalIncomingExpiry(incoming, serverNow, fallbackNow)
                         }
                     } else if (currentPhase == CallPhase.RINGING_INCOMING) {
@@ -213,7 +223,7 @@ class WebRtcCallController(
                 pendingIncomingDoc = doc
                 val peerName = signaling.fetchPeerDisplayName(doc.callerUid)
                 val initialRoute = resolveInitialAudioRoute(doc.type)
-                val callPrefs = readCallSettingsSafe()
+                if (enableAudioFeedback && IncomingCallAlerts.isClosed(doc.callId)) return@launch
                 _state.value = CallUiState(
                     callId = doc.callId,
                     conversationId = doc.conversationId,
@@ -229,7 +239,6 @@ class WebRtcCallController(
                     isControlsVisible = true
                 )
                 currentSignalingState = CallSignalingState.RINGING
-                audioFeedback?.startIncomingRingtone(vibrateEnabled = callPrefs.vibrateOnIncoming)
                 startLocalIncomingExpiry(doc, serverNow, fallbackNow)
             }
         }
@@ -241,14 +250,27 @@ class WebRtcCallController(
         fallbackSnapshotNow: Long?
     ) {
         incomingExpiryJob?.cancel()
-        val remainingMs = CallStateMachine.remainingIncomingRingWindowMs(
+        val ringFor = CallStateMachine.remainingIncomingRingWindowMs(
             doc = incoming,
             serverNowMillis = serverNow,
             fallbackSnapshotNowMillis = fallbackSnapshotNow,
-            staleAfterMs = incomingStaleWindowMs
+            staleAfterMs = minOf(incomingStaleWindowMs, IncomingCallAlerts.RING_LIMIT_MS),
+            fallbackMarginMs = 0L
         )
+        if (enableAudioFeedback && ringFor > 0L) {
+            val alertsEnabled = PrivacyPreferences.read(appContext, incoming.calleeUid).pushCallsEnabled
+            val posted = alertsEnabled && runCatching {
+                IncomingCallAlerts.show(
+                    appContext, incoming.conversationId, incoming.callId, incoming.type.wireValue,
+                    _state.value.peerName, currentStrings().callsVoiceCallMode, ringFor
+                )
+            }.getOrDefault(false)
+            if (!posted && !IncomingCallAlerts.isClosed(incoming.callId)) {
+                audioFeedback?.startIncomingRingtone(vibrateEnabled = readCallSettingsSafe().vibrateOnIncoming)
+            }
+        }
         incomingExpiryJob = scope.launch {
-            delay(remainingMs)
+            delay(ringFor)
             if (_state.value.callId == incoming.callId && _state.value.phase == CallPhase.RINGING_INCOMING) {
                 _locallyMissedCallIds.update { it + incoming.callId }
                 ImiNotificationHelper.cancelCallNotification(appContext, incoming.callId)
@@ -951,6 +973,9 @@ class WebRtcCallController(
     }
 
     private fun resetSessionArtifacts() {
+        if (_state.value.phase == CallPhase.RINGING_INCOMING) {
+            ImiNotificationHelper.cancelCallNotification(appContext, _state.value.callId)
+        }
         incomingExpiryJob?.cancel()
         callDocJob?.cancel()
         candidatesJob?.cancel()

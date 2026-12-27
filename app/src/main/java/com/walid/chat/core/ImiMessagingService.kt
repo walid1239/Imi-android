@@ -47,7 +47,7 @@ class ImiMessagingService : FirebaseMessagingService() {
         val callId = data["callId"] ?: data["call_id"].orEmpty()
         val callKind = data["callType"] ?: data["kind"] ?: "audio"
 
-        if (type != "call" && chatId.isNotBlank() && ActiveChatTracker.isChatActive(chatId)) {
+        if (type != "call" && type != "call_ended" && chatId.isNotBlank() && ActiveChatTracker.isChatActive(chatId)) {
             return
         }
 
@@ -62,29 +62,26 @@ class ImiMessagingService : FirebaseMessagingService() {
         }
 
         val callStatus = (data["status"] ?: data["callStatus"]).orEmpty().lowercase().trim()
-        if (type == "call_ended" || (type == "call" && callStatus in setOf("ended", "cancelled", "canceled", "missed", "declined", "rejected"))) {
-            if (callId.isNotBlank()) {
-                ImiNotificationHelper.cancelCallNotification(applicationContext, callId)
-            }
-            return
-        }
-        if (type == "call" && remoteMessage.sentTime > 0L &&
-            (System.currentTimeMillis() - remoteMessage.sentTime) > com.walid.chat.webrtc.CallStateMachine.STALE_RING_WINDOW_MS
-        ) {
-            if (callId.isNotBlank()) {
-                ImiNotificationHelper.cancelCallNotification(applicationContext, callId)
+        if (type == "call_ended" || type == "call") {
+            if (callId.isBlank()) return
+            val remaining = IncomingCallAlerts.remainingMillis(remoteMessage.sentTime, System.currentTimeMillis())
+            if (type == "call_ended" || IncomingCallAlerts.shouldDismiss(callStatus) || remaining == 0L) {
+                IncomingCallAlerts.dismissFromOutside(applicationContext, callId)
+            } else if (PrivacyPreferences.read(applicationContext, myUid).pushCallsEnabled) {
+                if (IncomingCallAlerts.show(applicationContext, chatId, callId, callKind, senderName, messageText, remaining)) {
+                    IncomingCallAlerts.watchWhileRinging(applicationContext, callId, myUid, remaining)
+                }
             }
             return
         }
 
-        if (type != "call" && type != "call_ended" && messageId.isNotBlank() && isDuplicateMessageId(messageId)) {
+        if (messageId.isNotBlank() && isDuplicateMessageId(messageId)) {
             return
         }
 
         ImiNotificationHelper.createNotificationChannels(applicationContext)
 
         when (type) {
-            "call" -> showCallNotification(strings, chatId, callId, callKind, senderName, messageText)
             "academy" -> showAcademyNotification(senderName, messageText)
             else -> {
                 val displayText = com.walid.chat.core.crypto.ImiE2eeEngine.resolveNotificationText(
@@ -234,80 +231,6 @@ class ImiMessagingService : FirebaseMessagingService() {
             .build()
 
         notifySafely(notificationId, notification)
-    }
-
-    private fun showCallNotification(
-        strings: ImiStrings,
-        chatId: String,
-        callId: String,
-        callKind: String,
-        senderName: String,
-        messageText: String
-    ) {
-        val notificationId = ImiNotificationHelper.callNotificationId(callId, chatId.ifBlank { senderName })
-        val contentIntent = Intent(applicationContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(ImiNotificationHelper.EXTRA_CHAT_ID, chatId)
-            putExtra(ImiNotificationHelper.EXTRA_CALL_ID, callId)
-        }
-        val answerPendingIntent = PendingIntent.getActivity(
-            applicationContext,
-            notificationId,
-            contentIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val declineIntent = Intent(applicationContext, NotificationActionReceiver::class.java).apply {
-            action = ImiNotificationHelper.ACTION_DECLINE_CALL
-            putExtra(ImiNotificationHelper.EXTRA_CALL_ID, callId)
-        }
-        val declinePendingIntent = PendingIntent.getBroadcast(
-            applicationContext,
-            notificationId + 1,
-            declineIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val callerPerson = Person.Builder()
-            .setName(senderName.ifBlank { strings.notifDefaultSenderName })
-            .build()
-
-        val subtitle = if (callKind == "video") strings.notifIncomingVideoSubtitle else messageText
-
-        val builder = NotificationCompat.Builder(applicationContext, ImiNotificationHelper.CHANNEL_CALLS)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(senderName)
-            .setContentText(subtitle)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setContentIntent(answerPendingIntent)
-            .setTimeoutAfter(45_000L)
-            .setAutoCancel(true)
-
-        if (callId.isNotBlank()) {
-            runCatching {
-                val style = NotificationCompat.CallStyle.forIncomingCall(
-                    callerPerson,
-                    declinePendingIntent,
-                    answerPendingIntent
-                ).setIsVideo(callKind == "video")
-                builder.setStyle(style)
-            }.onFailure {
-                builder.addAction(
-                    android.R.drawable.ic_menu_close_clear_cancel,
-                    strings.notifDeclineCallAction,
-                    declinePendingIntent
-                )
-                builder.addAction(
-                    android.R.drawable.ic_menu_call,
-                    strings.notifReplyAction,
-                    answerPendingIntent
-                )
-            }
-        }
-
-        notifySafely(notificationId, builder.build())
     }
 
     private fun showAcademyNotification(title: String, messageText: String) {

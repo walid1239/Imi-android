@@ -3,11 +3,14 @@ package com.walid.chat.core
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 
 object ImiNotificationHelper {
     const val CHANNEL_MESSAGES = "imi_messages"
     const val CHANNEL_CALLS = "imi_calls"
+    const val CHANNEL_ACTIVE_CALL = "imi_call_in_progress"
     const val CHANNEL_ACADEMY = "imi_academy"
 
     const val EXTRA_CHAT_ID = "imi_extra_chat_id"
@@ -41,7 +44,22 @@ object ImiNotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = strings.notifChannelCallsDesc
-                enableVibration(true)
+                enableVibration(CallPreferences.read(context).vibrateOnIncoming)
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+            }
+
+            val activeCalls = NotificationChannel(
+                CHANNEL_ACTIVE_CALL, strings.callsStatusConnected, NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
             }
 
             val academyChannel = NotificationChannel(
@@ -53,7 +71,7 @@ object ImiNotificationHelper {
             }
 
             notificationManager.createNotificationChannels(
-                listOf(messagesChannel, callsChannel, academyChannel)
+                listOf(messagesChannel, callsChannel, activeCalls, academyChannel)
             )
         }
     }
@@ -65,7 +83,6 @@ object ImiNotificationHelper {
 
     fun cancelCallNotification(context: Context, callId: String?) {
         if (callId.isNullOrBlank()) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        nm.cancel(callNotificationId(callId, callId))
+        IncomingCallAlerts.cancel(context, callId)
     }
 }

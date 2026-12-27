@@ -2,6 +2,8 @@ package com.walid.chat.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w420dp-h880dp")
+@Config(sdk = [34])
 class OwnerSaveDialogTest {
     @get:Rule val compose = createComposeRule()
 
@@ -95,8 +97,10 @@ class OwnerSaveDialogTest {
         }
         compose.onNodeWithTag("academy_live_change_page_btn").performClick()
         compose.onNodeWithTag("teacher_page_name_input").performTextReplacement("Demo Prof")
-        compose.onNodeWithTag("teacher_page_level_1AC").performClick()
-        compose.onNodeWithText("FR").performClick()
+        compose.onNodeWithTag("teacher_page_level_1AC").performScrollTo().assertIsDisplayed().performClick()
+        val french = compose.onNodeWithText("FR")
+        french.performScrollTo().assertIsDisplayed().performClick()
+        french.assertIsSelected()
         val save = compose.onNodeWithTag("teacher_page_save_btn")
         save.performClick()
         compose.onNodeWithText("IMI HTTP 503", substring = true).assertExists()

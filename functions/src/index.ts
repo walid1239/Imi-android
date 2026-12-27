@@ -608,12 +608,12 @@ export const notifyIncomingCall = onDocumentCreated({ database: DATABASE_ID, doc
   try {
     const pushResult = await getMessaging().sendEachForMulticast({
       tokens: tokens.map(tokenDoc => tokenDoc.get("token") as string),
-      notification: {
-        title: "مكالمة واردة في IMI",
-        body: kind === "video" ? "لديك مكالمة فيديو واردة." : "لديك مكالمة صوتية واردة.",
-      },
+      // Data-only delivery lets the Android client handle actions, timeout and call audio.
+      android: { priority: "high", ttl: 45_000 },
       data: {
         type: "call",
+        targetUid: calleeUid,
+        body: kind === "video" ? "لديك مكالمة فيديو واردة." : "لديك مكالمة صوتية واردة.",
         callId: event.params.callId,
         conversationId,
         callerUid,

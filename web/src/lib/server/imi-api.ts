@@ -1080,6 +1080,7 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
           body: kind === "video" ? `${callerName} يتصل بك عبر الفيديو.` : `${callerName} يتصل بك صوتياً.`,
           data: {
             type: "call",
+            targetUid: calleeUid,
             callId: callRef.id,
             conversationId: convId,
             callerUid: uid,
@@ -1106,7 +1107,7 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
         const db = serverFirestore(app);
         const ref = db.collection("calls").doc(callId);
         let finalStatus = validDecision;
-        await db.runTransaction(async tx => {
+        const stopRingingFor = await db.runTransaction(async tx => {
           const snap = await tx.get(ref);
           if (!snap.exists) throw new CoreError("not-found", "المكالمة غير موجودة.");
           const callerUid = snap.get("callerUid") as string;
@@ -1160,7 +1161,16 @@ export async function handleImiPost(request: Request, operation: Operation): Pro
               updatedAt: FieldValue.serverTimestamp(),
             });
           }
+          // Return the recipient from the committed attempt, never send inside a retryable transaction.
+          return currentStatus === "ringing" ? calleeUid : undefined;
         });
+        if (stopRingingFor) {
+          await sendPushToUser(app, stopRingingFor, {
+            kind: "call",
+            title: "", body: "",
+            data: { type: "call_ended", callId, targetUid: stopRingingFor, status: finalStatus },
+          });
+        }
         return { callId, status: finalStatus };
       },
       prepareConversationVoice: () => handlePrepareConversationVoice(app, uid, body),

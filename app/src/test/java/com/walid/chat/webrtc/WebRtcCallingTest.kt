@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.walid.chat.core.AppLanguage
 import com.walid.chat.core.LanguagePreferences
+import com.walid.chat.core.IncomingCallAlerts
+import com.walid.chat.core.ImiNotificationHelper
 import com.walid.chat.data.repository.ImiApiClient
 import com.walid.chat.ui.ChatCallOptionsDialog
 import com.walid.chat.ui.FirstCallDisclosureDialog
@@ -67,6 +69,46 @@ class WebRtcCallingTest {
     fun tearDownLocale() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         LanguagePreferences.writeSelection(context, null)
+    }
+
+    @Test
+    fun incomingAlertStopsOnDeclineAnswerAndRemoteHangupWithoutRestarting() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = app.getSystemService(android.app.NotificationManager::class.java)
+        for (action in listOf("hangup", "decline", "answer")) {
+            val id = "call_alert_$action"
+            val signaling = FakeSignalingBackend("callee", true)
+            val controller = WebRtcCallController(
+                context = app, signaling = signaling, isOnlineProvider = { true },
+                observeOnlineFlow = { flowOf(true) }, dispatcher = Dispatchers.Unconfined,
+                peerSessionFactory = { _, _, _, _ -> FakePeerMediaSession() }
+            )
+            try {
+                controller.startListeningForIncoming("callee")
+                val call = CallSessionDocument(
+                    callId = id, callerUid = "caller", calleeUid = "callee", type = CallKind.VIDEO,
+                    state = CallSignalingState.RINGING, conversationId = "demo"
+                )
+                signaling.incomingCallsFlow.emit(call)
+                assertEquals(CallPhase.RINGING_INCOMING, controller.state.value.phase)
+                val notificationId = ImiNotificationHelper.callNotificationId(id, id)
+                assertTrue(notifications.activeNotifications.any { it.id == notificationId })
+                when (action) {
+                    "hangup" -> {
+                        controller.stopListeningForIncoming()
+                        IncomingCallAlerts.dismissFromOutside(app, id)
+                    }
+                    "decline" -> controller.rejectIncomingCall()
+                    "answer" -> controller.acceptIncomingCall()
+                }
+                assertFalse(notifications.activeNotifications.any { it.id == notificationId })
+                assertFalse(controller.state.value.phase == CallPhase.RINGING_INCOMING)
+                assertFalse(IncomingCallAlerts.show(app, "demo", id, "video", "Caller", "call", 41_000))
+            } finally {
+                controller.release()
+            }
+        }
     }
 
     @Test

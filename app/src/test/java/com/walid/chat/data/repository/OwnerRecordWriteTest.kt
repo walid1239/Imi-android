@@ -58,7 +58,10 @@ class OwnerRecordWriteTest {
         val failure = runCatching {
             saveOwnerRecord<String>("a", { "a" }, true, { throw ImiApiException("down", 503) }, { throw denied })
         }.exceptionOrNull()
-        assertSame(denied, failure)
+        // Coroutine stack-trace recovery may clone an exception with the original as cause.
+        assertTrue(failure is IllegalStateException)
+        assertEquals(denied.message, failure?.message)
+        assertTrue(generateSequence(failure) { it.cause }.any { it === denied })
     }
 
     @Test fun accountChangesBlockFallbackAndLocalConfirmation() = runBlocking {

@@ -1055,7 +1055,7 @@ internal fun AcademyLiveTabContent(
                                         flowState = ImiLiveFlowState.WAITING
                                     }
                                 }.onFailure { err ->
-                                    flowError = ServerErrorMapper.toLocalizedMessage(err, language, ui.liveConnectionFailedError)
+                                    flowError = ServerErrorMapper.ownerSaveMessage(err, language, ui.liveConnectionFailedError)
                                 }
                             } finally {
                                 busy = false

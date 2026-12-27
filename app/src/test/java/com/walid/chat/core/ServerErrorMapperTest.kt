@@ -16,6 +16,34 @@ import java.net.UnknownHostException
 class ServerErrorMapperTest {
 
     @Test
+    fun ownerSaveExplainsHttpAndFirestoreFailuresWithoutExposingPrivateDetails() {
+        val server = ServerErrorMapper.ownerSaveMessage(
+            ImiApiException("الخادم غير متاح", 503, isServerUnavailable = true),
+            AppLanguage.FRENCH, "Erreur"
+        )
+        assertTrue(server.contains("IMI HTTP 503"))
+        assertTrue(!server.contains("réseau"))
+        val denied = ServerErrorMapper.ownerSaveMessage(
+            FirebaseFirestoreException("private details", FirebaseFirestoreException.Code.PERMISSION_DENIED),
+            AppLanguage.FRENCH, "Erreur"
+        )
+        assertTrue(denied.contains("autorisation"))
+        assertTrue(denied.contains("Firebase PERMISSION_DENIED"))
+        assertTrue(!denied.contains("private details"))
+    }
+
+    @Test
+    fun phoneChangeAndNumberInUseAreDistinctEvenWhenBothReturn409() {
+        val immutable = ImiApiException("لا يمكن تغيير رقم الهاتف بعد ربطه بالحساب.", 409)
+        val used = ImiApiException("رقم الهاتف هذا مرتبط بحساب آخر بالفعل.", 409)
+        for (lang in listOf(AppLanguage.ARABIC, AppLanguage.FRENCH)) {
+            val first = ServerErrorMapper.ownerSaveMessage(immutable, lang, "Error")
+            val second = ServerErrorMapper.ownerSaveMessage(used, lang, "Error")
+            assertTrue(first != second && !first.contains("Error") && !second.contains("Error"))
+        }
+    }
+
+    @Test
     fun mapsFirestoreUnavailableAndAuthErrorsToArabic() {
         val unavailable = FirebaseFirestoreException(
             "Service unavailable",

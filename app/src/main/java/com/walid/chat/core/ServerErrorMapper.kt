@@ -21,6 +21,18 @@ object ServerErrorMapper {
         fallback = fallback
     )
 
+    /** Support codes may identify the service and result, never the account or request body. */
+    fun ownerSaveMessage(error: Throwable, language: AppLanguage, fallback: String): String {
+        val message = toLocalizedMessage(error, language, fallback)
+        val dbError = generateSequence(error) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+        if (dbError != null) return "$message [Firebase ${dbError.code.name}]"
+        if (error is ImiApiException && error.statusCode != null) {
+            val detail = if (error.isServerUnavailable) defaultUnavailableFallback(language) else message
+            return "$detail [IMI HTTP ${error.statusCode}]"
+        }
+        return message
+    }
+
     fun toLocalizedMessage(
         error: Throwable?,
         language: AppLanguage,
@@ -345,6 +357,19 @@ object ServerErrorMapper {
                 es = "Tu número de teléfono registrado no se puede cambiar después de confirmarlo.",
                 de = "Deine registrierte Telefonnummer kann nach der Bestätigung nicht geändert werden.",
                 tr = "Kayıtlı telefon numaranız onaylandıktan sonra değiştirilemez."
+            )
+            raw.contains("تأكيد بريدك الإلكتروني") -> localizedSimple(
+                language, "Verify your email address first.", "Confirmez d’abord votre adresse e-mail.",
+                "Confirma primero tu correo electrónico.", "Bestätige zunächst deine E-Mail-Adresse.",
+                "Önce e-posta adresinizi doğrulayın."
+            )
+            raw.contains("انتهت جلسة الدخول") ->
+                mapFirestoreError(FirebaseFirestoreException.Code.UNAUTHENTICATED, language, strings.academyServerErrorFallback)
+            raw.contains("تأكيد ربط رقم الهاتف") -> strings.phoneAvailabilityCheckError
+            raw.contains("اسم المستخدم") && raw.contains("مستخدم بالفعل") -> localizedSimple(
+                language, "That username is already taken.", "Ce nom d’utilisateur est déjà pris.",
+                "Este nombre de usuario ya está en uso.", "Dieser Benutzername ist bereits vergeben.",
+                "Bu kullanıcı adı zaten alınmış."
             )
             raw.contains("رقم الهاتف") && (raw.contains("غير صالح") || raw.contains("الالتزام")) ->
                 strings.phoneOnboardingInvalid

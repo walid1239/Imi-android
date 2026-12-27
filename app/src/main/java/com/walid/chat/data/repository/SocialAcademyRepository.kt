@@ -15,6 +15,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.gson.Gson
 import com.walid.chat.R
@@ -23,6 +24,7 @@ import com.walid.chat.core.DeviceContact
 import com.walid.chat.core.InputSanitizer
 import com.walid.chat.core.MatchedImiContact
 import com.walid.chat.core.OperationType
+import com.walid.chat.core.PhoneDirectoryPreferences
 import com.walid.chat.core.PrivacyAndNotificationSettings
 import com.walid.chat.core.PrivacyPreferences
 import com.walid.chat.core.ProfileSearchMatcher
@@ -376,6 +378,78 @@ class SocialAcademyRepository(
         }.getOrDefault(PrivacyAndNotificationSettings()),
         preserveExistingUsernameIfEmpty = true
     ).map { }
+
+    internal fun requireVerifiedOwner(uid: String) {
+        val user = auth.currentUser
+        if (user == null || user.isAnonymous || user.uid != uid) {
+            throw ImiApiException("انتهت جلسة الدخول، أعد تسجيل الدخول.", 401, isUnauthorized = true)
+        }
+        if (!user.isEmailVerified && user.providerData.any { it.providerId == "password" }) {
+            throw ImiApiException("يرجى تأكيد بريدك الإلكتروني أولاً.", 403)
+        }
+    }
+
+    internal suspend fun linkPhone(context: Context, uid: String, phone: String): Result<Unit> =
+        safeFirestoreResult(op = OperationType.WRITE, path = "users") {
+            val normalized = PhoneDirectoryPreferences.normalizeToE164(phone)
+            require(normalized.isNotBlank()) { "صيغة رقم الهاتف غير صالحة" }
+            val hash = PhoneDirectoryPreferences.sha256Hex(normalized)
+            saveOwnerRecord(
+                uid = uid, currentUid = ::currentUid, apiConfigured = apiClient.isConfigured(),
+                apiWrite = {
+                    val profile = loadUserProfile().getOrThrow()
+                    check(profile.uid == uid && currentUid() == uid) { "انتهت جلسة الدخول." }
+                    saveProfileWithPrivacy(
+                        displayName = profile.displayName, username = profile.username,
+                        city = profile.city, bio = profile.bio,
+                        languagesText = profile.languages.joinToString(", "),
+                        privacy = PrivacyPreferences.read(context, uid),
+                        preserveExistingUsernameIfEmpty = true, explicitPhoneE164 = normalized
+                    ).getOrThrow()
+                    Unit
+                },
+                firestoreWrite = {
+                    requireVerifiedOwner(uid)
+                    val discoverable = PrivacyPreferences.read(context, uid).phoneDiscoverable
+                    savePhoneOnSpark(uid, hash, discoverable)
+                }
+            )
+        }
+
+    internal suspend fun completeOptionalPhonePrompt(uid: String): Result<Unit> =
+        safeFirestoreResult(op = OperationType.WRITE, path = "users") {
+            check(uid == requireUid())
+            savePhoneOnSpark(uid, hash = null, discoverable = false)
+        }
+
+    private suspend fun savePhoneOnSpark(uid: String, hash: String?, discoverable: Boolean) {
+        val ref = firestore.collection("users").document(uid)
+        firestore.runTransaction { tx ->
+            val user = tx.get(ref)
+            val oldHash = user.getString("phoneHash").orEmpty().trim()
+            check(hash == null || oldHash.isEmpty() || oldHash == hash) {
+                "لا يمكن تغيير رقم الهاتف بعد ربطه بالحساب."
+            }
+            val now = FieldValue.serverTimestamp()
+            val fields = mutableMapOf<String, Any>("phonePromptCompleted" to true, "updatedAt" to now)
+            if (!user.exists()) {
+                fields["displayName"] = "IMI User"
+                fields["city"] = ""
+            }
+            if (hash != null) fields["phoneHash"] = hash
+            tx.set(ref, fields, SetOptions.merge())
+            if (hash != null) {
+                // No third-party reads. getAfter in the rules binds this entry to the
+                // private document and rejects both writes if another account owns it.
+                tx.set(firestore.collection("phoneDirectory").document(hash), mapOf(
+                    "uid" to uid, "phoneHash" to hash,
+                    "discoverable" to (user.getBoolean("phoneDiscoverable") ?: discoverable),
+                    "verified" to false, "verificationMethod" to "format_only", "updatedAt" to now
+                ))
+            }
+            Unit
+        }.await()
+    }
 
     suspend fun saveProfileWithPrivacy(
         displayName: String,

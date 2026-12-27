@@ -13,6 +13,7 @@ import {
   getDoc,
   getDocs,
   orderBy,
+  runTransaction,
   query,
   setDoc,
   deleteDoc,
@@ -1942,4 +1943,72 @@ test('Spark uploader can discard an interrupted 12 MiB draft and missing final c
     assert.equal((await getDoc(doc(reader, path))).exists(), false);
     assert.equal((await getDocs(collection(reader, path + '/chunks'))).empty, true);
   });
+});
+
+test('Phone link transaction accepts one owner and retries without exposing the directory', async () => {
+  const hash = '45'.repeat(32);
+  const users = ['phone_owner_a', 'phone_owner_b'].map(uid => ({
+    uid, db: env.authenticatedContext(uid).firestore()
+  }));
+  const link = ({ uid, db }, targetHash = hash) => runTransaction(db, async tx => {
+    const ref = doc(db, 'users', uid);
+    const existing = await tx.get(ref);
+    tx.set(ref, {
+      ...(existing.exists() ? {} : { displayName: 'IMI User', city: '' }),
+      phoneHash: targetHash, phonePromptCompleted: true, updatedAt: serverTimestamp()
+    }, { merge: true });
+    tx.set(doc(db, 'phoneDirectory', targetHash), {
+      uid, phoneHash: targetHash, discoverable: false, verificationMethod: 'format_only',
+      verified: false, updatedAt: serverTimestamp()
+    });
+  });
+  const attempts = await Promise.allSettled(users.map(user => link(user)));
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);
+  const owner = users[attempts.findIndex(result => result.status === 'fulfilled')];
+  const other = users.find(user => user.uid !== owner.uid);
+  assert.equal(attempts.find(result => result.status === 'rejected').reason.code, 'permission-denied');
+  await assertSucceeds(link(owner));
+  await assertFails(link(owner, '46'.repeat(32)));
+  const saved = await getDoc(doc(owner.db, 'users', owner.uid));
+  assert.equal(saved.get('phoneHash'), hash);
+  assert.equal(saved.get('phonePromptCompleted'), true);
+  assert.equal((await getDoc(doc(other.db, 'users', other.uid))).exists(), false);
+  await assertFails(getDoc(doc(other.db, 'phoneDirectory', hash)));
+  const index = await getDoc(doc(owner.db, 'phoneDirectory', hash));
+  assert.equal(index.get('uid'), owner.uid);
+  assert.equal(index.get('verified'), false);
+  assert.equal(index.get('discoverable'), false);
+});
+
+test('Teacher page save permits owner creation and editing but preserves verification and creation time', async () => {
+  const uid = 'teacher_fallback';
+  const db = env.authenticatedContext(uid).firestore();
+  const ref = doc(db, 'teacherPages', uid);
+  const save = (teacherName, subjectId) => runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    const change = { teacherName, subjectId, photoUrl: null, updatedAt: serverTimestamp() };
+    if (snap.exists()) tx.update(ref, change);
+    else tx.set(ref, { ...change, teacherUid: uid, verified: false, createdAt: serverTimestamp() });
+  });
+  await assertSucceeds(save('Test Prof', 'FR'));
+  const first = await getDoc(ref);
+  assert.equal(first.get('teacherName'), 'Test Prof');
+  assert.equal(first.get('subjectId'), 'FR');
+  assert.equal(first.get('verified'), false);
+  await assertFails(setDoc(ref, { verified: true, updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(save('Test Prof', 'INVALID'));
+  const other = env.authenticatedContext('other_teacher').firestore();
+  await assertFails(setDoc(doc(other, 'teacherPages', uid), {
+    teacherName: 'Other', updatedAt: serverTimestamp()
+  }, { merge: true }));
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'teacherPages', uid), { verified: true }, { merge: true });
+  });
+  await assertSucceeds(save('Updated Prof', 'MATH'));
+  const updated = await getDoc(ref);
+  assert.equal(updated.get('verified'), true);
+  assert.equal(updated.get('teacherUid'), uid);
+  assert.equal(updated.get('subjectId'), 'MATH');
+  assert.equal(updated.get('teacherName'), 'Updated Prof');
+  assert.ok(updated.get('createdAt').isEqual(first.get('createdAt')));
 });

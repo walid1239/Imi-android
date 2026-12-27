@@ -272,65 +272,59 @@ internal class FirebaseImiAcademyLiveRepository(
                 "رابط صورة الأستاذ يجب أن يكون HTTPS صالحاً."
             }
         }
-        if (!social.imiApi.isConfigured()) {
-            val uid = social.currentUid()?.takeIf { it.isNotBlank() }
-                ?: error("يجب تسجيل الدخول أولاً.")
-            val pageRef = social.firestoreDb.collection("teacherPages").document(uid)
-            val existing = pageRef.get().await()
-            val now = com.google.firebase.firestore.FieldValue.serverTimestamp()
-            val isVerified = existing.getBoolean("verified") == true
-            if (existing.exists()) {
-                pageRef.update(
-                    mapOf(
-                        "teacherName" to cleanName,
-                        "subjectId" to cleanSubject,
-                        "photoUrl" to cleanPhoto,
-                        "updatedAt" to now
-                    )
-                ).await()
-            } else {
-                pageRef.set(
-                    mapOf(
-                        "teacherUid" to uid,
-                        "teacherName" to cleanName,
-                        "subjectId" to cleanSubject,
-                        "photoUrl" to cleanPhoto,
-                        "verified" to false,
-                        "createdAt" to now,
-                        "updatedAt" to now
-                    )
-                ).await()
-            }
-            return@runCatching ImiTeacherPageRecord(
-                teacherUid = uid,
-                teacherName = cleanName,
-                subjectId = cleanSubject,
-                photoUrl = cleanPhoto,
-                verified = isVerified
-            )
-        }
-        val payload = buildMap<String, Any> {
-            put("teacherName", cleanName)
-            put("subjectId", cleanSubject)
-            put("photoUrl", cleanPhoto.orEmpty())
-        }
         val ownerUid = social.currentUid()?.takeIf { it.isNotBlank() }
             ?: error("يجب تسجيل الدخول أولاً.")
-        val data = social.imiApi.postWithTokenRefresh(
-            path = "/api/v1/academy/teacher-page",
-            payloadJson = social.gson.toJson(payload),
-            fetchToken = { force -> social.fetchIdToken(force) }
-        )
-        fun value(key: String) = data.get(key)?.takeUnless { it.isJsonNull }?.asString
-        check(social.currentUid() == ownerUid && value("teacherUid") == ownerUid &&
-            value("teacherName") == cleanName && value("subjectId") == cleanSubject
-        ) { "تعذّر تأكيد حفظ الاسم والمادة. حدّث صفحة الأستاذ قبل إعادة المحاولة." }
-        ImiTeacherPageRecord(
-            teacherUid = ownerUid,
-            teacherName = cleanName,
-            subjectId = cleanSubject,
-            photoUrl = data.get("photoUrl")?.takeIf { !it.isJsonNull }?.asString,
-            verified = data.get("verified")?.takeIf { !it.isJsonNull }?.asBoolean == true
+        saveOwnerRecord(
+            uid = ownerUid,
+            currentUid = social::currentUid,
+            apiConfigured = social.imiApi.isConfigured(),
+            apiWrite = {
+                val payload = buildMap<String, Any> {
+                    put("teacherName", cleanName)
+                    put("subjectId", cleanSubject)
+                    put("photoUrl", cleanPhoto.orEmpty())
+                }
+                val data = social.imiApi.postWithTokenRefresh(
+                    path = "/api/v1/academy/teacher-page",
+                    payloadJson = social.gson.toJson(payload),
+                    fetchToken = { force -> social.fetchIdToken(force) }
+                )
+                fun value(key: String) = data.get(key)?.takeUnless { it.isJsonNull }?.asString
+                check(social.currentUid() == ownerUid && value("teacherUid") == ownerUid &&
+                    value("teacherName") == cleanName && value("subjectId") == cleanSubject
+                ) { "تعذّر تأكيد حفظ الاسم والمادة. حدّث صفحة الأستاذ قبل إعادة المحاولة." }
+                ImiTeacherPageRecord(
+                    teacherUid = ownerUid,
+                    teacherName = cleanName,
+                    subjectId = cleanSubject,
+                    photoUrl = data.get("photoUrl")?.takeIf { !it.isJsonNull }?.asString,
+                    verified = data.get("verified")?.takeIf { !it.isJsonNull }?.asBoolean == true
+                )
+            },
+            firestoreWrite = {
+                social.requireVerifiedOwner(ownerUid)
+                val db = social.firestoreDb
+                val ref = db.collection("teacherPages").document(ownerUid)
+                db.runTransaction { tx ->
+                    val existing = tx.get(ref)
+                    val now = FieldValue.serverTimestamp()
+                    val fields = mapOf(
+                        "teacherName" to cleanName, "subjectId" to cleanSubject,
+                        "photoUrl" to cleanPhoto, "updatedAt" to now
+                    )
+                    if (existing.exists()) {
+                        tx.update(ref, fields)
+                    } else {
+                        tx.set(ref, fields + mapOf(
+                            "teacherUid" to ownerUid, "verified" to false, "createdAt" to now
+                        ))
+                    }
+                    ImiTeacherPageRecord(
+                        teacherUid = ownerUid, teacherName = cleanName, subjectId = cleanSubject,
+                        photoUrl = cleanPhoto, verified = existing.getBoolean("verified") == true
+                    )
+                }.await()
+            }
         )
     }
 

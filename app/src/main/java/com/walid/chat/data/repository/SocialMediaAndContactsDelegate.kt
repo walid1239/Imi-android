@@ -124,7 +124,7 @@ internal class SocialMediaAndContactsDelegate(
         var cloudSyncConfirmed = false
         if (apiClient.isConfigured()) {
             try {
-                apiClient.postWithTokenRefresh(
+                val reply = apiClient.postWithTokenRefresh(
                     path = "/api/v1/users/profile",
                     payloadJson = gson.toJson(
                         mapOf(
@@ -144,6 +144,19 @@ internal class SocialMediaAndContactsDelegate(
                     ),
                     fetchToken = fetchIdToken
                 )
+                if (explicitPhoneE164.isNotBlank()) {
+                    val serverUid = reply.get("uid")?.takeUnless { it.isJsonNull }?.asString
+                    val status = reply.get("phoneVerificationStatus")?.takeUnless { it.isJsonNull }?.asString
+                    check(serverUid == null || serverUid == uid) { "تعذر تأكيد ربط رقم الهاتف." }
+                    if (serverUid == null || status != "PHONE_LINKED") {
+                        // Older API versions may only acknowledge a profile update.
+                        val saved = firestore.collection("users").document(uid)
+                            .get(com.google.firebase.firestore.Source.SERVER).await()
+                        check(saved.getString("phoneHash") == phoneHash &&
+                            saved.getBoolean("phonePromptCompleted") == true
+                        ) { "تعذر تأكيد ربط رقم الهاتف." }
+                    }
+                }
                 cloudSyncConfirmed = true
             } catch (error: Exception) {
                 if (error is CancellationException) throw error

@@ -535,42 +535,8 @@ internal fun IMIApp(
             userEmail = userEmail,
             isFirstTimePrompt = isFirstPrompt,
             onSavePhone = { normalized ->
-                // BUG-007: Sync via server HMAC API first for atomic uniqueness before saving locally.
-                val existing = socialRepository.loadUserProfile().getOrNull()
-                if (existing != null) {
-                    val privacy = com.walid.chat.core.PrivacyPreferences.read(context, currentUid)
-                    val syncRes = socialRepository.saveProfileWithPrivacy(
-                        displayName = existing.displayName,
-                        username = existing.username,
-                        city = existing.city,
-                        bio = existing.bio,
-                        languagesText = existing.languages.joinToString(", "),
-                        privacy = privacy,
-                        preserveExistingUsernameIfEmpty = true,
-                        explicitPhoneE164 = normalized
-                    )
-                    if (syncRes.isFailure) {
-                        val err = syncRes.exceptionOrNull()
-                        val isHardConflict = err is com.walid.chat.data.repository.ImiApiException &&
-                            err.statusCode in setOf(400, 403, 409, 412, 429)
-                        if (isHardConflict || err is IllegalStateException) {
-                            return@PhoneOnboardingDialog Result.failure(err)
-                        }
-                        return@PhoneOnboardingDialog Result.failure(
-                            err ?: IllegalStateException(strings.phoneAvailabilityCheckError)
-                        )
-                    }
-                } else {
-                    val firestoreResult = persistPhoneToSparkFirestoreResult(
-                        context = context,
-                        uid = currentUid,
-                        normalizedPhone = normalized,
-                        promptCompletedOnly = false
-                    )
-                    if (firestoreResult.isFailure) {
-                        return@PhoneOnboardingDialog firestoreResult
-                    }
-                }
+                val linked = socialRepository.linkPhone(context, currentUid, normalized)
+                if (linked.isFailure) return@PhoneOnboardingDialog linked
                 PhoneDirectoryPreferences.savePhoneWithEmail(context, currentUid, userEmail, normalized)
                 PhoneDirectoryPreferences.markPhoneCloudSynced(context, currentUid, true)
                 myPhone = normalized
@@ -584,12 +550,7 @@ internal fun IMIApp(
                     PhoneDirectoryPreferences.markPhonePromptCompleted(context, currentUid)
                     showPhoneOnboarding = false
                     scope.launch {
-                        persistPhoneToSparkFirestore(
-                            context = context,
-                            uid = currentUid,
-                            normalizedPhone = null,
-                            promptCompletedOnly = true
-                        )
+                        socialRepository.completeOptionalPhonePrompt(currentUid)
                     }
                 }
             },

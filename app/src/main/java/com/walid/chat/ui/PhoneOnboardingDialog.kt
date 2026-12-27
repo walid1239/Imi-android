@@ -624,17 +624,13 @@ internal fun PhoneOnboardingDialog(
                     scope.launch {
                         try {
                             onSavePhone(first).onFailure { err ->
-                                val rawMsg = err.message.orEmpty()
-                                val isConflict = (err is com.walid.chat.data.repository.ImiApiException && err.statusCode == 409) ||
-                                    rawMsg.contains("حساب آخر")
-                                validationError = when {
-                                    isConflict -> strings.phoneAlreadyInUseError
-                                    else -> com.walid.chat.core.ServerErrorMapper.toLocalizedMessage(
-                                        error = err,
-                                        language = appLanguage,
-                                        fallback = strings.phoneAvailabilityCheckError
-                                    )
-                                }
+                                // HTTP 409 may also mean the owner already linked a different
+                                // phone or their username conflicts. Preserve the server's reason.
+                                validationError = com.walid.chat.core.ServerErrorMapper.ownerSaveMessage(
+                                    error = err,
+                                    language = appLanguage,
+                                    fallback = strings.phoneAvailabilityCheckError
+                                )
                             }
                         } finally {
                             busy = false

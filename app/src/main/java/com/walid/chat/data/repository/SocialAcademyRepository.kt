@@ -1405,56 +1405,29 @@ class SocialAcademyRepository(
             runCatching { finalFile.delete() }
         }
         val reelDocRef = firestore.collection("reels").document(reelId)
-        val expectedChunkCount = runCatching {
-            kotlinx.coroutines.withTimeout(12_000L) {
-                reelDocRef.get().await().getLong("chunkCount")?.toInt() ?: 0
-            }
-        }.getOrDefault(0)
+        val metadata = kotlinx.coroutines.withTimeout(12_000L) { reelDocRef.get().await() }
+        val expectedCount = metadata.getLong("chunkCount") ?: 0L
+        val expectedBytes = metadata.getLong("byteSize") ?: 0L
         val chunksSnap = kotlinx.coroutines.withTimeout(25_000L) {
             reelDocRef.collection("chunks")
                 .orderBy("index", Query.Direction.ASCENDING)
+                .limit(MAX_SPARK_REEL_CHUNKS + 1L)
                 .get()
                 .await()
         }
-        val docs = chunksSnap.documents
-        val observedIndices = docs.mapNotNull { (it.getLong("index"))?.toInt() }
-        if (!com.walid.chat.core.ReelUploadDiagnostics.validateChunkSequence(expectedChunkCount, observedIndices)) {
-            throw com.walid.chat.core.ReelUploadDiagnosticException(
-                diagnosticCode = com.walid.chat.core.ReelUploadDiagnostics.CODE_INCOMPLETE_CHUNKS,
-                stage = "playback_verify"
-            )
-        }
-        val decoder = java.util.Base64.getDecoder()
         val tmpFile = java.io.File(cacheDir, "$reelId.${UUID.randomUUID()}.tmp")
         withContext(Dispatchers.IO) {
             try {
-                java.io.BufferedOutputStream(java.io.FileOutputStream(tmpFile)).use { out ->
-                    var totalBytes = 0L
-                    for (doc in docs) {
-                        val encoded = doc.getString("data")?.takeIf { it.isNotBlank() }
-                            ?: throw com.walid.chat.core.ReelUploadDiagnosticException(
-                                diagnosticCode = com.walid.chat.core.ReelUploadDiagnostics.CODE_INCOMPLETE_CHUNKS,
-                                stage = "playback_decode"
-                            )
-                        val decoded = decoder.decode(encoded)
-                        out.write(decoded)
-                        totalBytes += decoded.size
+                tmpFile.outputStream().buffered().use { out ->
+                    val chunks = chunksSnap.documents.asSequence().map { doc ->
+                        doc.getLong("index") to doc.getString("data")
                     }
-                    if (totalBytes <= 0L) {
-                        throw IOException("بيانات الفيديو فارغة.")
-                    }
-                    out.flush()
+                    SparkReelTransfer.decode(expectedBytes, expectedCount, chunks, out)
                 }
-                if (finalFile.exists()) {
-                    finalFile.delete()
-                }
-                if (!tmpFile.renameTo(finalFile)) {
-                    tmpFile.copyTo(finalFile, overwrite = true)
-                    tmpFile.delete()
-                }
-            } catch (e: Throwable) {
-                runCatching { if (tmpFile.exists()) tmpFile.delete() }
-                throw e
+                // Rename in the same directory so other players never see a partially copied file.
+                if (!tmpFile.renameTo(finalFile)) throw IOException("تعذر حفظ الفيديو المؤقت.")
+            } finally {
+                if (tmpFile.exists()) tmpFile.delete()
             }
         }
         Uri.fromFile(finalFile).toString()
@@ -1563,58 +1536,25 @@ class SocialAcademyRepository(
             draftPayload["ownerHandle"] = cleanHandle
         }
 
-        kotlinx.coroutines.withTimeout(REEL_DRAFT_TIMEOUT_MS) {
-            reelDocRef.set(draftPayload).await()
-        }
-        onProgress(0.06f)
-
-        try {
-            val encoder = java.util.Base64.getEncoder()
-            val activeContext = kotlin.coroutines.coroutineContext
-            withContext(Dispatchers.IO) {
-                java.io.FileInputStream(file).use { input ->
-                    val buffer = ByteArray(SPARK_REEL_CHUNK_BYTES)
-                    for (index in 0 until chunkCount) {
-                        if (!activeContext.isActive) {
-                            throw CancellationException("تم إلغاء رفع الفيديو.")
-                        }
-                        var filled = 0
-                        while (filled < buffer.size) {
-                            val read = input.read(buffer, filled, buffer.size - filled)
-                            if (read <= 0) break
-                            filled += read
-                        }
-                        if (filled <= 0) {
-                            throw IOException("تعذر قراءة بيانات الفيديو.")
-                        }
-                        val payloadBytes = if (filled == buffer.size) buffer else buffer.copyOf(filled)
-                        val encoded = encoder.encodeToString(payloadBytes)
-                        val chunkDocId = "chunk_${index.toString().padStart(2, '0')}"
-                        kotlinx.coroutines.withTimeout(REEL_CHUNK_TIMEOUT_MS) {
-                            reelDocRef.collection("chunks").document(chunkDocId)
-                                .set(
-                                    mapOf(
-                                        "index" to index,
-                                        "data" to encoded
-                                    )
-                                )
-                                .await()
-                        }
-                        onProgress(0.06f + 0.84f * ((index + 1).toFloat() / chunkCount.toFloat()))
-                    }
-                }
-            }
-            kotlinx.coroutines.withTimeout(REEL_VERIFY_TIMEOUT_MS) {
-                reelDocRef.update("status", "approved").await()
-            }
-            onProgress(1.0f)
-            reelId
-        } catch (err: Throwable) {
-            withContext(NonCancellable) {
-                runCatching { deleteReelChunksAndDoc(reelDocRef) }
-            }
-            throw err
-        }
+        fun chunk(index: Int) = reelDocRef.collection("chunks")
+            .document("chunk_${index.toString().padStart(2, '0')}")
+        SparkReelTransfer.upload(
+            file = file, bytes = byteSize, count = chunkCount,
+            createDraft = { reelDocRef.set(draftPayload).await() },
+            writeChunk = { index, data ->
+                chunk(index).set(mapOf("index" to index, "data" to data)).await()
+            },
+            publish = { reelDocRef.update("status", "approved").await() },
+            discard = { attempted ->
+                // Known draft IDs allow cleanup to queue offline without a blocking collection query.
+                val batch = firestore.batch()
+                repeat(attempted) { batch.delete(chunk(it)) }
+                batch.delete(reelDocRef)
+                batch.commit().await()
+            },
+            onProgress = onProgress
+        )
+        reelId
     }
 
     suspend fun uploadAndSubmitReel(
@@ -2760,7 +2700,7 @@ class SocialAcademyRepository(
         internal const val REEL_CHUNK_TIMEOUT_MS: Long = 25_000L
         internal const val REEL_VERIFY_TIMEOUT_MS: Long = 15_000L
         private const val SPARK_REEL_URI_PREFIX = "imi://firestore/reels/"
-        private const val SPARK_REEL_STREAM_CACHE_DIR = "imi_reels_stream"
+        private const val SPARK_REEL_STREAM_CACHE_DIR = "imi_reels_stream_v2"
 
         internal fun buildSparkReelUri(reelId: String): String = "$SPARK_REEL_URI_PREFIX${reelId.trim()}"
 

@@ -1915,3 +1915,31 @@ test('Android Spark Reels round trip preserves a multi-part video for a second v
     writeFileSync(process.env.IMI_TEST_RESTORED_MP4, restored, { flag: 'wx' });
   }
 });
+
+test('Spark uploader can discard an interrupted 12 MiB draft and missing final chunk in one batch', async () => {
+  const { writeBatch } = await import('firebase/firestore');
+  const db = env.authenticatedContext('alice').firestore();
+  const path = 'reels/interrupted-upload';
+  const reel = doc(db, path);
+  const refs = Array.from({ length: 28 }, (_, index) =>
+    doc(db, path + '/chunks/chunk_' + String(index).padStart(2, '0')));
+  await assertSucceeds(setDoc(reel, {
+    ownerUid: 'alice', caption: '', contentType: 'video/mp4', durationSec: 15,
+    videoUrl: 'imi://firestore/' + path, storageMode: 'firestore_chunks',
+    status: 'uploading', chunkCount: refs.length, byteSize: 12 * 1024 * 1024,
+    likesCount: 0, commentsCount: 0, viewsCount: 0, createdAt: serverTimestamp()
+  }));
+  // The last network write was attempted but never acknowledged.
+  for (const index of [0, 1, 26]) {
+    await assertSucceeds(setDoc(refs[index], { index, data: 'AQID' }));
+  }
+  const cleanup = writeBatch(db);
+  for (const ref of refs) cleanup.delete(ref);
+  cleanup.delete(reel);
+  await assertSucceeds(cleanup.commit());
+  await env.withSecurityRulesDisabled(async ctx => {
+    const reader = ctx.firestore();
+    assert.equal((await getDoc(doc(reader, path))).exists(), false);
+    assert.equal((await getDocs(collection(reader, path + '/chunks'))).empty, true);
+  });
+});

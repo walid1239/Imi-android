@@ -24,3 +24,8 @@ debug.keystore
 **/node_modules/
 **/.next/
 /app/build/
+/web/test-results/
+/web/playwright-report/
+/firebase-debug.log
+/firestore-debug.log
+/storage-debug.log
